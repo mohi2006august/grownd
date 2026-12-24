@@ -1,0 +1,12 @@
+@inject IWebHostEnvironment Env
+@{ ViewData["Title"] = "Thank you"; }
+<div class="wrap centred">
+    <img src="~/img/flask.webp" width="900" height="1200" alt="">
+    @if (Env.IsDevelopment())
+    {
+        <p class="preview-note"><strong>Preview:</strong> this enquiry was checked but not saved or emailed. That arrives with the backend.</p>
+    }
+    <h1>Thank you, we’ve got your enquiry</h1>
+    <p class="lead">We’ll read it and contact you directly to talk about what you have in mind. Nothing is booked yet, and there’s nothing to pay.</p>
+    <p><a class="button" href="/">Back to the home page</a></p>
+</div>

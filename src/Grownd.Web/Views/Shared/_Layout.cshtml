@@ -1,0 +1,88 @@
+@inject Microsoft.Extensions.Options.IOptions<SiteOptions> Site
+@{
+    var title = ViewData["Title"] as string;
+    var path = Context.Request.Path.Value ?? "/";
+}
+<!doctype html>
+<html lang="en-GB">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@(title is null ? "GROWND | Hands-on STEM for ages 4 to 16 in London" : $"{title} | GROWND")</title>
+    <meta name="description" content="@(ViewData["Description"] ?? "STEM workshops, after-school clubs, science birthday parties and school partnerships in London, for children aged 4 to 16.")">
+    <meta name="theme-color" content="#DCEEF5">
+    <link rel="icon" href="~/img/favicon.svg" type="image/svg+xml">
+    <link rel="preload" href="~/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+    @await RenderSectionAsync("Head", required: false)
+</head>
+<body class="@ViewData["BodyClass"]">
+    <a class="skip" href="#main">Skip to main content</a>
+
+    <header class="site-header">
+        <div class="wrap">
+            <a class="wordmark" href="/" aria-label="GROWND home">GROWND</a>
+            <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav" hidden>
+                <span>Menu</span>
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 8h16M4 16h16" /></svg>
+            </button>
+            <nav id="site-nav" aria-label="Main">
+                <ul>
+                    @foreach (var item in ExperienceCatalogue.All)
+                    {
+                        var url = $"/experiences/{item.Slug}";
+                        <li><a href="@url" aria-current="@(path == url ? "page" : null)">@item.NavName</a></li>
+                    }
+                    <li><a href="/about" aria-current="@(path == "/about" ? "page" : null)">About</a></li>
+                    <li><a class="button" href="/enquire" aria-current="@(path == "/enquire" ? "page" : null)">Make an enquiry</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main id="main" tabindex="-1">
+        @RenderBody()
+    </main>
+
+    <footer class="site-footer">
+        <svg class="ground" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
+            <path fill="#A8DCCB" d="M0 120C220 30 430 30 680 96s520 60 760-46v170H0z" />
+            <path fill="#168A87" d="M0 176c260-86 470-60 720-24s480 10 720-66v134H0z" />
+            <path fill="#102F46" d="M0 190c300-30 520 14 800 4s460-50 640-54v80H0z" />
+        </svg>
+        <div class="footer-body">
+            <div class="wrap">
+                <div class="footer-brand">
+                    <span class="wordmark">GROWND</span>
+                    <p>Hands-on STEM experiences for ages 4 to 16, across London.</p>
+                    @if (Site.Value.ContactEmail is { Length: > 0 } email)
+                    {
+                        <p><a href="mailto:@email">@email</a></p>
+                    }
+                    @if (Site.Value.ContactPhone is { Length: > 0 } phone)
+                    {
+                        <p><a href="tel:@phone.Replace(" ", "")">@phone</a></p>
+                    }
+                </div>
+                <nav aria-label="Footer">
+                    <ul>
+                        @foreach (var item in ExperienceCatalogue.All)
+                        {
+                            <li><a href="/experiences/@item.Slug">@item.Name</a></li>
+                        }
+                    </ul>
+                    <ul>
+                        <li><a href="/about">About GROWND</a></li>
+                        <li><a href="/about#safety">Safety questions</a></li>
+                        <li><a href="/enquire">Make an enquiry</a></li>
+                        <li><a href="/privacy">Privacy</a></li>
+                    </ul>
+                </nav>
+                <p class="legal">© @DateTime.UtcNow.Year GROWND</p>
+            </div>
+        </div>
+    </footer>
+    <script src="~/js/site.js" asp-append-version="true" defer></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,33 @@
+@model (string Name, string? Hint, string Type, string? Autocomplete, bool Optional)
+@{
+    // Renders one labelled input. The property's own validation attributes and messages are reused from EnquiryForm.
+    var errors = ViewData.ModelState[Model.Name]?.Errors;
+    var hasError = errors is { Count: > 0 };
+    var described = string.Join(' ', new[] { Model.Hint is null ? null : $"{Model.Name}-hint", $"{Model.Name}-error" }.Where(x => x is not null));
+    var property = typeof(EnquiryForm).GetProperty(Model.Name)!;
+    var label = property.GetCustomAttributes(typeof(System.ComponentModel.DataAnnotations.DisplayAttribute), false).Cast<System.ComponentModel.DataAnnotations.DisplayAttribute>().First().Name;
+    var required = property.GetCustomAttributes(typeof(System.ComponentModel.DataAnnotations.RequiredAttribute), false).Cast<System.ComponentModel.DataAnnotations.RequiredAttribute>().FirstOrDefault();
+    var pattern = property.GetCustomAttributes(typeof(System.ComponentModel.DataAnnotations.RegularExpressionAttribute), false).Cast<System.ComponentModel.DataAnnotations.RegularExpressionAttribute>().FirstOrDefault();
+    var length = property.GetCustomAttributes(typeof(System.ComponentModel.DataAnnotations.StringLengthAttribute), false).Cast<System.ComponentModel.DataAnnotations.StringLengthAttribute>().FirstOrDefault();
+    var value = ViewData["FieldValue"] as string;
+}
+<div class="field @(hasError ? "has-error" : null)" data-field="@Model.Name">
+    <label for="@Model.Name">@label @if (Model.Optional) { <span class="optional">(optional)</span> }</label>
+    @if (Model.Hint is not null)
+    {
+        <p class="hint" id="@Model.Name-hint">@Model.Hint</p>
+    }
+    <p class="error" id="@Model.Name-error">@(hasError ? errors![0].ErrorMessage : null)</p>
+    @if (Model.Type == "textarea")
+    {
+        <textarea id="@Model.Name" name="@Model.Name" rows="5" aria-describedby="@described" aria-invalid="@(hasError ? "true" : null)"
+                  data-required="@required?.ErrorMessage" data-max="@length?.MaximumLength" data-max-message="@length?.ErrorMessage">@value</textarea>
+    }
+    else
+    {
+        <input id="@Model.Name" name="@Model.Name" type="@Model.Type" value="@value" autocomplete="@Model.Autocomplete" inputmode="@(Model.Name == "GroupSize" ? "numeric" : null)"
+               aria-describedby="@described" aria-invalid="@(hasError ? "true" : null)"
+               data-required="@required?.ErrorMessage" data-pattern="@pattern?.Pattern" data-pattern-message="@pattern?.ErrorMessage"
+               data-max="@length?.MaximumLength" data-max-message="@length?.ErrorMessage">
+    }
+</div>

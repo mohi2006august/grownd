@@ -1,0 +1,50 @@
+@{
+    ViewData["Title"] = "About";
+    ViewData["Description"] = "GROWND runs hands-on STEM experiences for children aged 4 to 16 in London. What we believe, and the safety questions worth asking us.";
+    var questions = new[]
+    {
+        new Detail("Who will be with the children?", "Ask who leads the session, how they were recruited and which criminal record checks they have had."),
+        new Detail("Who is responsible for safeguarding?", "There should be a named person, a written child protection policy and a clear way to raise a concern."),
+        new Detail("What about first aid?", "Ask who is trained, and whether that includes paediatric first aid for younger children."),
+        new Detail("How are activities made safe?", "Ask to see the risk assessment, including how materials are handled and stored."),
+        new Detail("How are different needs supported?", "Ask how allergies, medical needs, and special educational needs and disabilities are planned for."),
+        new Detail("Will photos be taken?", "Ask how consent works, and where any pictures would be used."),
+    };
+}
+<section class="page-hero tone-sky">
+    <div class="wrap">
+        <div>
+            <h1>Curiosity needs somewhere to grow</h1>
+            <p class="lead">GROWND is a London company running hands-on STEM experiences for children aged 4 to 16, in clubs, at parties, at events and with schools.</p>
+        </div>
+        <img src="~/img/drift.webp" width="1100" height="900" alt="A ringed planet, a molecule and a magnet floating together" fetchpriority="high">
+    </div>
+</section>
+
+<section class="wrap band split">
+    <h2>What we believe</h2>
+    <dl class="details">
+        <div><dt>Hands before handouts</dt><dd>Children understand an idea better once they have poured it, built it or watched it fall over.</dd></div>
+        <div><dt>Wrong answers are useful</dt><dd>A failed test tells you what to try next. We leave time for that.</dd></div>
+        <div><dt>Playful, and properly planned</dt><dd>It should feel like an adventure to a child and look well organised to the adult in charge.</dd></div>
+    </dl>
+</section>
+
+<section class="ideas" id="safety">
+    <div class="wrap band">
+        <h2>Safety questions worth asking us</h2>
+        <p class="lead">Ask these of anyone who works with your children, and ask them of us. We’ll go through each one with you before you commit to anything.</p>
+        <ul>
+            @foreach (var q in questions)
+            {
+                <li><h3>@q.Title</h3><p>@q.Text</p></li>
+            }
+        </ul>
+        <p>The government publishes <a href="https://www.gov.uk/government/publications/keeping-children-safe-in-out-of-school-settings">guidance on keeping children safe in out-of-school settings</a>. If a child is in immediate danger, call 999.</p>
+    </div>
+</section>
+
+<section class="wrap band closing">
+    <h2>Have a question of your own?</h2>
+    <p><a class="button large" href="/enquire?about=something-else">Ask us</a></p>
+</section>

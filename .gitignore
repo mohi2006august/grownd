@@ -1,0 +1,9 @@
+bin/
+obj/
+.vs/
+*.user
+appsettings.*.local.json
+
+# Internal: kept out of the public repository
+reports/
+research_notes/

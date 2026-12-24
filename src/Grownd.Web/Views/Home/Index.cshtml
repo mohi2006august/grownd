@@ -1,0 +1,123 @@
+@{
+    ViewData["BodyClass"] = "home";
+    // Example activities by age. These are ideas to prompt an enquiry, not a fixed programme.
+    var bands = new[]
+    {
+        (Min: 4, Max: 6, Title: "Touch it, pour it, ask why", Text: "Short activities, big reactions and plenty of mess on purpose. The aim is noticing things and saying what they saw.", Ideas: new[] { "Sink or float", "Colour-changing potions", "Growing cress in a jar" }),
+        (Min: 7, Max: 10, Title: "Guess first, then test it", Text: "Old enough to predict, compare and argue about the result. Activities start to have a right question rather than a right answer.", Ideas: new[] { "Paper rockets", "Simple circuits", "Bridges that hold a book" }),
+        (Min: 11, Max: 13, Title: "Change one thing at a time", Text: "Fair tests, measurements and designs that need a second version. Good preparation for a proper lab without feeling like one.", Ideas: new[] { "Separating mixtures", "Pulleys and levers", "Designing a safe landing" }),
+        (Min: 14, Max: 16, Title: "Problems with no answer sheet", Text: "Open briefs, team roles and results worth defending. Closer to how scientists and engineers actually work.", Ideas: new[] { "Engineering challenges", "Investigating real data", "Building and pitching a prototype" }),
+    };
+}
+@section Head {
+    @* "!" stops the ASP.NET script tag helper replacing this import map. *@
+    <!script type="importmap">{"imports":{"three":"/lib/three/three.module.min.js","three/addons/":"/lib/three/"}}</!script>
+}
+
+<section class="hero" data-hero>
+    <canvas aria-hidden="true"></canvas>
+    <div class="wrap">
+        <div class="hero-text">
+            <h1>Science they can get their hands on</h1>
+            <p class="lead">STEM workshops, after-school clubs, birthday parties and school partnerships for curious 4 to 16-year-olds across London.</p>
+            <p class="actions">
+                <a class="button large" href="/enquire">Make an enquiry</a>
+                <a class="button large quiet" href="#experiences">See what we do</a>
+            </p>
+        </div>
+    </div>
+    <div class="lab-controls" role="group" aria-label="Try the experiment" hidden>
+        <p aria-live="polite" data-lab-status>Add a drop, see what grows</p>
+        <div>
+            <button type="button" data-drop="#C9E76F"><span class="visually-hidden">Add a lime drop</span></button>
+            <button type="button" data-drop="#79D8DB"><span class="visually-hidden">Add an aqua drop</span></button>
+            <button type="button" data-drop="#A9BCE8"><span class="visually-hidden">Add a periwinkle drop</span></button>
+            <button type="button" class="lab-pause" data-lab-pause aria-pressed="false">Pause</button>
+        </div>
+    </div>
+    <noscript><img class="hero-still" src="~/img/flask.webp" width="900" height="1200" alt=""></noscript>
+</section>
+
+<section class="wrap band" id="experiences">
+    <h2>Four ways to bring GROWND in</h2>
+    <div class="panels">
+        @foreach (var e in ExperienceCatalogue.All)
+        {
+            <a class="panel tone-@e.Tone" href="/experiences/@e.Slug">
+                <div>
+                    <h3>@e.Name</h3>
+                    <p>@e.Summary</p>
+                    <span class="more">Find out more <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></span>
+                </div>
+                <img src="~/img/@(e.Image).webp" width="@e.ImageWidth" height="@e.ImageHeight" alt="" loading="lazy">
+            </a>
+        }
+    </div>
+</section>
+
+<section class="ages" data-ages>
+    <div class="wrap band">
+        <div class="ages-head">
+            <h2>What does science look like at their age?</h2>
+            <p>Slide along the growth chart to see the kind of thing we’d plan.</p>
+        </div>
+        <div class="chart" hidden>
+            <div class="bars" aria-hidden="true">
+                @for (var age = 4; age <= 16; age++)
+                {
+                    <span style="--h:@(14 + (age - 4) * 5)%"><i></i><b>@age</b></span>
+                }
+            </div>
+            <label class="visually-hidden" for="age">Child’s age</label>
+            <input id="age" type="range" min="4" max="16" value="8" step="1" autocomplete="off">
+        </div>
+        <div class="bands" aria-live="polite">
+            @foreach (var b in bands)
+            {
+                <article data-min="@b.Min" data-max="@b.Max">
+                    <p class="age-label">Ages @b.Min to @b.Max</p>
+                    <div>
+                        <h3>@b.Title</h3>
+                        <p>@b.Text</p>
+                    </div>
+                    <ul>@foreach (var idea in b.Ideas) { <li>@idea</li> }</ul>
+                </article>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="wrap band">
+    <h2>Start with a conversation, not a checkout</h2>
+    <ol class="steps">
+        <li><h3>Send an enquiry</h3><p>Tell us the ages, the place and roughly what you have in mind.</p></li>
+        <li><h3>We talk it through</h3><p>The team contacts you directly to ask questions and suggest ideas.</p></li>
+        <li><h3>We agree the plan</h3><p>Content, timings and price are settled with you before anything goes ahead.</p></li>
+    </ol>
+</section>
+
+<section class="wrap">
+    <div class="trust">
+        <div>
+            <h2>Ask us the hard questions</h2>
+            <p>You are trusting someone with children. Whoever you choose, you should know who will be in the room, how they are checked and what happens if something goes wrong.</p>
+            <p><a class="button light" href="/about#safety">Questions worth asking</a></p>
+        </div>
+        <ul class="ticks">
+            <li>Who leads the session, and what checks have they had?</li>
+            <li>Who is responsible for safeguarding?</li>
+            <li>Is there a trained first aider?</li>
+            <li>How are activities risk-assessed?</li>
+        </ul>
+    </div>
+</section>
+
+<section class="wrap band closing">
+    <h2>What would they love to find out?</h2>
+    <p class="lead">Tell us, and we’ll help you plan it.</p>
+    <p><a class="button large" href="/enquire">Make an enquiry</a></p>
+</section>
+
+@section Scripts {
+    <script src="~/js/home.js" type="module" asp-append-version="true"></script>
+}

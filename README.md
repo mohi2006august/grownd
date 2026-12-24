@@ -1,0 +1,34 @@
+# GROWND website
+
+Phase 1 public website: ASP.NET Core MVC with Razor Views, plain CSS and JavaScript. No build step and no paid services.
+
+## Run it
+
+    dotnet run --project src/Grownd.Web
+
+Then open http://localhost:5080.
+
+## Where things are
+
+| To change | Open |
+|---|---|
+| Workshops, clubs, parties and schools text | `src/Grownd.Web/Content/ExperienceCatalogue.cs` |
+| Home, About and Privacy text | `src/Grownd.Web/Views/Home/` |
+| Enquiry form fields and error messages | `src/Grownd.Web/Models/EnquiryForm.cs` and `Views/Shared/_EnquiryForm.cshtml` |
+| Contact email and phone in the footer | `Site` in `src/Grownd.Web/appsettings.json` (blank values are hidden) |
+| Colours, type and layout | `src/Grownd.Web/wwwroot/css/site.css` (tokens at the top) |
+| 3D objects | `src/Grownd.Web/wwwroot/js/lab-objects.js`, then re-run `node tools/render-stills/server.js` and open http://localhost:5199 |
+
+Adding an entry to `ExperienceCatalogue` creates its page, navigation link, home page panel and enquiry option. That is how Phase 2 categories join.
+
+## Not built yet
+
+Database, saving enquiries, email notifications, admin sign-in and dashboard. In Development the form shows the thank-you page marked as a preview. Anywhere else it says the message was not sent, so no real enquiry is lost silently.
+
+## .NET version
+
+The brief asks for .NET 10 LTS. The project targets `net9.0` because only SDK 9 was installed when it was created. Install the .NET 10 SDK and change `TargetFramework` in `Grownd.Web.csproj` to `net10.0`.
+
+## Licences
+
+three.js: MIT. Lexend and Atkinson Hyperlegible Next: SIL Open Font License 1.1. All are hosted with the site.

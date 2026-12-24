@@ -1,0 +1,66 @@
+@model Experience
+@{
+    ViewData["Title"] = Model.Name;
+    ViewData["Description"] = Model.Summary;
+}
+<section class="page-hero tone-@Model.Tone">
+    <div class="wrap">
+        <div>
+            <p class="page-name">@Model.Name</p>
+            <h1>@Model.Headline</h1>
+            <p class="lead">@Model.Intro</p>
+            <p><a class="button large" href="#enquire">Ask about this</a></p>
+        </div>
+        <img src="~/img/@(Model.Image).webp" width="@Model.ImageWidth" height="@Model.ImageHeight" alt="@Model.ImageAlt" fetchpriority="high">
+    </div>
+</section>
+
+<section class="wrap band split">
+    <h2>@Model.DetailsHeading</h2>
+    <dl class="details">
+        @foreach (var item in Model.Details)
+        {
+            <div><dt>@item.Title</dt><dd>@item.Text</dd></div>
+        }
+    </dl>
+</section>
+
+<section class="ideas">
+    <div class="wrap band">
+        <h2>@Model.IdeasHeading</h2>
+        <ul>
+            @foreach (var item in Model.Ideas)
+            {
+                <li><h3>@item.Title</h3><p>@item.Text</p></li>
+            }
+        </ul>
+    </div>
+</section>
+
+<section class="wrap band split">
+    <h2>Questions people ask</h2>
+    <div class="faq">
+        @foreach (var item in Model.Questions)
+        {
+            <details><summary>@item.Title</summary><p>@item.Text</p></details>
+        }
+        <p>Wondering about safety? See <a href="/about#safety">the questions worth asking us</a>.</p>
+    </div>
+</section>
+
+<section class="wrap band enquire-inline" id="enquire">
+    <div>
+        <h2>Tell us what you’re planning</h2>
+        <p class="lead">We’ll contact you directly to talk it through. It helps to know:</p>
+        <ul class="ticks">
+            @foreach (var item in Model.HelpfulToKnow)
+            {
+                <li>@item</li>
+            }
+        </ul>
+        <p>No need to have it all worked out.</p>
+    </div>
+    <div class="form-card">
+        <partial name="_EnquiryForm" model="new EnquiryForm { Experience = Model.Slug }" />
+    </div>
+</section>
