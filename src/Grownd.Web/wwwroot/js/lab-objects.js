@@ -1,7 +1,6 @@
 // Soft 3D science objects in the GROWND palette.
 // Used live by hero-lab.js, and by tools/render-stills to make the still images.
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 export const palette = {
@@ -12,16 +11,31 @@ export const palette = {
 
 export function soft(color, extra = {}) {
   return new THREE.MeshPhysicalMaterial({
-    color, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.35, ...extra,
+    color, roughness: 0.34, clearcoat: 0.6, clearcoatRoughness: 0.18, ...extra,
   });
 }
 
-// Plain transparency instead of true transmission: looks close, costs far less on phones.
+// Glass without the cost of true transmission: nearly clear face-on, brighter at the
+// edges and wherever a light is reflected, which is how real glass reads.
+function glassShader(shader) {
+  shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+    float rim = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.4);
+    float shine = max(max(totalSpecular.r, totalSpecular.g), totalSpecular.b);
+    diffuseColor.a = clamp(diffuseColor.a + rim * 0.5 + shine * 0.5, 0.0, 1.0);
+    #include <opaque_fragment>`);
+}
 export function glass(extra = {}) {
-  return new THREE.MeshPhysicalMaterial({
-    color: '#e9fbfb', transparent: true, opacity: 0.24, roughness: 0.04, clearcoat: 1,
-    clearcoatRoughness: 0.03, envMapIntensity: 2.2, depthWrite: false, side: THREE.DoubleSide, ...extra,
+  const m = new THREE.MeshPhysicalMaterial({
+    color: '#dff5f6', transparent: true, opacity: 0.07, roughness: 0.03, envMapIntensity: 1.5,
+    depthWrite: false, side: THREE.DoubleSide, ...extra,
   });
+  m.onBeforeCompile = glassShader;
+  return m;
+}
+
+// Soap-bubble film. The thickness range keeps the colours in blue, violet and green.
+export function film() {
+  return glass({ color: '#ffffff', opacity: 0.02, iridescence: 1, iridescenceIOR: 1.6, iridescenceThicknessRange: [240, 330], envMapIntensity: 1.8, side: THREE.FrontSide });
 }
 
 export function mesh(geometry, material, position = [0, 0, 0], rotation = [0, 0, 0]) {
@@ -63,31 +77,66 @@ export function tube(points, radius, material, segments = 90) {
   return m;
 }
 
+// A photo studio to reflect: a soft sky dome with large light panels.
+function studio() {
+  const scene = new THREE.Scene();
+  const dome = new THREE.SphereGeometry(20, 48, 32);
+  const top = new THREE.Color('#c4e3f2'), horizon = new THREE.Color('#ffffff'), floor = new THREE.Color('#8dbfb4').multiplyScalar(0.6);
+  const colors = [], c = new THREE.Color();
+  for (let i = 0; i < dome.attributes.position.count; i++) {
+    const y = dome.attributes.position.getY(i) / 20;
+    c.copy(horizon).lerp(y > 0 ? top : floor, Math.min(Math.abs(y) * 1.6, 1)).multiplyScalar(0.62);
+    colors.push(c.r, c.g, c.b);
+  }
+  dome.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  scene.add(new THREE.Mesh(dome, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+  const panel = (w, h, x, y, z, power) => {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(power, power, power), side: THREE.DoubleSide }));
+    p.position.set(x, y, z); p.lookAt(0, 0, 0); scene.add(p);
+  };
+  panel(7, 11, -12, 6, 7, 6);    // key, left
+  panel(2, 13, 13, 3, 4, 7);     // thin strip, right
+  panel(12, 7, 0, 15, 0, 3.5);   // overhead
+  panel(3, 10, 8, 2, -13, 5);    // rim, behind
+  return scene;
+}
+
 export function prepare(renderer, scene) {
   renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.toneMappingExposure = 1.02;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.62;
+  scene.environment = pmrem.fromScene(studio(), 0.02).texture;
+  scene.environmentIntensity = 0.85;
   pmrem.dispose();
 
-  const key = new THREE.DirectionalLight('#ffffff', 2.3);
-  key.position.set(-5, 9, 7);
+  const key = new THREE.DirectionalLight('#ffffff', 1.9);
+  key.position.set(-5, 9, 6);
   key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024);
-  key.shadow.radius = 7;
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.radius = 9;
   key.shadow.bias = -0.0004;
   key.shadow.normalBias = 0.03;
   Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -5, near: 1, far: 28 });
-  scene.add(key, new THREE.HemisphereLight('#e8f7ff', '#a8dccb', 0.7));
+  scene.add(key);
   return key;
+}
+
+// A soft round glow that always faces the camera.
+export function glow(color, size, opacity) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,0.38)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), color, opacity, transparent: true, depthWrite: false }));
+  s.scale.setScalar(size);
+  return s;
 }
 
 /* ---------- objects ---------- */
 
 export function leaf(length, material) {
+  const tint = [], base = new THREE.Color('#2f8a6e'), tip = new THREE.Color('#bfe9b4'), shade = new THREE.Color();
   const g = new THREE.SphereGeometry(1, 40, 24);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
@@ -95,7 +144,11 @@ export function leaf(length, material) {
     const width = 0.62 * Math.pow(Math.sin(Math.PI * Math.min(u * 0.92 + 0.05, 1)), 0.75);
     const z = p.getZ(i) * width * 0.62;
     p.setXYZ(i, u, p.getY(i) * 0.055 + 0.34 * Math.sin(u * 2.3) * u + Math.abs(z) * 0.28, z);
+    shade.copy(base).lerp(tip, u * u);
+    const vein = 0.82 + 0.18 * Math.min(Math.abs(z) * 14, 1);
+    tint.push(shade.r * vein, shade.g * vein, shade.b * vein);
   }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3));
   g.scale(length, length, length);
   g.computeVertexNormals();
   return mesh(g, material);
@@ -124,7 +177,7 @@ export function growingFlask() {
   const g = new THREE.Group();
   const shell = turned([[0, -1.3], [0.6, -1.17], [1.1, -0.7], [1.3, 0], [1.12, 0.66], [0.66, 1.1], [0.42, 1.38], [0.38, 1.75], [0.38, 2.2], [0.48, 2.3]], glass());
   shell.renderOrder = 3;
-  const lip = mesh(new THREE.TorusGeometry(0.46, 0.055, 18, 64), glass({ opacity: 0.6 }), [0, 2.31, 0], [Math.PI / 2, 0, 0]);
+  const lip = mesh(new THREE.TorusGeometry(0.46, 0.055, 18, 64), glass({ opacity: 0.3 }), [0, 2.31, 0], [Math.PI / 2, 0, 0]);
   lip.renderOrder = 4;
 
   const level = 0.16, inner = 1.21, profile = [];
@@ -140,10 +193,10 @@ export function growingFlask() {
   const surface = mesh(new THREE.CircleGeometry(Math.cos(top) * inner, 72), surfaceMaterial, [0, level, 0], [-Math.PI / 2, 0, 0]);
   surface.renderOrder = 2;
 
-  const green = soft(palette.green), leafy = soft('#58ab86'), fresh = soft('#8fd0a5');
+  const green = soft('#3b9476'), leafy = soft('#ffffff', { vertexColors: true });
   const stem = tube([[0, -0.75, 0], [0.09, 0.1, 0], [-0.06, 1.1, 0], [0.02, 2.2, 0], [0.16, 3, 0], [-0.02, 3.75, 0]], 0.062, green, 120);
-  const leaves = [[0.6, 0.95, 0.35, leafy], [0.7, 1.12, 3.4, fresh], [0.8, 0.78, 0.9, fresh], [0.88, 0.62, 3.7, leafy]].map(([t, length, turn, material]) => {
-    const l = leaf(length, material);
+  const leaves = [[0.58, 1.0, 0.3], [0.66, 1.2, 3.45], [0.73, 0.9, 1.5], [0.79, 0.86, 5.6], [0.85, 0.62, 3.0], [0.9, 0.46, 0.6]].map(([t, length, turn]) => {
+    const l = leaf(length, leafy);
     l.position.copy(stem.userData.curve.getPointAt(t));
     l.rotation.y = turn;
     l.userData.t = t;
@@ -231,7 +284,7 @@ export function rocket() {
 }
 
 export function circuit() {
-  const bulbGlass = turned([[0.34, -0.72], [0.4, -0.5], [0.74, 0], [0.86, 0.42], [0.72, 0.9], [0.36, 1.18], [0, 1.24]], glass({ opacity: 0.32 }));
+  const bulbGlass = turned([[0.34, -0.72], [0.4, -0.5], [0.74, 0], [0.86, 0.42], [0.72, 0.9], [0.36, 1.18], [0, 1.24]], glass({ opacity: 0.1 }));
   bulbGlass.renderOrder = 3;
   const glow = mesh(sphere(0.3), soft(palette.lime, { emissive: palette.lime, emissiveIntensity: 0.55 }), [0, 0.42, 0]);
   const supports = [-0.16, 0.16].map((x) => rod([x * 0.8, -0.7, 0], [x, 0.3, 0], 0.028, soft(palette.navy)));
@@ -254,7 +307,7 @@ export function circuit() {
 }
 
 export function party() {
-  const flask = turned([[0, -1.3], [0.85, -1.3], [1.08, -1.2], [1.02, -0.98], [0.42, 0.42], [0.34, 0.62], [0.34, 0.98], [0.42, 1.04]], glass({ opacity: 0.3 }));
+  const flask = turned([[0, -1.3], [0.85, -1.3], [1.08, -1.2], [1.02, -0.98], [0.42, 0.42], [0.34, 0.62], [0.34, 0.98], [0.42, 1.04]], glass());
   flask.renderOrder = 3;
   const brew = turned([[0, -1.25], [0.8, -1.25], [1.0, -1.16], [0.95, -0.98], [0.62, -0.2], [0, -0.2]], soft(palette.aqua, { transparent: true, opacity: 0.88, roughness: 0.15, clearcoat: 1 }));
   brew.renderOrder = 1;

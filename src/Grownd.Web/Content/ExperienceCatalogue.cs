@@ -46,7 +46,7 @@ public static class ExperienceCatalogue
             Headline = "The club they ask to stay late for",
             Summary = "Regular STEM clubs where ideas carry over from one week to the next.",
             Intro = "A one-off experiment is fun. A club gives children time to get something wrong, change it and try again the following week.",
-            Image = "clubs", ImageAlt = "A glowing light bulb wired to a teal battery", ImageWidth = 1100, ImageHeight = 900,
+            Image = "clubs", ImageAlt = "A glowing light bulb wired to a teal battery", ImageWidth = 1540, ImageHeight = 1260,
             DetailsHeading = "What makes a good club",
             Details =
             [
@@ -75,7 +75,7 @@ public static class ExperienceCatalogue
             Headline = "A birthday party with real experiments in it",
             Summary = "Fizzing, floating, glowing science parties, planned around the birthday child.",
             Intro = "Tell us what they are into at the moment: space, slime, volcanoes or all three. We will plan a party where the guests do the science.",
-            Image = "parties", ImageAlt = "A flask of aqua liquid foaming over between two balloons", ImageWidth = 1100, ImageHeight = 1000,
+            Image = "parties", ImageAlt = "A flask of aqua liquid foaming over between two balloons", ImageWidth = 1540, ImageHeight = 1400,
             DetailsHeading = "Planned with you",
             Details =
             [

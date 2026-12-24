@@ -100,3 +100,17 @@ document.querySelectorAll('[data-enquiry]').forEach((form) => {
   addEventListener('pageshow', () => { const b = form.querySelector('[type=submit]'); b.disabled = false; b.textContent = 'Send enquiry'; });
   if (!summary.hidden) summary.focus();
 });
+
+// Panels lean gently towards the pointer. Decorative, so mouse only and off with reduced motion.
+if (matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches) {
+  document.querySelectorAll('[data-tilt]').forEach((panel) => {
+    const art = panel.querySelector('img');
+    panel.addEventListener('pointermove', (e) => {
+      const box = panel.getBoundingClientRect();
+      const x = (e.clientX - box.left) / box.width - 0.5, y = (e.clientY - box.top) / box.height - 0.5;
+      panel.style.transform = `perspective(1400px) rotateX(${y * -3.5}deg) rotateY(${x * 3.5}deg)`;
+      art.style.transform = `translate(${x * 26}px, ${y * 20}px) scale(1.04)`;
+    });
+    panel.addEventListener('pointerleave', () => { panel.style.transform = art.style.transform = ''; });
+  });
+}

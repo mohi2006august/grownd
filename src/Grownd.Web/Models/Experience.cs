@@ -12,8 +12,8 @@ public record Experience
     public required string Intro { get; init; }
     public required string Image { get; init; }
     public required string ImageAlt { get; init; }
-    public int ImageWidth { get; init; } = 1000;
-    public int ImageHeight { get; init; } = 1000;
+    public int ImageWidth { get; init; } = 1400;
+    public int ImageHeight { get; init; } = 1400;
 
     /// <summary>CSS colour theme: navy, sage, periwinkle or mint.</summary>
     public required string Tone { get; init; }

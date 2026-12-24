@@ -11,7 +11,7 @@
             <p class="lead">@Model.Intro</p>
             <p><a class="button large" href="#enquire">Ask about this</a></p>
         </div>
-        <img src="~/img/@(Model.Image).webp" width="@Model.ImageWidth" height="@Model.ImageHeight" alt="@Model.ImageAlt" fetchpriority="high">
+        <img src="~/img/@(Model.Image).webp" width="@Model.ImageWidth" height="@Model.ImageHeight" alt="@Model.ImageAlt" fetchpriority="high" style="view-transition-name: art-@Model.Slug">
     </div>
 </section>
 
