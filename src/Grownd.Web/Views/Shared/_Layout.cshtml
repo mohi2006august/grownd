@@ -21,7 +21,7 @@
 
     <header class="site-header">
         <div class="wrap">
-            <a class="wordmark" href="/" aria-label="GROWND home">GROWND</a>
+            <a class="logo" href="/" aria-label="GROWND home"><partial name="_Logo" /></a>
             <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav" hidden>
                 <span>Menu</span>
                 <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 8h16M4 16h16" /></svg>
@@ -45,16 +45,22 @@
     </main>
 
     <footer class="site-footer">
-        <p class="sprout" aria-hidden="true"><span>G</span><span>R</span><span>O</span><span>W</span><span>N</span><span>D</span></p>
+        <div class="sprout" aria-hidden="true">
+            @* Each letter grows by itself. The boxes sit side by side, so together they are the whole logo. *@
+            @foreach (var (letter, left, width) in new[] { ("g", 2, 378), ("r", 380, 198), ("o", 578, 240), ("w", 818, 347), ("n", 1165, 209), ("d", 1374, 190) })
+            {
+                <svg viewBox="@left 3 @width 348"><use href="#logo-@letter" /></svg>
+            }
+        </div>
         <svg class="ground" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
-            <path fill="#A8DCCB" d="M0 120C220 30 430 30 680 96s520 60 760-46v170H0z" />
+            <path fill="#A8DCCB" d="M0 112C220 62 430 62 680 98s520 42 760-32v154H0z" />
             <path fill="#168A87" d="M0 176c260-86 470-60 720-24s480 10 720-66v134H0z" />
             <path fill="#102F46" d="M0 190c300-30 520 14 800 4s460-50 640-54v80H0z" />
         </svg>
         <div class="footer-body">
             <div class="wrap">
                 <div class="footer-brand">
-                    <span class="wordmark">GROWND</span>
+                    <svg class="logo" viewBox="2 3 1562 348" role="img" aria-label="GROWND"><use href="#logo" /></svg>
                     <p>Hands-on STEM experiences for ages 4 to 16, across London.</p>
                     @if (Site.Value.ContactEmail is { Length: > 0 } email)
                     {

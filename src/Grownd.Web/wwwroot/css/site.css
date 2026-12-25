@@ -66,7 +66,9 @@ main:focus { outline: none; }
 .site-header .wrap { display: flex; align-items: center; justify-content: space-between; min-height: 68px; padding: 8px 10px 8px 28px; background: rgb(255 255 255 / 0.84); -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6); border-radius: 34px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.8), 0 12px 36px -12px rgb(16 47 70 / 0.22); }
 /* Blurring a moving scene on every frame is costly, so the home page header is simply more solid. */
 .home .site-header .wrap { background: rgb(255 255 255 / 0.93); -webkit-backdrop-filter: none; backdrop-filter: none; }
-.wordmark { color: var(--navy); font: 800 1.35rem/1 var(--display); letter-spacing: 0.06em; text-decoration: none; }
+/* The G is taller than the other letters, so the logo sits a little high to line those letters up with the menu. */
+.site-header .logo { margin-top: -4px; padding-block: 9px; color: #112A44; }
+.site-header .logo svg { display: block; height: clamp(26px, 8vw, 32px); }
 .site-header nav ul { display: flex; align-items: center; gap: 4px; }
 .site-header nav a:not(.button) { display: block; padding: 11px 15px; border-radius: 99px; color: var(--navy); font: 500 1rem/1.4 var(--display); text-decoration: none; }
 .site-header nav a[aria-current]:not(.button) { background: var(--sage); }
@@ -381,15 +383,15 @@ textarea { resize: vertical; }
 .prose { max-width: 760px; }
 .prose h2 { margin-top: 1.7em; font-size: 1.6rem; }
 
-/* Footer: the name grows out of the ground */
-.site-footer { margin-top: 24px; overflow: clip; }
-.sprout { display: flex; justify-content: center; margin-bottom: -9vw; color: #cfe6da; font: 700 22.4vw/0.86 var(--display); letter-spacing: -0.055em; }
-.sprout span:nth-child(3) { color: var(--mint); }
+/* Footer: the logo grows out of the ground */
+.site-footer { --hill: clamp(90px, 14vw, 200px); margin-top: 24px; overflow: clip; }
+.sprout { --leaf: var(--mint); display: flex; justify-content: center; margin-bottom: calc(var(--hill) * -0.6 - 2.1vw); color: #cfe6da; fill: currentColor; fill-rule: evenodd; }
+.sprout svg { flex: none; height: 21.4vw; }
 .ground { position: relative; }
-.ground { display: block; width: 100%; height: clamp(90px, 14vw, 200px); margin-bottom: -1px; }
+.ground { display: block; width: 100%; height: var(--hill); margin-bottom: -1px; }
 .footer-body { position: relative; margin-top: -2px; padding-block: 40px 48px; background: var(--navy); color: #d3e4ea; }
 .footer-body .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 40px 64px; }
-.footer-body .wordmark { color: var(--white); font-size: 2.2rem; }
+.footer-body .logo { display: block; height: 50px; color: var(--white); }
 .footer-brand p { max-width: 26em; margin-top: 16px; }
 .footer-body nav { display: flex; flex-wrap: wrap; gap: 16px 64px; }
 .footer-body a { color: var(--white); }
@@ -409,6 +411,8 @@ textarea { resize: vertical; }
 @media (max-width: 980px) {
   .js .menu-button { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 20px; border: 0; border-radius: 99px; background: var(--sage); color: var(--navy); font: 500 1rem var(--display); cursor: pointer; }
   .menu-button svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+  .js .site-header { height: 80px; } /* so an open menu lies over the page instead of pushing it down */
+  .home .site-header:has(.open) .wrap { background: var(--white); }
   .site-header .wrap { flex-wrap: wrap; }
   .site-header nav { width: 100%; }
   .js .site-header nav:not(.open) { display: none; }
@@ -510,14 +514,14 @@ textarea { resize: vertical; }
   .site-header .wrap { view-transition-name: header; } /* not on the parent: that would stop the blur seeing the page */
   ::view-transition-group(*) { animation-duration: 520ms; animation-timing-function: var(--ease-out); }
   @supports (animation-timeline: view()) {
-    h2.big, .panel, .trust, .ideas li, .details div, .form-card, .sprout span {
+    h2.big, .panel, .trust, .ideas li, .details div, .form-card, .sprout svg {
       animation: arrive linear backwards; animation-timeline: view(); animation-range: entry 0% entry 60%;
     }
     .panel, .panel:nth-child(n) { animation-name: arrive-soft; }
     .ideas li:nth-child(3n + 2) { animation-range: entry 10% entry 80%; }
     .ideas li:nth-child(3n) { animation-range: entry 20% entry 100%; }
-    .sprout span { animation-name: sprout; animation-range: entry 0% cover 34%; }
-    .sprout span:nth-child(even) { animation-range: entry 20% cover 44%; }
+    .sprout svg { animation-name: sprout; animation-range: entry 0% cover 34%; }
+    .sprout svg:nth-child(even) { animation-range: entry 20% cover 44%; }
     /* Depth: near things travel further than far ones. */
     .prop { animation: drift linear both; animation-timeline: view(); }
     .panel img { animation: settle linear both; animation-timeline: view(); }

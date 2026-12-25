@@ -24,6 +24,7 @@ Vercel builds the `Dockerfile` with .NET 10 (`vercel.json` selects the container
 | Home, About and Privacy text | `src/Grownd.Web/Views/Home/` |
 | Enquiry form fields and error messages | `src/Grownd.Web/Models/EnquiryForm.cs` and `Views/Shared/_EnquiryForm.cshtml` |
 | Contact email and phone in the footer | `Site` in `src/Grownd.Web/appsettings.json` (blank values are hidden) |
+| Logo | `src/Grownd.Web/Views/Shared/_Logo.cshtml`, and `src/Grownd.Web/wwwroot/img/favicon.svg` for the browser tab |
 | Colours, type and layout | `src/Grownd.Web/wwwroot/css/site.css` (tokens at the top) |
 | The opening city: where things stand | `src/Grownd.Web/Views/Home/_City.cshtml` |
 | The opening city: camera and story | `src/Grownd.Web/wwwroot/js/home.js` (tables near the top) |
