@@ -10,7 +10,7 @@ Then open http://localhost:5080.
 
 ## Put it online (Vercel)
 
-Vercel builds the `Dockerfile` with .NET 10. No settings are needed: import the repository at https://vercel.com/new and press Deploy. After that, every push to `main` updates the site. Container support on Vercel is in beta.
+Vercel builds the `Dockerfile` with .NET 10 (`vercel.json` selects the container preset). No settings are needed: import the repository at https://vercel.com/new and press Deploy. After that, every push to `main` updates the site. Container support on Vercel is in beta.
 
 - The form shows a note that it does not send enquiries yet.
 - The `vercel.app` address is hidden from search engines. A custom domain is not.
