@@ -1,0 +1,111 @@
+@using Microsoft.AspNetCore.Html
+@* The miniature city behind the headline. Decorative: the headline and captions say everything it shows.
+   Every picture is drawn beforehand by tools/render-stills, and home.js slides, scales and fades them.
+   Planes run from back to front. Nearer planes move further as the camera travels, which gives the scene its depth.
+   Anything marked idle has an endless little movement of its own, which stops while it can't be seen. *@
+@functions {
+    // Each picture's width, height and ground point (measured from its top left), in scene units. tools/render-stills prints these.
+    static readonly Dictionary<string, (double W, double H, double X, double Y)> Art = new()
+    {
+        ["far"] = (44, 3.8, 18, 2.9), ["middle"] = (44, 3.362, 18, 2.012), ["near"] = (44, 4.053, 18, 1.753),
+        ["clock"] = (1.848, 7.194, 0.926, 7.035), ["wheel-legs"] = (2.871, 2.618, 1.435, 0.143), ["shard"] = (2.88, 4.7, 1.524, 4.445),
+        ["power"] = (3.772, 4.112, 1.886, 3.881), ["rocket"] = (2.205, 4.395, 1.006, 4.269), ["bridge"] = (7.641, 4.172, 3.824, 3.113),
+        ["school"] = (3.643, 3.029, 1.821, 2.793), ["observatory"] = (3.171, 3.3, 1.588, 3.058), ["bus"] = (1.46, 1.18, 0.727, 1.103),
+        ["boat"] = (1.24, 0.66, 0.622, 0.64), ["balloon"] = (1.477, 2.446, 0.739, 0.935), ["cloud-a"] = (2.55, 0.975, 1.25, 0.686),
+        ["cloud-b"] = (2.508, 0.958, 1.25, 0.655), ["burst-lime"] = (2.231, 2.069, 1.131, 1.035), ["burst-aqua"] = (2.192, 1.985, 1.093, 1.004),
+    };
+    const double Rocket = 10.4;
+
+    // Stands a picture's ground point at (x, y): x across from the middle of the page, y up from its bottom edge.
+    // `wait` is how long it holds back before growing, in milliseconds. After dark the lights spread outwards from the rocket.
+    static string At(string art, double x, double y, double size = 1, int wait = 0)
+    {
+        var (w, h, ox, oy) = Art[art];
+        var after = x == Rocket ? 120 : 420 + (int)(Math.Abs(x - Rocket) * 95);
+        return FormattableString.Invariant($"--x:{x};--y:{y};--s:{size};--w:{w};--h:{h};--ox:{ox};--oy:{oy};--wait:{wait}ms;--after:{after}ms");
+    }
+
+    // A picture, with the ones laid over it after dark: the same thing with its lamps off, then a clear one holding only the light. Those load later.
+    static IHtmlContent Picture(string art, bool lights = true) => new HtmlString(
+        $"<img src=\"/img/city/{art}.webp\" alt=\"\"><img class=\"dark\" data-src=\"/img/city/{art}-dark.webp\" alt=\"\">" + (lights ? $"<img class=\"lights\" data-src=\"/img/city/{art}-lights.webp\" alt=\"\">" : ""));
+}
+@{
+    var pods = new[] { "teal", "lime", "periwinkle", "aqua" };
+    var bursts = new[] { ("lime", 10.4, 9.9, 2.0), ("aqua", 4.1, 11, 1.5), ("lime", -8.9, 7.9, 1.35), ("aqua", 7.9, 11.3, 1.3), ("aqua", 12.4, 11.6, 1.2), ("lime", 6, 10.6, 1.1) };
+}
+<div class="city" data-city aria-hidden="true">
+    <canvas class="sky" data-dusk></canvas>
+    <canvas class="sky" data-night></canvas>
+    <div class="sky" data-stars><canvas class="stars idle"></canvas></div>
+    <div class="sky" data-stars><canvas class="stars late idle"></canvas></div>
+    <i class="sun" data-sun></i>
+    <div class="moon" data-moon><canvas></canvas></div>
+
+    <div class="plane" data-depth="0.3">
+        <div class="mark cloud idle" style="@At("cloud-a", 4.4, 11.9, 1.2)"><img src="~/img/city/cloud-a.webp" alt=""></div>
+        <div class="mark cloud slow idle" style="@At("cloud-b", 11.2, 11.2, 0.9)"><img src="~/img/city/cloud-b.webp" alt=""></div>
+        <div class="mark cloud slow idle" style="@At("cloud-b", -11.6, 12.6, 0.8)"><img src="~/img/city/cloud-b.webp" alt=""></div>
+        @foreach (var (art, x, y, size) in bursts)
+        {
+            <canvas class="mark burst" data-burst="@art" style="@At("burst-" + art, x, y, size)"></canvas>
+        }
+        <div class="mark strip" style="@At("far", 0, 3.25)">@Picture("far")</div>
+    </div>
+
+    <div class="plane" data-depth="0.72">
+        <div class="mark balloon idle" data-tap style="@At("balloon", 0.8, 10.5, 0.85)">@Picture("balloon")</div>
+        <div class="mark wheel" data-grow data-tap style="@At("wheel-legs", 8.1, 6.9, 1.82, wait: 260)">
+            @Picture("wheel-legs", lights: false)
+            <div class="turn idle">
+                <div class="ring">@Picture("wheel-ring")</div>
+                <div class="pods">
+                    @for (var i = 0; i < 12; i++)
+                    {
+                        <i class="pod" style="--a:@(i * 30)deg"><img class="cabin idle" src="~/img/city/pod-@(pods[i % 4]).webp" alt=""></i>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="mark strip" style="@At("middle", 0, 2.55)">@Picture("middle", lights: false)</div>
+        <div class="mark boat idle" style="@At("boat", -9.4, 2.12, 0.75)">@Picture("boat", lights: false)</div>
+    </div>
+
+    <div class="plane" data-depth="1">
+        <div class="mark bus idle" style="@At("bus", -3.9, 2.28, 0.32)">@Picture("bus", lights: false)</div>
+        <div class="mark" data-grow data-tap style="@At("bridge", -2, 2.05, 0.62, wait: 120)">@Picture("bridge")</div>
+        <div class="mark" data-grow data-tap style="@At("shard", 8.3, 2.2, 1, wait: 330)">@Picture("shard")</div>
+        <div class="mark" data-grow data-tap style="@At("clock", 5.95, 2, 1.14, wait: 180)">
+            @Picture("clock")
+            <i class="dial" style="left:35.12%;top:49.18%;transform:matrix(.913,.071,0,.985,0,0)"><b data-hour></b><b data-minute></b></i>
+            <i class="dial" style="left:83.71%;top:48.36%;transform:matrix(.408,-.158,0,.985,0,0)"><b data-hour></b><b data-minute></b></i>
+            <canvas class="hands"></canvas>
+        </div>
+        <div class="mark" data-grow data-tap data-power style="@At("power", 2.85, 1.95, 1.16, wait: 40)">
+            @Picture("power")
+            <i class="fizz idle" style="left:13.8%;top:5.3%"><canvas></canvas></i><i class="fizz late idle" style="left:86.2%;top:5.3%"><canvas></canvas></i>
+        </div>
+        <div class="mark" data-grow data-tap data-rocket style="@At("rocket", Rocket, 2.2, 1.36)">
+            <div data-flight>
+                <div data-hop>
+                    <div class="flame" data-flame><img data-src="/img/city/flame.webp" alt=""></div>
+                    @Picture("rocket")
+                    <canvas class="fuel"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="mark smoke" data-smoke style="--x:10.4;--y:2.2;--s:1.36;--w:1;--h:1;--ox:0;--oy:1"><canvas class="flash" data-flash></canvas></div>
+        <div class="mark" data-grow data-tap style="@At("school", 13.3, 2.05, 0.66, wait: 400)">@Picture("school")</div>
+        <div class="mark" data-grow data-tap style="@At("observatory", 16, 2, 0.8, wait: 460)">@Picture("observatory")</div>
+        @for (var i = 0; i < 5; i++)
+        {
+            <div class="actor drip"><canvas></canvas></div>
+        }
+        <div class="actor drop" data-teal><img class="blob idle" data-src="/img/city/drop-teal.webp" alt=""></div>
+        <div class="actor drop" data-lime><img class="blob idle" data-src="/img/city/drop-lime.webp" alt=""></div>
+        <div class="actor mix" data-mix>
+            <canvas class="halo"></canvas><i class="fizz idle" style="left:calc(-0.36 * var(--u));top:calc(-0.62 * var(--u))"><canvas></canvas></i><i class="fizz late idle" style="left:calc(0.32 * var(--u));top:calc(-0.62 * var(--u))"><canvas></canvas></i>
+            <canvas class="film idle" data-film></canvas>
+        </div>
+        <div class="mark strip soil" data-ground style="@At("near", 0, 1.45)">@Picture("near", lights: false)<i class="deep"></i><i class="deep dark"></i></div>
+    </div>
+</div>

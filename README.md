@@ -25,7 +25,10 @@ Vercel builds the `Dockerfile` with .NET 10 (`vercel.json` selects the container
 | Enquiry form fields and error messages | `src/Grownd.Web/Models/EnquiryForm.cs` and `Views/Shared/_EnquiryForm.cshtml` |
 | Contact email and phone in the footer | `Site` in `src/Grownd.Web/appsettings.json` (blank values are hidden) |
 | Colours, type and layout | `src/Grownd.Web/wwwroot/css/site.css` (tokens at the top) |
-| 3D objects | `src/Grownd.Web/wwwroot/js/lab-objects.js`, then re-run `node tools/render-stills/server.js` and open http://localhost:5199 |
+| The opening city: where things stand | `src/Grownd.Web/Views/Home/_City.cshtml` |
+| The opening city: camera and story | `src/Grownd.Web/wwwroot/js/home.js` (tables near the top) |
+| The opening city: the pictures | `tools/render-stills/city.js`, then run `node tools/render-stills/server.js` and open http://localhost:5199/city.html?save |
+| 3D objects on the other pages | `tools/render-stills/objects.js`, then open http://localhost:5199 with the server above running |
 | Small floating objects | `tools/render-stills/props.js`, then open http://localhost:5199/?only=props with the server above running. Pages place them with `Views/Shared/_Prop.cshtml` |
 
 Adding an entry to `ExperienceCatalogue` creates its page, navigation link, home page panel and enquiry option. That is how Phase 2 categories join.
@@ -40,4 +43,4 @@ The brief asks for .NET 10 LTS. The live site is built with it. Local builds use
 
 ## Licences
 
-three.js: MIT. Lexend and Atkinson Hyperlegible Next: SIL Open Font License 1.1. All are hosted with the site.
+Lexend and Atkinson Hyperlegible Next: SIL Open Font License 1.1, hosted with the site. three.js: MIT, used only by the drawing tool in `tools/render-stills`.

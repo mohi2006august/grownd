@@ -1,7 +1,7 @@
 // Small floating objects that fill the quiet parts of the site. Rendered to wwwroot/img/props.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import * as lab from '/js/lab-objects.js';
+import * as lab from './objects.js';
 const { palette: c, soft, glass, mesh, group, rod, tube, turned, leaf } = lab;
 const ball = (r) => new THREE.SphereGeometry(r, 48, 32);
 const box = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 8, r);

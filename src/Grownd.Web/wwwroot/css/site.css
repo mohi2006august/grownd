@@ -64,6 +64,8 @@ main:focus { outline: none; }
 /* Header */
 .site-header { position: sticky; top: 0; z-index: 10; padding-top: 12px; }
 .site-header .wrap { display: flex; align-items: center; justify-content: space-between; min-height: 68px; padding: 8px 10px 8px 28px; background: rgb(255 255 255 / 0.84); -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6); border-radius: 34px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.8), 0 12px 36px -12px rgb(16 47 70 / 0.22); }
+/* Blurring a moving scene on every frame is costly, so the home page header is simply more solid. */
+.home .site-header .wrap { background: rgb(255 255 255 / 0.93); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .wordmark { color: var(--navy); font: 800 1.35rem/1 var(--display); letter-spacing: 0.06em; text-decoration: none; }
 .site-header nav ul { display: flex; align-items: center; gap: 4px; }
 .site-header nav a:not(.button) { display: block; padding: 11px 15px; border-radius: 99px; color: var(--navy); font: 500 1rem/1.4 var(--display); text-decoration: none; }
@@ -71,50 +73,127 @@ main:focus { outline: none; }
 .site-header nav .button { margin-left: 8px; }
 .menu-button { display: none; }
 
-/* Home: scroll story. Plain page by default; .pinned turns it into a scene you scroll through. */
+/* Home: the opening. A plain page by default; .pinned turns it into a scene you scroll through. */
 .story { position: relative; margin-top: -80px; }
-.stage { position: relative; min-height: 100svh; overflow: clip; background: radial-gradient(60% 60% at 71% 44%, #ffffff 0%, rgb(255 255 255 / 0) 70%), linear-gradient(#b9dcec, #e3f3f7 58%, #cfe8e0); }
-.pinned { height: 460vh; }
+.stage { position: relative; min-height: 100svh; overflow: hidden; overflow: clip; background: radial-gradient(60% 60% at 71% 44%, #ffffff 0%, rgb(255 255 255 / 0) 70%), linear-gradient(#b9dcec, #e3f3f7 58%, #cfe8e0); }
+.pinned { height: 540vh; }
 .pinned .stage { position: sticky; top: 0; height: 100svh; min-height: 560px; }
-.night { position: absolute; inset: 0; opacity: 0; background: radial-gradient(55% 55% at 50% 38%, #1f5f70 0%, rgb(31 95 112 / 0) 100%), linear-gradient(#0a2236, #113a52 70%, #16505c); }
-.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 900ms ease; }
-.is-live canvas { opacity: 1; }
-.story:not(.pinned) canvas { height: 100svh; }
-.opening { position: relative; display: grid; align-items: center; min-height: 100svh; padding-block: 110px 90px; pointer-events: none; }
+.opening { position: relative; display: grid; align-items: center; min-height: var(--scene, 100svh); padding-block: 96px 24svh; pointer-events: none; }
 .hero-text { max-width: min(640px, 47vw); pointer-events: auto; }
 .opening[inert] .hero-text { pointer-events: none; }
-.story h1 { font-size: clamp(2.9rem, 1.1rem + 5.2vw, 6.2rem); line-height: 0.95; letter-spacing: -0.055em; }
+.story h1 { font-size: clamp(2.7rem, min(1.1rem + 5.2vw, 11.4svh), 6.2rem); line-height: 1.08; letter-spacing: -0.055em; } /* any tighter and the dot of an i touches the tail of the y above it */
 .story h1 span { display: block; animation: rise 900ms var(--ease-out) backwards; }
 .story h1 span:nth-child(2) { animation-delay: 70ms; }
 .story h1 span:nth-child(3) { animation-delay: 150ms; }
 @keyframes rise { from { transform: translateY(0.45em) rotate(1.5deg); } }
-.story .lead { max-width: 27em; margin-top: 1.4em; color: var(--navy); }
+.story .lead { max-width: 27em; margin-top: 1.1em; color: var(--navy); }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; }
-.story .actions { margin-top: 34px; }
-.lab-controls { position: absolute; left: 71.5%; bottom: 40px; display: grid; justify-items: center; gap: 8px; width: max-content; padding: 14px 20px 16px; transform: translateX(-50%); background: rgb(255 255 255 / 0.9); border-radius: 30px; box-shadow: inset 0 0 0 1px var(--white), 0 18px 44px -16px rgb(16 47 70 / 0.4); text-align: center; }
-.lab-controls p { min-width: 270px; color: var(--navy); font: 500 0.98rem/1.4 var(--display); }
-.lab-controls div { display: flex; align-items: center; gap: 8px; }
-.lab-controls button { min-height: 46px; border: 0; cursor: pointer; transition: transform 160ms var(--ease-out); }
-.lab-controls button:active { transform: scale(0.93); }
-.lab-controls [data-shape] { padding: 0 20px; border-radius: 99px; background: rgb(255 255 255 / 0.9); box-shadow: inset 0 0 0 1.5px rgb(16 47 70 / 0.55); color: var(--navy); font: 500 1rem var(--display); }
-.lab-controls [data-shape][aria-pressed="true"] { background: var(--teal-deep); box-shadow: none; color: var(--white); }
-.lab-pause { position: absolute; right: 24px; bottom: 68px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 99px; background: rgb(255 255 255 / 0.8); color: var(--navy); font: 500 0.9rem var(--display); cursor: pointer; }
-.lab-pause[aria-pressed="true"] { background: var(--navy); color: var(--white); }
-.is-night .lab-pause[aria-pressed="true"] { background: var(--mint); color: var(--navy); }
-.hero-still { position: absolute; right: 12%; top: 14svh; width: auto; height: 80svh; }
-.night-floor { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: linear-gradient(rgb(10 34 54 / 0) 48%, rgb(10 34 54 / 0.9) 78%, #0a2236); }
-/* Not pinned (reduced motion): keep the controls beside the flask, clear of the captions below it. */
-.story:not(.pinned) .lab-controls { top: calc(var(--scene, 100svh) - 160px); bottom: auto; }
-.story:not(.pinned) .lab-pause { top: calc(var(--scene, 100svh) - 112px); bottom: auto; }
-.captions { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 32px; width: min(100% - 40px, 1240px); margin-inline: auto; padding-block: 40px 110px; }
+.story .actions { margin-top: 30px; }
+.story .quiet { background: rgb(255 255 255 / 0.94); } /* the city shows behind it on short screens */
+.pause { position: absolute; right: 24px; bottom: 72px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgb(255 255 255 / 0.88); color: var(--navy); cursor: pointer; }
+.pause::before { content: ""; width: 13px; height: 14px; border-inline: 4px solid; }
+.pause[aria-pressed="true"]::before { width: 0; margin-left: 3px; border-block: 8px solid transparent; border-inline: 13px solid; border-right: 0; }
+
+/* The miniature city. --u is one scene unit: every picture is placed and sized in units, so the model scales as one piece.
+   --cx is the part of the scene that sits in the middle of the screen. */
+.city { --u: max(min(100vw / 24, 100svh / 14.5), 100vw / 35); --cx: 0; position: absolute; inset: 0 0 auto; height: var(--scene, 100svh); overflow: hidden; overflow: clip; pointer-events: none; -webkit-user-select: none; user-select: none; }
+.pinned .city { height: 100%; }
+.plane { position: absolute; left: calc(50% - var(--cx) * var(--u)); bottom: 0; transform-origin: calc(var(--cx) * var(--u)) 0; }
+.mark { position: absolute; left: calc((var(--x) - var(--ox) * var(--s)) * var(--u)); bottom: calc((var(--y) - (var(--h) - var(--oy)) * var(--s)) * var(--u)); width: calc(var(--w) * var(--s) * var(--u)); height: calc(var(--h) * var(--s) * var(--u)); transform-origin: calc(var(--ox) / var(--w) * 100%) calc(var(--oy) / var(--h) * 100%); }
+.mark :is(img, canvas), [data-flight], [data-hop] { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.city img:not([src]) { visibility: hidden; } /* still on its way: browsers draw a frame around those */
+.deep { position: absolute; inset: calc(100% - 1px) 0 auto; height: 100svh; background: #153145; }
+.deep.dark { top: calc(100% - 1.75 * var(--u)); background: linear-gradient(rgb(0 23 45 / 0), rgb(0 23 45 / 0.6) calc(0.3 * var(--u)), rgb(0 23 45 / 0.95) calc(0.75 * var(--u)), #00172d calc(1.3 * var(--u))); } /* also hides the pebbles, so nothing shows between the letters of the last caption */
+[data-tap] { pointer-events: auto; cursor: pointer; }
+
+/* Each building waits below the ground, comes up fast, then stretches and settles on its feet. */
+.mark[data-grow] { animation: grow 1300ms backwards; animation-delay: var(--wait, 0ms); }
+@keyframes grow {
+  from { transform: translateY(108%); animation-timing-function: cubic-bezier(0.16, 0.84, 0.36, 1); }
+  52% { transform: scale(0.95, 1.07); animation-timing-function: ease-in-out; }
+  72% { transform: scale(1.025, 0.965); animation-timing-function: ease-in-out; }
+  88% { transform: scale(0.992, 1.012); animation-timing-function: ease-in-out; }
+}
+@media (scripting: enabled) { .city:not(.up) :is([data-grow], .bus) { visibility: hidden; animation: turn-up 1ms 6s forwards; } } /* until home.js says the pictures are here, or never does */
+@keyframes turn-up { to { visibility: visible; } }
+
+/* Dusk follows the scroll. The lights do not: they flicker on in a wave that spreads from the rocket. */
+.dark, .lights, .sky, .moon, .halo, .fuel, .flame, .flash, .burst { opacity: 0; }
+.lights { transition: opacity 260ms ease; }
+.is-lit .lights { opacity: 1; transition: opacity 760ms var(--after, 900ms); transition-timing-function: linear(0, 1 16%, 0.25 30%, 0.95 44%, 0.6 56%, 1 76%, 1); }
+.pod { transition: opacity 500ms ease; }
+.is-dusk .pod { opacity: 0.4; }
+.is-lit .pod { opacity: 1; transition-delay: var(--after); }
+
+/* What home.js moves or fades on every frame. Told in advance, the browser only updates those numbers instead of planning the whole scene again. */
+.plane, .sun { will-change: transform; }
+.moon, .actor { will-change: transform, opacity; }
+.sky, .dark, .halo, .cloud { will-change: opacity; }
+.sun { position: absolute; left: 62%; top: 17%; width: 9vmin; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 42% 38%, #ffffff 35%, #fbffe6 78%, #f1fbcf); box-shadow: 0 0 9vmin 4vmin rgb(255 255 255 / 0.75); }
+.moon { position: absolute; left: 14%; top: 13%; width: 15vmin; aspect-ratio: 1; }
+.moon canvas { position: absolute; left: -80%; top: -80%; width: 260%; height: 260%; }
+.sky, .stars { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.stars { height: 75%; animation: twinkle 3.4s ease-in-out infinite alternate; }
+.stars.late { animation-delay: -3.4s; }
+@keyframes twinkle { from { opacity: 0.35; } }
+
+.wheel .turn { position: absolute; left: 49.97%; top: 5.47%; animation: spin 100s linear infinite; }
+.wheel .ring { --d: calc(3.55 * var(--s) * var(--u)); position: absolute; left: calc(var(--d) / -2); top: calc(var(--d) / -2); width: var(--d); height: var(--d); }
+.pod { --d: calc(0.435 * var(--s) * var(--u)); position: absolute; left: calc(var(--d) / -2); top: calc(var(--d) / -2); width: var(--d); height: var(--d); transform: rotate(var(--a)) translateY(calc(-1.62 * var(--s) * var(--u))) rotate(calc(-1 * var(--a))); }
+.mark .cabin { height: auto; animation: spin 100s linear infinite reverse; }
+@keyframes spin { to { transform: rotate(1turn); } }
+
+.dial, .dial b { position: absolute; }
+.mark .hands { left: 20%; top: 44%; width: 71%; height: 9.6%; }
+.dial b { left: calc(-0.02 * var(--s) * var(--u)); bottom: 0; width: calc(0.04 * var(--s) * var(--u)); height: calc(0.29 * var(--s) * var(--u)); border-radius: 9px; background: var(--navy); transform: rotate(60deg); transform-origin: 50% 100%; }
+.dial b[data-hour] { height: calc(0.19 * var(--s) * var(--u)); transform: rotate(305deg); }
+
+.cloud { animation: sail 46s ease-in-out infinite alternate; }
+.cloud.slow { animation-duration: 70s; animation-direction: alternate-reverse; }
+@keyframes sail { from { transform: translateX(-28%); } to { transform: translateX(34%); } }
+.balloon { animation: bob 7s ease-in-out infinite alternate; }
+@keyframes bob { from { transform: translateY(3%) rotate(-1.6deg); } to { transform: translateY(-5%) rotate(1.8deg); } }
+.boat { animation: row 38s ease-in-out infinite alternate; }
+@keyframes row { to { transform: translateX(480%); } }
+.bus { animation: ride 17s 1.5s linear infinite backwards; }
+@keyframes ride { from { opacity: 0; } 5%, 72% { opacity: 1; } 77%, to { opacity: 0; transform: translateX(715%); } }
+.fizz { position: absolute; width: calc(0.11 * var(--s) * var(--u)); aspect-ratio: 1; animation: fizz 4.2s ease-out infinite; } /* three bubbles */
+.fizz canvas { position: absolute; inset: -5% auto auto -50%; width: 230%; height: 345%; }
+.fizz.late { animation-delay: -2.3s; }
+@keyframes fizz { from { opacity: 0; transform: translate(-50%, 260%) scale(0.5); } 22% { opacity: 1; } to { opacity: 0; transform: translate(-10%, -620%) scale(1.15); } }
+
+/* The liquids. home.js places them, starting from the foot of the scene, and paints every canvas here once. */
+.actor { --s: 1.3; position: absolute; left: 0; bottom: 0; width: 0; height: 0; opacity: 0; }
+.blob { position: absolute; left: calc(-0.505 * var(--u)); top: calc(-0.505 * var(--u)); width: calc(1.01 * var(--u)); max-width: none; animation: wobble 1.9s ease-in-out infinite alternate; }
+.drop[data-lime] .blob { animation-duration: 2.3s; animation-direction: alternate-reverse; }
+@keyframes wobble { from { transform: translateY(5%) rotate(-7deg) scale(1.04, 0.96); } to { transform: translateY(-5%) rotate(7deg) scale(0.96, 1.04); } }
+.film { position: absolute; left: calc(-1.05 * var(--u)); top: calc(-0.75 * var(--u)); width: calc(2.1 * var(--u)); height: calc(1.5 * var(--u)); animation: jiggle 1.7s ease-in-out infinite alternate; }
+@keyframes jiggle { from { transform: translateY(1.5%) scale(1.016, 0.984); } to { transform: translateY(-1.5%) scale(0.984, 1.016); } }
+.drip canvas { position: absolute; left: calc(-0.15 * var(--u)); top: calc(-0.15 * var(--u)); width: calc(0.3 * var(--u)); height: calc(0.3 * var(--u)); }
+.halo { position: absolute; left: calc(-1.65 * var(--u)); top: calc(-1.65 * var(--u)); width: calc(3.3 * var(--u)); height: calc(3.3 * var(--u)); }
+
+/* The rocket: its fuel, flame, flash and smoke, and the fireworks that follow it. */
+[data-flight], [data-hop] { transform-origin: 45.6% 97.1%; }
+.mark .fuel { left: 40.2%; top: 40.5%; width: 70%; height: auto; aspect-ratio: 1; translate: -50% -50%; transition: opacity 320ms ease; }
+.is-fuelled .fuel { opacity: 1; }
+.flame { position: absolute; left: 28.2%; top: 86.5%; width: 34.8%; aspect-ratio: 103 / 245; transform-origin: 50% 12%; }
+.mark .flash { inset: auto auto calc(-3 * var(--u)) calc(-4.5 * var(--u)); width: calc(9 * var(--u)); height: calc(7 * var(--u)); }
+.mark .float { inset: 0 auto auto 0; width: calc(var(--d) * var(--s) * var(--u)); height: auto; translate: -50% -50%; opacity: 0; }
+/* Out of sight, on hold, or too slow to notice while the camera moves. (Named one by one: a * here would make the browser look at the whole city again.) */
+:is(.is-away, .is-held) .idle, .is-fuelled :is(.blob, .film, .mix .fizz), .story:not(.is-dusk) .stars, .is-moving :is(.turn, .cabin, .cloud, .boat) { animation-play-state: paused !important; }
+
+/* Not pinned (no scripts, less motion or data saver): the ground simply carries on below the scene, with the captions in it. */
+.captions { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 32px; padding: 40px max(20px, (100% - 1240px) / 2) 110px; background: #153145; }
 .captions h2 { font-size: clamp(1.7rem, 1.3rem + 1vw, 2.2rem); }
-.captions p { font-size: 1.2rem; color: var(--navy); }
-.pinned .captions { position: absolute; inset: 0; display: block; padding: 0; pointer-events: none; }
-.pinned .captions > div { position: absolute; top: 34%; width: min(46%, 560px); opacity: 0; }
+.captions p { font-size: 1.2rem; }
+.story:not(.pinned) .captions :is(h2, p) { color: var(--white); }
+.pinned .captions { position: absolute; inset: 0; display: block; width: min(100% - 40px, 1240px); margin-inline: auto; padding: 0; background: none; pointer-events: none; }
+.pinned :is(.opening, .captions > div) { will-change: transform, opacity; }
+.pinned .captions > div { position: absolute; top: 27%; width: min(43%, 530px); opacity: 0; }
 .pinned .captions > div:nth-child(2) { right: 0; }
-.pinned .captions > div:nth-child(3) { inset: auto 0 12%; width: auto; text-align: center; }
-.pinned .captions h2 { font-size: clamp(2.6rem, 1.2rem + 5vw, 5.8rem); line-height: 0.98; letter-spacing: -0.055em; }
-.pinned .captions p { margin-top: 1em; font-size: clamp(1.15rem, 1rem + 0.6vw, 1.5rem); }
+.pinned .captions > div:nth-child(3) { inset: auto 0 9%; width: auto; text-align: center; }
+.pinned .captions h2 { font-size: clamp(2.5rem, min(1.2rem + 4.7vw, 11svh), 5.6rem); line-height: 1.08; letter-spacing: -0.055em; }
+.pinned .captions p { margin-top: 0.8em; font-size: clamp(1.15rem, 1rem + 0.6vw, 1.5rem); color: var(--navy); }
 .pinned .captions > div:nth-child(3) :is(h2, p) { color: var(--white); }
 /* The next section slides over the scene like a sheet of paper. */
 .sheet { position: relative; z-index: 1; margin-top: -48px; background: var(--ivory); border-radius: 48px 48px 0 0; scroll-margin-top: -40px; }
@@ -325,7 +404,6 @@ textarea { resize: vertical; }
   .site-header nav a:not(.button):hover { background: var(--sage); }
   .panel:hover .more svg { transform: translateX(6px); }
   .footer-body nav a:hover { text-decoration-color: currentColor; }
-  .lab-controls [data-shape]:hover { transform: translateY(-3px); }
 }
 
 @media (max-width: 980px) {
@@ -354,31 +432,38 @@ textarea { resize: vertical; }
   .ideas ul { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
   .enquire-intro img { display: none; }
 }
-@media (min-width: 860px) and (max-width: 1200px) {
-  .lab-controls { bottom: 54px; }
-  .lab-pause { right: auto; left: 71.5%; bottom: 5px; transform: translateX(-50%); }
-  .story:not(.pinned) .lab-controls { top: calc(100svh - 174px); }
-  .story:not(.pinned) .lab-pause { top: calc(100svh - 50px); }
-}
-@media (max-width: 859px) {
-  .story:not(.pinned) { --scene: 1000px; }
-  .story:not(.pinned) .lab-controls { top: 818px; }
-  .story:not(.pinned) .lab-pause { top: 948px; }
-  .night-floor { display: none; }
+@media (max-width: 859px) and (min-height: 500px), (max-width: 559px) {
+  .story { --scene: max(100svh, 780px); }
+  .city { --u: min(100vw / 11, var(--scene) / 24); --cx: 6.2; }
   .opening { align-items: start; padding-block: 116px 0; }
   .hero-text { max-width: 620px; }
   .story h1 { font-size: clamp(2.5rem, 11.6vw, 4.6rem); }
   .story .lead { margin-top: 1em; font-size: 1.08rem; }
   .story .actions { margin-top: 20px; }
-  .story:not(.pinned) .opening { min-height: 1000px; }
-  .story:not(.pinned) canvas { height: 1000px; }
-  .lab-controls { left: 50%; bottom: 64px; }
-  .lab-pause { right: 50%; bottom: 8px; transform: translateX(50%); background: none; }
-  .is-night .lab-pause { color: var(--white); }
-  .pinned .stage { height: max(100svh, 780px); }
+  .pause { right: 16px; bottom: 60px; }
+  /* A tall screen has its sky between the words and the city. */
+  .sun { left: 82%; top: 17.5%; }
+  .moon { left: auto; right: 5%; top: max(27%, 258px); width: 19vmin; } /* always clear of the caption */
+  .balloon { display: none; }
+  .burst { translate: calc(-1.3 * var(--u)) calc(-2.3 * var(--u)); }
+  .pinned .stage { height: var(--scene); }
   .pinned .captions > div:nth-child(n) { inset: 116px 0 auto; width: auto; text-align: left; }
-  .pinned .captions > div:nth-child(1) { inset: auto 0 84px; }
-  .hero-still { right: 50%; top: 470px; height: 500px; transform: translateX(50%); }
+}
+/* A phone on its side: the wide scene, with smaller words so the buttons still fit. */
+@media (max-height: 499px) and (min-width: 560px) {
+  .pinned .stage { min-height: 330px; }
+  .opening { padding-block: 84px 8px; }
+  .hero-text { max-width: 50vw; }
+  .story h1 { font-size: 2.1rem; }
+  .story h1 span { display: inline; }
+  .story .lead { margin-top: 0.6em; font-size: 1rem; line-height: 1.45; }
+  .story .actions { flex-wrap: nowrap; gap: 8px; margin-top: 14px; }
+  .story .actions .button { padding-inline: 18px; font-size: 0.95rem; white-space: nowrap; }
+  .pinned .captions h2 { font-size: 2.3rem; }
+  .pinned .captions > div:nth-child(3) { bottom: 6%; }
+  .sun { top: 26%; }
+  .moon { left: 25%; top: 26%; }
+  .pause { right: 16px; bottom: 16px; }
 }
 @media (max-width: 480px) {
   .story .actions { flex-wrap: nowrap; gap: 8px; }
@@ -450,7 +535,7 @@ textarea { resize: vertical; }
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .story h1 span { animation: none; }
+  .story h1 span, .city * { animation: none !important; }
   *, *::before, *::after { transition-duration: 1ms !important; }
-  .panel:hover .more svg, .lab-controls [data-shape]:hover { transform: none; }
+  .panel:hover .more svg { transform: none; }
 }

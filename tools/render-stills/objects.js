@@ -1,5 +1,5 @@
 // Soft 3D science objects in the GROWND palette.
-// Used live by hero-lab.js, and by tools/render-stills to make the still images.
+// Drawn once by tools/render-stills to make the pictures. Nothing here runs on the live site.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
@@ -255,7 +255,7 @@ export function magnet() {
 
 export function hills(definitions) {
   return group(...definitions.map(([x, y, z, sx, sy, sz, color]) => {
-    const h = mesh(new THREE.SphereGeometry(1, 96, 48), soft(color, { roughness: 0.75, clearcoat: 0 }), [x, y, z]);
+    const h = mesh(new THREE.SphereGeometry(1, 96, 48), new THREE.MeshLambertMaterial({ color }), [x, y, z]); // matt, and cheap: hills fill half the screen
     h.scale.set(sx, sy, sz);
     h.castShadow = false;
     return h;

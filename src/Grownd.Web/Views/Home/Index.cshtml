@@ -9,16 +9,11 @@
         (Min: 14, Max: 16, Prop: "arm", Title: "Problems with no answer sheet", Text: "Open briefs, team roles and results worth defending. Closer to how scientists and engineers actually work.", Ideas: new[] { "Engineering challenges", "Investigating real data", "Building and pitching a prototype" }),
     };
 }
-@section Head {
-    @* "!" stops the ASP.NET script tag helper replacing this import map. *@
-    <!script type="importmap">{"imports":{"three":"/lib/three/three.module.min.js","three/addons/":"/lib/three/"}}</!script>
-}
-
 <section class="story" data-story>
+    @* .pinned makes the section tall. It has to be there before the page is first drawn, or a visitor who reloads or comes back lands in the wrong place. *@
+    <script>matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData || document.currentScript.parentElement.classList.add('pinned');</script>
     <div class="stage">
-        <div class="night" aria-hidden="true"></div>
-        <canvas aria-hidden="true"></canvas>
-        <div class="night-floor" aria-hidden="true"></div>
+        <partial name="_City" />
         <div class="wrap opening" data-scene>
             <div class="hero-text">
                 <h1><span>Science</span> <span>they can get</span> <span>their hands on</span></h1>
@@ -29,16 +24,7 @@
                 </p>
             </div>
         </div>
-        <div class="lab-controls" role="group" aria-labelledby="lab-title" hidden>
-            <p id="lab-title">What should they build next?</p>
-            <div>
-                <button type="button" data-shape="planet" aria-pressed="true">Planet</button>
-                <button type="button" data-shape="dna" aria-pressed="false">DNA</button>
-                <button type="button" data-shape="volcano" aria-pressed="false">Volcano</button>
-            </div>
-        </div>
-        <button type="button" class="lab-pause" data-lab-pause aria-pressed="false" hidden>Pause motion</button>
-        <noscript><img class="hero-still" src="~/img/flask.webp" width="1260" height="1680" alt=""></noscript>
+        <button type="button" class="pause" data-pause aria-label="Pause motion" title="Pause motion" aria-pressed="false" hidden></button>
         <div class="captions">
             <div data-scene><h2>It starts with a question.</h2><p>What happens if we mix these two?</p></div>
             <div data-scene><h2>Then they get stuck in.</h2><p>Pour it, build it, get it wrong, try again.</p></div>
@@ -156,5 +142,5 @@
 <partial name="_Closing" model='("What would they love to find out?", "Tell us, and we’ll help you plan it.", "Make an enquiry", "/enquire")' />
 
 @section Scripts {
-    <script src="~/js/home.js" type="module" asp-append-version="true"></script>
+    <script src="~/js/home.js" type="module" asp-append-version="true" onerror="document.querySelector('[data-story]').classList.remove('pinned')"></script>
 }

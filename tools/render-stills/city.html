@@ -1,0 +1,65 @@
+<!doctype html><meta charset="utf-8"><title>Render stills</title>
+<!-- ?only=city/clock,city/shard  just these   ?passes=16  quick draft   ?save  write to wwwroot/img   ?zoom=0.5  on-page size   ?sheet=name  one big picture of everything, in ./drafts   ?original  save lossless, in ./drafts -->
+<style>body{margin:12px;background:#d7eaf2;font:14px sans-serif;color:#102F46}#out{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}figure{margin:0;padding:8px;border-radius:12px;background:linear-gradient(#cfe6f1,#f4faf8)}figure.night{background:linear-gradient(#0a2236,#14485a);color:#fff}canvas{display:block}</style>
+<p id="status">Drawing…</p><div id="out"></div>
+<script type="importmap">{"imports":{"three":"/three/three.module.min.js","three/addons/":"/three/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { createStudio } from '/studio.js';
+import { pictures } from '/pictures.js';
+const q = new URLSearchParams(location.search), only = q.get('only')?.split(','), status = document.getElementById('status'), out = document.getElementById('out');
+const studio = createStudio(new THREE.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true })), started = performance.now(), facts = {};
+window.failed = [];
+
+// What the lamps add. Laid over the dark picture it gives the lit one, and it is mostly clear, so the file is small.
+function difference(bright, dark) {
+  const canvas = document.createElement('canvas'), g = canvas.getContext('2d'); canvas.width = bright.width; canvas.height = bright.height;
+  const read = (k) => k.getContext('2d').getImageData(0, 0, k.width, k.height), out = read(bright), a = out.data, b = read(dark).data;
+  for (let i = 0; i < a.length; i += 4) {
+    const alpha = a[i + 3] / 255, under = b[i + 3] / 255, on = [0, 1, 2].map((k) => (a[i + k] / 255) * alpha), off = [0, 1, 2].map((k) => (b[i + k] / 255) * under);
+    let need = under < 1 ? 1 - (1 - alpha) / (1 - under) : 0;
+    for (let k = 0; k < 3; k++) if (on[k] > off[k]) need = Math.max(need, (on[k] - off[k]) / (1 - off[k]));
+    need = need < 0.03 ? 0 : Math.min(Math.ceil(need * 48) / 48, 1); // whole steps of strength: far smaller files, and the colour makes up for it exactly
+    for (let k = 0; k < 3; k++) a[i + k] = need ? 255 * Math.min(Math.max((on[k] - off[k] * (1 - need)) / need, 0), 1) : 0;
+    a[i + 3] = 255 * need;
+  }
+  g.putImageData(out, 0, 0); return canvas;
+}
+for (const [name, { make, looks = ['day'], quality = 0.82, frames = 1, columns = 1, ...options }] of Object.entries(pictures)) {
+  if (only && !only.some((o) => name.startsWith(o))) continue;
+  status.textContent = `Drawing ${name}`;
+  try {
+    // The lit picture goes first: its glow reaches furthest, and the others must share its frame.
+    let frame = options.frame, crop = frames === 1, facing;
+    const take = async (look, lamps = 1, at = 0) => { facing = await studio.shoot(make(look, at), { ...options, frame, crop, look, lamps, passes: Number(q.get('passes') ?? 96), scale: options.scale * Number(q.get('size') ?? 1) }); frame = facing.frame; crop = false; return facing.canvas; };
+    const done = [];
+    if (looks.includes('lights')) { const bright = await take('night'), dark = await take('night', 0); done.push(['-lights', 'night', difference(bright, dark)], ['-dark', 'night', dark]); }
+    if (looks.includes('night')) done.push([looks.length > 1 ? '-dark' : '', 'night', await take('night')]);
+    if (looks.includes('day')) {
+      let day = await take('day');
+      if (frames > 1) { // a flip book: every frame of a short film, in rows
+        const { width, height } = day, book = document.createElement('canvas'), pages = book.getContext('2d'); book.width = width * columns; book.height = height * Math.ceil(frames / columns);
+        for (let i = 0; i < frames; i++) pages.drawImage(i ? await take('day', 1, i / (frames - 1)) : day, (i % columns) * width, Math.floor(i / columns) * height);
+        day = book;
+      }
+      done.push(['', 'day', day]);
+    }
+    facts[name] = { w: +facing.width.toFixed(3), h: +facing.height.toFixed(3), x: +facing.origin[0].toFixed(3), y: +facing.origin[1].toFixed(3), ...(facing.marks && { marks: facing.marks }) };
+    for (const [suffix, look, canvas] of done) {
+      const figure = document.createElement('figure'); figure.className = look; canvas.style.width = `${canvas.width * Number(q.get('zoom') ?? 0.5) * 100 / options.scale / Number(q.get('size') ?? 1)}px`;
+      figure.append(canvas, `${name}${suffix} ${canvas.width}×${canvas.height}`); out.append(figure);
+      if (!q.has('save') && !q.has('original')) continue;
+      const blob = await new Promise((ready) => canvas.toBlob(ready, 'image/webp', q.has('original') ? 1 : quality));
+      await fetch(`/${q.has('original') ? 'drafts' : 'save'}/${name}${suffix}.webp`, { method: 'POST', body: blob }); figure.append(` ${Math.round(blob.size / 1024)}KB`);
+    }
+  } catch (error) { failed.push(`${name}: ${error.stack}`); }
+}
+if (q.has('sheet')) {
+  const shots = [...document.querySelectorAll('figure')], pad = 24, wide = Number(q.get('wide') ?? 2400), sheet = document.createElement('canvas'), g = sheet.getContext('2d');
+  let x = pad, y = pad, row = 0; const spots = shots.map((f) => { const k = f.firstChild; if (x + k.width + pad > wide) { x = pad; y += row + pad; row = 0; } const spot = [k, x, y, f.className]; x += k.width + pad; row = Math.max(row, k.height); return spot; });
+  sheet.width = wide; sheet.height = y + row + pad;
+  for (const [k, px, py, look] of spots) { const s = g.createLinearGradient(0, py, 0, py + k.height); s.addColorStop(0, look === 'night' ? '#0a2236' : '#cbe4f0'); s.addColorStop(1, look === 'night' ? '#14485a' : '#f2f9f8'); g.fillStyle = s; g.fillRect(px - pad / 2, py - pad / 2, k.width + pad, k.height + pad); g.drawImage(k, px, py); }
+  await fetch(`/drafts/${q.get('sheet')}.webp`, { method: 'POST', body: await new Promise((done) => sheet.toBlob(done, 'image/webp', 0.92)) });
+}
+window.facts = facts; status.textContent = `Done in ${Math.round((performance.now() - started) / 1000)}s ${failed.join('\n')}`;
+</script>
