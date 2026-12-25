@@ -35,7 +35,7 @@ Database, saving enquiries, email notifications, admin sign-in and dashboard. In
 
 ## .NET version
 
-The brief asks for .NET 10 LTS. The project targets `net9.0` because only SDK 9 was installed when it was created. Install the .NET 10 SDK and change `TargetFramework` in `Grownd.Web.csproj` to `net10.0`.
+The brief asks for .NET 10 LTS. The live site is built with it. Local builds use .NET 9 because only SDK 9 was installed when the project was created. Install the .NET 10 SDK and change `SiteFramework` in `Grownd.Web.csproj` to `net10.0`.
 
 ## Licences
 

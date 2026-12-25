@@ -4,7 +4,7 @@ WORKDIR /src
 COPY nuget.config ./
 COPY src/Grownd.Web/ src/Grownd.Web/
 # .NET 10 LTS here, whatever SDK the project targets on a developer's machine.
-RUN dotnet publish src/Grownd.Web -c Release -o /app -p:TargetFramework=net10.0 -p:UseAppHost=false
+RUN dotnet publish src/Grownd.Web -c Release -o /app -p:SiteFramework=net10.0 -p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app

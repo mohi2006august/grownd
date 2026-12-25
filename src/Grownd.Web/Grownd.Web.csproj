@@ -1,8 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
-    <!-- The brief asks for .NET 10 LTS. This machine has SDK 9 only; after installing SDK 10, change this to net10.0. -->
-    <TargetFramework>net9.0</TargetFramework>
+    <!-- The live site is built with .NET 10 LTS (see Dockerfile). Local builds use 9 until SDK 10 is installed; then change this to net10.0. -->
+    <SiteFramework Condition="'$(SiteFramework)' == ''">net9.0</SiteFramework>
+    <TargetFramework>$(SiteFramework)</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
