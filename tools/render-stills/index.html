@@ -1,10 +1,11 @@
 <!doctype html><meta charset="utf-8"><title>Render stills</title>
-<style>body{margin:16px;background:#a8dccb;font:16px sans-serif}img{width:320px;margin:8px;background:#dceef5}</style>
+<style>body{margin:16px;background:#a8dccb;font:16px sans-serif}img{width:200px;margin:4px;background:#dceef5}</style>
 <p id="status">Rendering…</p><div id="out"></div>
 <script type="importmap">{"imports":{"three":"/lib/three/three.module.min.js","three/addons/":"/lib/three/"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import * as lab from '/js/lab-objects.js';
+import { props } from '/props.js';
 const cluster = () => {
   const p = lab.planet(), m = lab.molecule(), g = lab.magnet();
   p.position.set(0.55, 0.75, -0.3); p.scale.setScalar(1.05);
@@ -39,6 +40,21 @@ for (const [name, [make, cy, ly, dist, floor, w, h]] of Object.entries(shots)) {
   renderer.render(scene, camera);
   const blob = await new Promise((r) => renderer.domElement.toBlob(r, 'image/webp', 0.9));
   await fetch('/save/' + name, { method: 'POST', body: blob });
+  const img = new Image(); img.src = URL.createObjectURL(blob); document.getElementById('out').append(img);
+}
+// The small objects float, so they have no floor. Each is framed to fill its square.
+for (const [name, make] of Object.entries(props)) {
+  if (only && only !== 'props' && only !== name) continue;
+  const scene = new THREE.Scene();
+  lab.prepare(renderer, scene);
+  const object = make(); object.position.set(0, 0, 0); scene.add(object);
+  const bounds = new THREE.Box3().setFromObject(object, true), size = bounds.getSize(new THREE.Vector3());
+  object.position.sub(bounds.getCenter(new THREE.Vector3()));
+  const camera = new THREE.PerspectiveCamera(20, 1, 0.1, 80);
+  camera.position.set(0, 0, (Math.max(size.x, size.y) / 2 / Math.tan(Math.PI / 18)) * 1.05 + size.z / 2);
+  renderer.setPixelRatio(1); renderer.setSize(560, 560); renderer.render(scene, camera);
+  const blob = await new Promise((r) => renderer.domElement.toBlob(r, 'image/webp', 0.88));
+  await fetch('/save/props/' + name, { method: 'POST', body: blob });
   const img = new Image(); img.src = URL.createObjectURL(blob); document.getElementById('out').append(img);
 }
 document.getElementById('status').textContent = 'Done';

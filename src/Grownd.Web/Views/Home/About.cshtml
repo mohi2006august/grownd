@@ -22,7 +22,10 @@
 </section>
 
 <section class="wrap band split">
-    <h2>What we believe</h2>
+    <div>
+        <h2>What we believe</h2>
+        <partial name="_Prop" model='("sprout", "beside")' />
+    </div>
     <dl class="details">
         <div><dt>Hands before handouts</dt><dd>Children understand an idea better once they have poured it, built it or watched it fall over.</dd></div>
         <div><dt>Wrong answers are useful</dt><dd>A failed test tells you what to try next. We leave time for that.</dd></div>
@@ -32,6 +35,7 @@
 
 <section class="ideas" id="safety">
     <div class="wrap band">
+        <partial name="_Prop" model='("clipboard", "peek")' />
         <h2>Safety questions worth asking us</h2>
         <p class="lead">Ask these of anyone who works with your children, and ask them of us. We’ll go through each one with you before you commit to anything.</p>
         <ul>
@@ -44,7 +48,4 @@
     </div>
 </section>
 
-<section class="wrap band closing">
-    <h2>Have a question of your own?</h2>
-    <p><a class="button large" href="/enquire?about=something-else">Ask us</a></p>
-</section>
+<partial name="_Closing" model='("Have a question of your own?", (string?)null, "Ask us", "/enquire?about=something-else")' />

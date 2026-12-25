@@ -1,0 +1,4 @@
+@* A small floating 3D object for a quiet part of the page. Decorative: site.js lets a mouse nudge it and a tap spin it.
+   Model: (picture in wwwroot/img/props, CSS classes for its place). *@
+@model (string Name, string Place)
+<span class="prop @Model.Place" data-toy aria-hidden="true"><img src="~/img/props/@(Model.Name).webp" width="560" height="560" alt="" loading="lazy" draggable="false"></span>

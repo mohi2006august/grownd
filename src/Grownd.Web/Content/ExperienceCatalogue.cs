@@ -18,6 +18,7 @@ public static class ExperienceCatalogue
             Summary = "Hands-on STEM sessions for community days, festivals, holiday programmes and family events.",
             Intro = "Children build, test, launch and mix for themselves. You tell us about your event and the people coming. We plan a session around both.",
             Image = "workshops", ImageAlt = "A toy-like white and teal rocket lifting off from a pile of soft clouds",
+            DetailsProp = "plane", IdeasProp = "gears",
             DetailsHeading = "How a workshop fits your event",
             Details =
             [
@@ -47,6 +48,7 @@ public static class ExperienceCatalogue
             Summary = "Regular STEM clubs where ideas carry over from one week to the next.",
             Intro = "A one-off experiment is fun. A club gives children time to get something wrong, change it and try again the following week.",
             Image = "clubs", ImageAlt = "A glowing light bulb wired to a teal battery", ImageWidth = 1540, ImageHeight = 1260,
+            DetailsProp = "sprout", IdeasProp = "arm",
             DetailsHeading = "What makes a good club",
             Details =
             [
@@ -76,6 +78,7 @@ public static class ExperienceCatalogue
             Summary = "Fizzing, floating, glowing science parties, planned around the birthday child.",
             Intro = "Tell us what they are into at the moment: space, slime, volcanoes or all three. We will plan a party where the guests do the science.",
             Image = "parties", ImageAlt = "A flask of aqua liquid foaming over between two balloons", ImageWidth = 1540, ImageHeight = 1400,
+            DetailsProp = "planet", IdeasProp = "tubes",
             DetailsHeading = "Planned with you",
             Details =
             [
@@ -105,6 +108,7 @@ public static class ExperienceCatalogue
             Summary = "Workshops, science days and clubs that support what your pupils are already learning.",
             Intro = "Tell us the year group and what they are studying. We will suggest hands-on sessions that fit your timetable, your space and your topic.",
             Image = "schools", ImageAlt = "A white microscope on a teal base with a lime specimen on its stage",
+            DetailsProp = "magnifier", IdeasProp = "clipboard",
             DetailsHeading = "Ways to work together",
             Details =
             [

@@ -1,0 +1,18 @@
+@* The last word on a page, with objects floating around it. *@
+@model (string Heading, string? Text, string Button, string Url)
+<section class="closing">
+    <partial name="_Prop" model='("planet", "at-1")' />
+    <partial name="_Prop" model='("tubes", "at-2")' />
+    <partial name="_Prop" model='("atom", "at-3")' />
+    <partial name="_Prop" model='("magnet", "at-4")' />
+    <partial name="_Prop" model='("ship", "at-5")' />
+    <partial name="_Prop" model='("gears", "at-6")' />
+    <div class="wrap band">
+        <h2 class="big">@Model.Heading</h2>
+        @if (Model.Text is not null)
+        {
+            <p class="lead">@Model.Text</p>
+        }
+        <p><a class="button large" href="@Model.Url">@Model.Button</a></p>
+    </div>
+</section>

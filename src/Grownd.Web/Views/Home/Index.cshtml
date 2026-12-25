@@ -3,10 +3,10 @@
     // Example activities by age. These are ideas to prompt an enquiry, not a fixed programme.
     var bands = new[]
     {
-        (Min: 4, Max: 6, Title: "Touch it, pour it, ask why", Text: "Short activities, big reactions and plenty of mess on purpose. The aim is noticing things and saying what they saw.", Ideas: new[] { "Sink or float", "Colour-changing potions", "Growing cress in a jar" }),
-        (Min: 7, Max: 10, Title: "Guess first, then test it", Text: "Old enough to predict, compare and argue about the result. Activities start to have a right question rather than a right answer.", Ideas: new[] { "Paper rockets", "Simple circuits", "Bridges that hold a book" }),
-        (Min: 11, Max: 13, Title: "Change one thing at a time", Text: "Fair tests, measurements and designs that need a second version. Good preparation for a proper lab without feeling like one.", Ideas: new[] { "Separating mixtures", "Pulleys and levers", "Designing a safe landing" }),
-        (Min: 14, Max: 16, Title: "Problems with no answer sheet", Text: "Open briefs, team roles and results worth defending. Closer to how scientists and engineers actually work.", Ideas: new[] { "Engineering challenges", "Investigating real data", "Building and pitching a prototype" }),
+        (Min: 4, Max: 6, Prop: "sprout", Title: "Touch it, pour it, ask why", Text: "Short activities, big reactions and plenty of mess on purpose. The aim is noticing things and saying what they saw.", Ideas: new[] { "Sink or float", "Colour-changing potions", "Growing cress in a jar" }),
+        (Min: 7, Max: 10, Prop: "ship", Title: "Guess first, then test it", Text: "Old enough to predict, compare and argue about the result. Activities start to have a right question rather than a right answer.", Ideas: new[] { "Paper rockets", "Simple circuits", "Bridges that hold a book" }),
+        (Min: 11, Max: 13, Prop: "gears", Title: "Change one thing at a time", Text: "Fair tests, measurements and designs that need a second version. Good preparation for a proper lab without feeling like one.", Ideas: new[] { "Separating mixtures", "Pulleys and levers", "Designing a safe landing" }),
+        (Min: 14, Max: 16, Prop: "arm", Title: "Problems with no answer sheet", Text: "Open briefs, team roles and results worth defending. Closer to how scientists and engineers actually work.", Ideas: new[] { "Engineering challenges", "Investigating real data", "Building and pitching a prototype" }),
     };
 }
 @section Head {
@@ -49,6 +49,8 @@
 
 <section class="sheet" id="experiences">
 <div class="wrap band">
+    <partial name="_Prop" model='("atom", "head-1")' />
+    <partial name="_Prop" model='("molecule", "head-2")' />
     <h2 class="big">Four ways to bring GROWND in</h2>
     <div class="panels">
         @foreach (var e in ExperienceCatalogue.All)
@@ -73,6 +75,12 @@
             <p>Slide along the growth chart to see the kind of thing we’d plan.</p>
         </div>
         <div class="chart" hidden>
+            <div class="age-art" aria-hidden="true">
+                @foreach (var b in bands)
+                {
+                    <img src="~/img/props/@(b.Prop).webp" width="560" height="560" alt="" loading="lazy">
+                }
+            </div>
             <div class="bars" aria-hidden="true">
                 @for (var age = 4; age <= 16; age++)
                 {
@@ -98,36 +106,54 @@
     </div>
 </section>
 
-<section class="wrap band">
-    <h2 class="big">Start with a conversation, not a checkout</h2>
-    <ol class="steps">
-        <li><h3>Send an enquiry</h3><p>Tell us the ages, the place and roughly what you have in mind.</p></li>
-        <li><h3>We talk it through</h3><p>The team contacts you directly to ask questions and suggest ideas.</p></li>
-        <li><h3>We agree the plan</h3><p>Content, timings and price are settled with you before anything goes ahead.</p></li>
-    </ol>
+<section class="run" data-run>
+    <div class="wrap band">
+        <h2 class="big">Start with a conversation, not a checkout</h2>
+        <div class="run-track">
+            <svg aria-hidden="true"></svg>
+            <ol class="steps">
+                <li><partial name="_Prop" model='("plane", "stop")' /><h3>Send an enquiry</h3><p>Tell us the ages, the place and roughly what you have in mind.</p></li>
+                <li><partial name="_Prop" model='("chat", "stop")' /><h3>We talk it through</h3><p>The team contacts you directly to ask questions and suggest ideas.</p></li>
+                <li><partial name="_Prop" model='("clipboard", "stop")' /><h3>We agree the plan</h3><p>Content, timings and price are settled with you before anything goes ahead.</p></li>
+            </ol>
+        </div>
+    </div>
 </section>
 
 <section class="wrap">
     <div class="trust">
         <div>
             <h2>Ask us the hard questions</h2>
-            <p>You are trusting someone with children. Whoever you choose, you should know who will be in the room, how they are checked and what happens if something goes wrong.</p>
-            <p><a class="button" href="/about#safety">Questions worth asking</a></p>
+            <p>You are trusting someone with children. You should know who will be in the room, how they are checked and what happens if something goes wrong.</p>
+            <fieldset class="switch">
+                <legend class="visually-hidden">Show the list for</legend>
+                <label><input type="radio" name="asking-as" id="as-parent" checked autocomplete="off"><span>I’m a parent</span></label>
+                <label><input type="radio" name="asking-as" id="as-school" autocomplete="off"><span>I’m from a school</span></label>
+            </fieldset>
+            <p><a href="/about#safety">See the safety questions worth asking</a></p>
         </div>
-        <ul class="ticks">
-            <li>Who leads the session, and what checks have they had?</li>
-            <li>Who is responsible for safeguarding?</li>
-            <li>Is there a trained first aider?</li>
-            <li>How are activities risk-assessed?</li>
-        </ul>
+        <div class="sheet-of-paper">
+            <partial name="_Prop" model='("magnifier", "on-paper")' />
+            <h3>Before you say yes, we go through</h3>
+            <ul class="for-parent">
+                <li>Who leads the session, and the checks they have had</li>
+                <li>What the children will do and handle</li>
+                <li>Allergies, medical needs and extra support</li>
+                <li>First aid, and what happens in an emergency</li>
+                <li>Price, timings and what each of us brings</li>
+            </ul>
+            <ul class="for-school">
+                <li>The year group and topic it supports</li>
+                <li>Your requirements for visiting providers</li>
+                <li>Safeguarding, and the risk assessment</li>
+                <li>Space, set-up time and staffing</li>
+                <li>Price, dates and pupil numbers</li>
+            </ul>
+        </div>
     </div>
 </section>
 
-<section class="wrap band closing">
-    <h2 class="big">What would they love to find out?</h2>
-    <p class="lead">Tell us, and we’ll help you plan it.</p>
-    <p><a class="button large" href="/enquire">Make an enquiry</a></p>
-</section>
+<partial name="_Closing" model='("What would they love to find out?", "Tell us, and we’ll help you plan it.", "Make an enquiry", "/enquire")' />
 
 @section Scripts {
     <script src="~/js/home.js" type="module" asp-append-version="true"></script>

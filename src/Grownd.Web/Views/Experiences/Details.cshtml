@@ -16,7 +16,10 @@
 </section>
 
 <section class="wrap band split">
-    <h2>@Model.DetailsHeading</h2>
+    <div>
+        <h2>@Model.DetailsHeading</h2>
+        <partial name="_Prop" model='(Model.DetailsProp, "beside")' />
+    </div>
     <dl class="details">
         @foreach (var item in Model.Details)
         {
@@ -27,6 +30,7 @@
 
 <section class="ideas">
     <div class="wrap band">
+        <partial name="_Prop" model='(Model.IdeasProp, "peek")' />
         <h2>@Model.IdeasHeading</h2>
         <ul>
             @foreach (var item in Model.Ideas)
@@ -38,7 +42,10 @@
 </section>
 
 <section class="wrap band split">
-    <h2>Questions people ask</h2>
+    <div>
+        <h2>Questions people ask</h2>
+        <partial name="_Prop" model='("chat", "beside")' />
+    </div>
     <div class="faq">
         @foreach (var item in Model.Questions)
         {

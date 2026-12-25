@@ -18,6 +18,10 @@ public record Experience
     /// <summary>CSS colour theme: navy, sage, periwinkle or mint.</summary>
     public required string Tone { get; init; }
 
+    /// <summary>Floating objects beside "details" and "ideas". Any picture in wwwroot/img/props.</summary>
+    public string DetailsProp { get; init; } = "atom";
+    public string IdeasProp { get; init; } = "tubes";
+
     public required string DetailsHeading { get; init; }
     public required IReadOnlyList<Detail> Details { get; init; }
     public required string IdeasHeading { get; init; }

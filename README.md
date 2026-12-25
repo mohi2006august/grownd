@@ -26,6 +26,7 @@ Vercel builds the `Dockerfile` with .NET 10 (`vercel.json` selects the container
 | Contact email and phone in the footer | `Site` in `src/Grownd.Web/appsettings.json` (blank values are hidden) |
 | Colours, type and layout | `src/Grownd.Web/wwwroot/css/site.css` (tokens at the top) |
 | 3D objects | `src/Grownd.Web/wwwroot/js/lab-objects.js`, then re-run `node tools/render-stills/server.js` and open http://localhost:5199 |
+| Small floating objects | `tools/render-stills/props.js`, then open http://localhost:5199/?only=props with the server above running. Pages place them with `Views/Shared/_Prop.cshtml` |
 
 Adding an entry to `ExperienceCatalogue` creates its page, navigation link, home page panel and enquiry option. That is how Phase 2 categories join.
 
