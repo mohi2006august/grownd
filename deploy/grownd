@@ -1,0 +1,183 @@
+#!/bin/bash
+# Looks after the GROWND server. "sudo grownd" lists what it can do.
+set -euo pipefail
+
+home=/opt/grownd            # a folder for each version of the website. "current" points at the one in use
+build=/var/lib/grownd-build # where a new version is made, by a user who can reach nothing else
+settings=/etc/grownd/settings
+backups=/var/backups/grownd
+
+help() {
+    cat <<'END'
+sudo grownd status                     Is everything well?
+sudo grownd update                     Get the newest version from GitHub. If it fails, the old one comes back
+sudo grownd back                       Go back to the version before this one
+sudo grownd admin EMAIL "NAME"         Add an admin, or let them choose a new password
+sudo grownd settings                   Email service, contact details, launch day
+sudo grownd address WWW.EXAMPLE.CO.UK  Use this web address. More addresses after it lead to the first
+sudo grownd backup                     Copy the database now. This also happens every night
+sudo grownd restore FILE               Put a copy of the database back
+END
+}
+
+status() {
+    echo "Version      $(basename "$(readlink "$home/current")")"
+    echo "Address      $(sed -n 's/^Site__Url=//p' "$settings")"
+    echo "Website      $(if well 10; then echo "well"; else echo "NOT WELL. The reason: journalctl -u grownd -n 50"; fi)"
+    echo "Database     $(systemctl is-active mysql || true)"
+    echo "HTTPS        $(systemctl is-active caddy || true)"
+    echo "Last backup  $(copies | head -n 1)"
+    echo "Disk         $(df --output=pcent / | tail -n 1 | tr -d ' ') used"
+    echo "Memory       $(free -m | awk '/^Mem/ { print $3 " of " $2 " MB used" }')"
+}
+
+update() {
+    local before new version
+    cd "$build/source"
+    as_builder git fetch --quiet origin main
+    version=$(as_builder git rev-parse --short=10 FETCH_HEAD)
+    new=$home/$version
+    before=$(readlink "$home/current" || true)
+    if [ "$new" = "$before" ] && well; then
+        echo "This is already the newest version ($version)."
+        return
+    fi
+
+    echo "Building version $version. This takes a few minutes, and the website stays open."
+    as_builder git checkout --quiet --force --detach FETCH_HEAD
+    rm -rf "$build/out"
+    as_builder dotnet publish src/Grownd.Web --nologo --verbosity quiet --configuration Release --output "$build/out" \
+        -p:UseAppHost=false -p:UseSharedCompilation=false || { echo "Version $version cannot be built, for the reason above. The website stays as it is."; exit 1; }
+    rm -rf "$new"
+    install -d "$new"
+    cp -r "$build/out/." deploy "$new"
+
+    [ -z "$before" ] || backup
+    use "$new"
+    if well 60; then
+        versions | tail -n +4 | xargs -r rm -rf # keeps this version and the two before it
+        echo "Version $version is live."
+        return
+    fi
+    journalctl --unit grownd --lines 20 --no-pager --output cat || true
+    if [ -n "$before" ] && [ "$before" != "$new" ]; then
+        use "$before"
+        well 60 || true
+        rm -rf "$new"
+        echo "Version $version did not work, for the reason above. The website is back on $(basename "$before")."
+    else
+        echo "The website did not start, for the reason above."
+    fi
+    exit 1
+}
+
+back() {
+    local before
+    before=$(versions | grep -A 1 -x "$(readlink "$home/current")" | sed -n 2p)
+    [ -n "$before" ] || { echo "There is no earlier version."; exit 1; }
+    use "$before"
+    well 60 && echo "The website is back on version $(basename "$before")."
+}
+
+admin() {
+    [ $# = 2 ] || { echo 'Like this: sudo grownd admin someone@example.com "Their Name"'; exit 1; }
+    systemd-run --quiet --pipe --wait --collect --property=User=grownd --property=WorkingDirectory="$home/current" \
+        --property=EnvironmentFile="$home/current/deploy/server.env" --property=EnvironmentFile="$settings" \
+        /usr/bin/dotnet Grownd.Web.dll admin "$1" "$2"
+}
+
+settings() {
+    "${EDITOR:-nano}" "$settings"
+    systemctl restart grownd
+    well 60 || { echo "The website does not start with these settings. Look at them once more."; exit 1; }
+    echo "The website is using these settings."
+}
+
+address() {
+    [ $# -gt 0 ] || set -- "$(curl -fsS --max-time 20 https://checkip.amazonaws.com)"
+    local first=$1 name problem
+    for name; do
+        [[ $name =~ ^[A-Za-z0-9.-]+$ ]] || { echo "Write only the name, such as www.example.co.uk"; exit 1; }
+    done
+    {
+        echo "# Made by: grownd address $*"
+        echo "{"
+        echo "	admin off"
+        is_number "$first" && echo "	default_sni $first" # for a number, a browser does not say which certificate it wants
+        echo "}"
+        echo "$first {"
+        is_number "$first" && printf '\ttls {\n\t\tissuer acme {\n\t\t\tprofile shortlived\n\t\t}\n\t}\n' # the only kind that Let's Encrypt makes for a number
+        printf '\tencode zstd gzip\n\treverse_proxy 127.0.0.1:5080 {\n\t\tlb_try_duration 30s\n\t}\n}\n' # visitors wait a moment while the website restarts
+        shift
+        for name; do
+            printf '%s {\n\tredir https://%s{uri} permanent\n}\n' "$name" "$first"
+        done
+    } >/etc/caddy/Caddyfile.new
+    problem=$(caddy validate --config /etc/caddy/Caddyfile.new --adapter caddyfile 2>&1) || { echo "$problem"; exit 1; }
+    mv /etc/caddy/Caddyfile.new /etc/caddy/Caddyfile
+    sed -i "s|^Site__Url=.*|Site__Url=https://$first|" "$settings"
+    systemctl restart caddy
+    if [ -e "$home/current" ]; then # not yet during the first set-up
+        systemctl restart grownd
+        well 60 || { echo "The website does not start. The reason: journalctl -u grownd -n 50"; exit 1; }
+    fi
+    echo "The address is now https://$first"
+}
+
+backup() {
+    local file
+    file=$backups/$(date +%Y-%m-%d-%H%M%S-%3N).sql.gz # to the millisecond, so that no copy ever replaces another
+    mysqldump --single-transaction --no-tablespaces grownd | gzip >"$file.unfinished"
+    zcat "$file.unfinished" | tail -n 1 | grep -q '^-- Dump completed'
+    mv "$file.unfinished" "$file"
+    echo "The database is copied to $file"
+}
+
+restore() {
+    local answer
+    [ -r "${1:-}" ] || { echo "Which copy? Like this: sudo grownd restore FILE"; copies; exit 1; }
+    echo "This replaces all enquiries and admins with the ones in $1."
+    read -rp 'Type "yes" to go on: ' answer
+    [ "$answer" = yes ] || exit 1
+    gzip --test "$1"
+    backup
+    systemctl stop grownd
+    { echo "DROP DATABASE grownd; CREATE DATABASE grownd; USE grownd;"; zcat "$1"; } | mysql
+    systemctl start grownd
+    well 60 && echo "The copy is back."
+}
+
+# Is the website well, and its database too? With a number of seconds, it waits that long for a yes, unless the website crashes.
+well() {
+    local end=$((SECONDS + ${1:-0})) crashes
+    crashes=$(systemctl show --property NRestarts --value grownd)
+    until curl -fsS --max-time 5 --output /dev/null --header 'X-Forwarded-Proto: https' http://127.0.0.1:5080/health 2>/dev/null; do
+        [ $SECONDS -lt $end ] && [ "$(systemctl show --property NRestarts --value grownd)" = "$crashes" ] || return 1
+        sleep 1
+    done
+}
+
+use() {
+    ln -sfn "$1" "$home/current"
+    install -m 755 "$1/deploy/grownd" /usr/local/bin/grownd
+    install -m 644 "$1/deploy/grownd.service" /etc/systemd/system/grownd.service
+    systemctl daemon-reload
+    systemctl enable --quiet grownd
+    systemctl restart grownd
+}
+
+as_builder() {
+    # The live website goes first. If the memory ever runs out, the building stops and the website does not.
+    nice choom --adjust 900 -- runuser -u grownd-build -- env HOME="$build" DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 MSBUILDDISABLENODEREUSE=1 "$@"
+}
+
+versions() { find "$home" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' | sort -rn | cut -d ' ' -f 2-; } # newest first
+copies() { find "$backups" -name '*.sql.gz' | sort -r; }                                                      # newest first
+is_number() { [[ $1 =~ ^[0-9.]+$ ]]; }
+
+[ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
+umask 022
+case ${1:-} in
+    status | update | back | admin | settings | address | backup | restore) "$@" ;;
+    *) help ;;
+esac

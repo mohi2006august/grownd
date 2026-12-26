@@ -19,7 +19,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityUser
     public DbSet<Enquiry> Enquiries => Set<Enquiry>();
     public DbSet<StatusChange> StatusChanges => Set<StatusChange>();
     public DbSet<EmailAlert> EmailAlerts => Set<EmailAlert>();
-    public DbSet<ProtectionKey> ProtectionKeys => Set<ProtectionKey>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {

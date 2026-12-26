@@ -6,17 +6,18 @@ using Xunit;
 
 namespace Grownd.Tests;
 
-/// <summary>The website as it runs on the preview address: without a database, and without an address of its own.</summary>
+/// <summary>The website before launch day: without a database, without an address of its own and hidden from search engines.</summary>
 public class PreviewSite : TestSite
 {
-    public override string? ConnectionString => null;
+    protected override string? ConnectionString => null;
     protected override string Url => "";
+    protected override bool HideFromSearch => true;
 }
 
 /// <summary>The website on a day when its database does not answer.</summary>
 public class BrokenDatabaseSite : TestSite
 {
-    public override string? ConnectionString => "Server=127.0.0.1;Port=1;Database=grownd;User=nobody;Password=none";
+    protected override string? ConnectionString => "Server=127.0.0.1;Port=1;Database=grownd;User=nobody;Password=none";
     protected override bool WaitForDatabase => false;
 }
 
@@ -46,6 +47,23 @@ public class PreviewTests(PreviewSite site) : IClassFixture<PreviewSite>
     }
 
     [Fact]
+    public async Task Asks_search_engines_to_wait_for_launch_day()
+    {
+        using var visitor = site.NewVisitor();
+        Assert.Equal("noindex, nofollow", (await visitor.OpenAsync("/")).SearchRule);
+        Assert.Equal(HttpStatusCode.OK, (await visitor.OpenAsync("/health")).Status);
+    }
+
+    [Fact]
+    public async Task Answers_monitors_that_ask_for_the_headers_only()
+    {
+        using var visitor = site.NewVisitor();
+        var page = await visitor.AskForHeadersAsync("/about");
+        Assert.Equal((HttpStatusCode.OK, ""), (page.Status, page.Html));
+        Assert.Equal(HttpStatusCode.NotFound, (await visitor.AskForHeadersAsync("/no-such-page")).Status);
+    }
+
+    [Fact]
     public async Task Says_that_the_form_does_not_send_yet()
     {
         using var visitor = site.NewVisitor();
@@ -72,6 +90,13 @@ public class BrokenDatabaseTests(BrokenDatabaseSite site) : IClassFixture<Broken
 {
     [Fact]
     public Task Opens_every_public_page() => PublicPages.OpenAllAsync(site);
+
+    [Fact]
+    public async Task Tells_the_server_that_it_is_not_well()
+    {
+        using var visitor = site.NewVisitor();
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await visitor.OpenAsync("/health")).Status);
+    }
 
     [Fact]
     public async Task Never_pretends_that_an_enquiry_was_saved()

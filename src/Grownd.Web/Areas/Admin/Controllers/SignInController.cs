@@ -9,19 +9,13 @@ namespace Grownd.Web.Areas.Admin.Controllers;
 
 /// <summary>The only dashboard pages that open for someone who is signed out: signing in, and the way back from a forgotten password.</summary>
 [AllowAnonymous]
-public class SignInController(SignInManager<AdminUser> signIn, UserManager<AdminUser> users, AccountService accounts, FirstAdmin firstAdmin, ConnectionLimiter limiter) : AdminController
+public class SignInController(SignInManager<AdminUser> signIn, UserManager<AdminUser> users, AccountService accounts, ConnectionLimiter limiter) : AdminController
 {
     // The same words for a wrong password, an unknown address and a paused account, so the page never tells a stranger which addresses are real.
     private const string WrongPassword = "That email address and password don’t match an account, or the account is paused. After five wrong tries it pauses for 15 minutes.";
 
     [HttpGet("/admin/sign-in")]
-    public async Task<IActionResult> Index()
-    {
-        if (User.Identity!.IsAuthenticated)
-            return RedirectToAction("Index", "Dashboard");
-        await firstAdmin.InviteAsync();
-        return View(new SignInForm());
-    }
+    public IActionResult Index() => User.Identity!.IsAuthenticated ? RedirectToAction("Index", "Dashboard") : View(new SignInForm());
 
     [HttpPost("/admin/sign-in")]
     public async Task<IActionResult> Index(SignInForm form, [FromQuery] string? returnUrl)

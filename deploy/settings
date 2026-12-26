@@ -1,0 +1,25 @@
+# The settings of the GROWND website on this server. Change them with: sudo grownd settings
+# In nano: Ctrl+O and Enter save, Ctrl+X closes.
+
+# The web address. "sudo grownd address" changes it, together with the certificate.
+Site__Url=
+
+# Until launch day this asks Google and the others not to list the website. On the day, change it to false.
+Site__HideFromSearch=true
+
+# Shown on the website. Blank ones are hidden.
+Site__ContactEmail=
+Site__ContactPhone=
+
+# The service that sends the emails. These are Brevo's: copy the login and the key from "SMTP & API". From is an address that Brevo has checked.
+Email__Host=smtp-relay.brevo.com
+Email__Port=587
+Email__User=
+Email__Password=
+Email__From=
+
+# Optional: one more address that gets every alert, such as a shared inbox.
+Email__AlertInbox=
+
+# How many months a completed enquiry is kept.
+Enquiries__KeepCompletedForMonths=12

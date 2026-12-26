@@ -1,0 +1,43 @@
+# The website as a service: it starts with the server, and again by itself if it ever stops. "grownd update" installs this file.
+[Unit]
+Description=GROWND website
+Wants=network-online.target
+After=network-online.target mysql.service
+
+[Service]
+User=grownd
+WorkingDirectory=/opt/grownd/current
+EnvironmentFile=/opt/grownd/current/deploy/server.env
+EnvironmentFile=/etc/grownd/settings
+ExecStart=/usr/bin/dotnet Grownd.Web.dll
+Restart=always
+RestartSec=3
+StateDirectory=grownd
+StateDirectoryMode=0700
+UMask=0077
+
+# Fences. Someone who breaks into the website could write in that one folder, and nowhere else.
+CapabilityBoundingSet=
+LockPersonality=true
+NoNewPrivileges=true
+PrivateDevices=true
+PrivateTmp=true
+ProtectClock=true
+ProtectControlGroups=true
+ProtectHome=true
+ProtectHostname=true
+ProtectKernelLogs=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectProc=invisible
+ProtectSystem=strict
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+SystemCallArchitectures=native
+SystemCallErrorNumber=EPERM
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=multi-user.target

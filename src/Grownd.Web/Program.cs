@@ -3,7 +3,6 @@ using Grownd.Web.Modules.Accounts;
 using Grownd.Web.Modules.Enquiries;
 using Grownd.Web.Modules.Notifications;
 using Microsoft.AspNetCore.DataProtection;
-using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -36,9 +35,9 @@ public class Program
         services.Configure<EnquiryOptions>(settings.GetSection("Enquiries"));
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<ConnectionLimiter>();
+        var health = services.AddHealthChecks();
 
         // The keys that protect forms and sign-ins. On the server they are kept in a folder that survives updates, so nobody is signed out by one.
-        // A host without such a folder can keep them in the database.
         var keys = services.AddDataProtection().SetApplicationName("grownd");
         if (settings["KeysFolder"] is { Length: > 0 } folder)
             keys.PersistKeysToFileSystem(new DirectoryInfo(folder));
@@ -52,10 +51,9 @@ public class Program
                 throw new InvalidOperationException("Set Site:Url to the address of the website. The links in emails are made from it.");
 
             services.AddDbContext<AppDbContext>(options => options.UseMySql(database, AppDbContext.Version));
-            if (settings.GetValue<bool>("KeysInDatabase"))
-                services.AddOptions<KeyManagementOptions>().Configure<IServiceScopeFactory>((options, scopes) => options.XmlRepository = new KeysInDatabase(scopes));
             services.AddSingleton<DatabaseUpdater>();
             services.AddHostedService(provider => provider.GetRequiredService<DatabaseUpdater>());
+            health.AddCheck<DatabaseHealth>("database");
 
             services.AddScoped<EnquiryService>();
             services.AddHostedService<OldEnquiryCleaner>();
@@ -92,6 +90,7 @@ public class Program
             });
         }
 
+        var hideFromSearch = settings.GetValue<bool>("Site:HideFromSearch");
         app.Use((context, next) =>
         {
             var headers = context.Response.Headers;
@@ -105,8 +104,8 @@ public class Program
                 headers["Referrer-Policy"] = "same-origin";
             }
 
-            // The dashboard, and the free vercel.app address for reviewing the site, stay out of search results. A real domain is unaffected.
-            if (IsAdmin(context.Request) || context.Request.Host.Host.EndsWith(".vercel.app", StringComparison.OrdinalIgnoreCase))
+            // The dashboard, and the free vercel.app address for reviewing the site, stay out of search results. So does everything until launch day.
+            if (hideFromSearch || IsAdmin(context.Request) || context.Request.Host.Host.EndsWith(".vercel.app", StringComparison.OrdinalIgnoreCase))
                 headers["X-Robots-Tag"] = "noindex, nofollow";
             return next();
         });
@@ -114,6 +113,13 @@ public class Program
         app.UseStatusCodePagesWithReExecute("/error/{0}");
         if (isPreview)
             app.Map("/admin", admin => admin.Run(context => { context.Response.StatusCode = StatusCodes.Status404NotFound; return Task.CompletedTask; }));
+        // Uptime monitors and link checkers ask for the headers of a page only. They get the same answer as a visitor, and Kestrel leaves out the page itself.
+        app.Use((context, next) =>
+        {
+            if (HttpMethods.IsHead(context.Request.Method))
+                context.Request.Method = HttpMethods.Get;
+            return next();
+        });
         app.UseRouting();
         if (!isPreview)
         {
@@ -128,6 +134,7 @@ public class Program
             app.UseAuthentication();
             app.UseAuthorization();
         }
+        app.MapHealthChecks("/health"); // 200 when all is well, 503 when not. "grownd update" on the server asks before it keeps a new version
         app.MapStaticAssets();
         app.MapControllers();
         return app;
