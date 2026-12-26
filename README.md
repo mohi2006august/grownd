@@ -44,7 +44,9 @@ They live in `src/Grownd.Web/appsettings.json`. Passwords never go in there: on 
 | `Enquiries:KeepCompletedForMonths` | How long a completed enquiry is kept before it is deleted. The privacy page shows the same number |
 | `Email:Host`, `Port`, `User`, `Password`, `From` | Any email service that offers SMTP. The connection is always encrypted |
 | `Email:AlertInbox` | Optional: one more address that gets every alert, such as a shared inbox |
-| `KeysFolder` | On a server: a folder that survives updates. Without it, every update signs the admins out |
+| `KeysFolder` | On a server: a folder that survives updates, for the keys that protect sign-ins. Without it, every update signs the admins out |
+| `KeysInDatabase` | `true` keeps those keys in the database instead, for a host without such a folder |
+| `FirstAdmin` | For a host where you cannot type commands: `Their Name <someone@example.com>`. Until someone has a password, opening the sign-in page writes a link to choose one in the log |
 
 ## Tests
 
@@ -88,11 +90,17 @@ To change what the database keeps, change the class, then write a migration. The
     dotnet tool restore
     dotnet ef migrations add WhatChanged --project src/Grownd.Web
 
-## Put the preview online (Vercel)
+## Put it online for review (Vercel)
 
-Vercel builds the `Dockerfile` (`vercel.json` selects the container preset). No settings are needed: import the repository at https://vercel.com/new and press Deploy. After that, every push to `main` updates the preview. Container support on Vercel is in beta.
+Vercel builds the `Dockerfile` (`vercel.json` selects the container preset). No settings are needed: import the repository at https://vercel.com/new and press Deploy. After that, every push to `main` updates the site. Container support on Vercel is in beta.
 
-It has no database, so it never takes enquiries. The `vercel.app` address is hidden from search engines. A custom domain is not.
+Without a database it is a preview that never takes enquiries. To add the enquiries and the dashboard:
+
+1. Connect a free [TiDB Cloud](https://vercel.com/integrations/tidb-cloud) database to the project: a Starter instance in Frankfurt, with a new database called `grownd`. TiDB understands MySQL, and `vercel-start.sh` passes its details on to the site.
+2. In the project's settings, add the environment variable `FirstAdmin` (see Settings above). Then redeploy.
+3. Open `/admin/sign-in`, and find the link to choose a password in the project's logs.
+
+This is for trying things out. Vercel pauses the site while nobody visits it, so alert emails can be late there. The `vercel.app` address is hidden from search engines. A custom domain is not.
 
 The same container runs on any other host. It trusts the proxy in front of it to pass on each visitor's address, so nothing else should be able to reach it.
 

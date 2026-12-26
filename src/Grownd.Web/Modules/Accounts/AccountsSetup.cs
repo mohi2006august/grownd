@@ -47,5 +47,6 @@ public static class AccountsSetup
         services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.Zero);
 
         services.AddScoped<AccountService>();
+        services.AddScoped<FirstAdmin>();
     }
 }

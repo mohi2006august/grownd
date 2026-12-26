@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using Grownd.Web;
 using Grownd.Web.Data;
@@ -31,9 +32,14 @@ public class TestSite : IAsyncLifetime
     public Uri Address { get; private set; } = null!;
 
     /// <summary>Null means a website without a database, like the preview.</summary>
-    protected virtual string? ConnectionString { get; } = NewDatabase();
+    public virtual string? ConnectionString { get; } = NewDatabase();
     protected virtual bool WaitForDatabase => ConnectionString is not null;
+    protected virtual bool DeletesDatabase => WaitForDatabase;
     protected virtual string Url => "http://grownd.test";
+    protected virtual string[] MoreSettings => [];
+
+    /// <summary>What the website wrote in its log.</summary>
+    public ConcurrentQueue<string> Log { get; } = new();
 
     public virtual async ValueTask InitializeAsync()
     {
@@ -42,10 +48,11 @@ public class TestSite : IAsyncLifetime
                 "--environment=Testing", "--applicationName=Grownd.Web", $"--contentRoot={WebsiteFolder}", "--urls=http://127.0.0.1:0", "--ForwardedHeaders_Enabled=true",
                 $"--ConnectionStrings:Grownd={ConnectionString}", $"--Site:Url={Url}", "--Site:ContactPhone=020 7946 0000", "--Site:ContactEmail=hello@grownd.test",
                 "--Email:Host=127.0.0.1", $"--Email:Port={Mailbox.Port}", "--Email:Security=None", "--Email:From=website@grownd.test",
+                .. MoreSettings,
             ],
             builder =>
             {
-                builder.Logging.ClearProviders();
+                builder.Logging.ClearProviders().AddProvider(new TestLog(Log));
                 builder.Services.AddSingleton<TimeProvider>(Clock);
                 foreach (var job in builder.Services.Where(s => s.ImplementationType == typeof(AlertWorker) || s.ImplementationType == typeof(OldEnquiryCleaner)).ToList())
                     builder.Services.Remove(job);
@@ -58,7 +65,7 @@ public class TestSite : IAsyncLifetime
 
     public async ValueTask DisposeAsync()
     {
-        if (WaitForDatabase)
+        if (DeletesDatabase)
             await With<AppDbContext>(db => db.Database.EnsureDeletedAsync());
         await App.StopAsync();
         await App.DisposeAsync();
@@ -151,6 +158,21 @@ public class TestSite : IAsyncLifetime
         if (server is null)
             throw new InvalidOperationException("The tests need a MySQL server. See README.md.");
         return new MySqlConnectionStringBuilder(server) { Database = $"grownd_test_{Guid.NewGuid():N}" }.ConnectionString;
+    }
+}
+
+/// <summary>Remembers what the website writes in its log, so a test can read it.</summary>
+public sealed class TestLog(ConcurrentQueue<string> lines) : ILoggerProvider, ILogger
+{
+    public ILogger CreateLogger(string about) => this;
+    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+    public bool IsEnabled(LogLevel level) => level >= LogLevel.Warning;
+    public void Dispose() { }
+
+    public void Log<TState>(LogLevel level, EventId id, TState state, Exception? problem, Func<TState, Exception?, string> text)
+    {
+        if (IsEnabled(level))
+            lines.Enqueue(text(state, problem));
     }
 }
 

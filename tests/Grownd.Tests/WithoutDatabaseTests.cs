@@ -9,14 +9,14 @@ namespace Grownd.Tests;
 /// <summary>The website as it runs on the preview address: without a database, and without an address of its own.</summary>
 public class PreviewSite : TestSite
 {
-    protected override string? ConnectionString => null;
+    public override string? ConnectionString => null;
     protected override string Url => "";
 }
 
 /// <summary>The website on a day when its database does not answer.</summary>
 public class BrokenDatabaseSite : TestSite
 {
-    protected override string? ConnectionString => "Server=127.0.0.1;Port=1;Database=grownd;User=nobody;Password=none";
+    public override string? ConnectionString => "Server=127.0.0.1;Port=1;Database=grownd;User=nobody;Password=none";
     protected override bool WaitForDatabase => false;
 }
 

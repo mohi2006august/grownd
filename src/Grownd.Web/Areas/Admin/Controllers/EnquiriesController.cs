@@ -24,8 +24,9 @@ public class EnquiriesController(AppDbContext db, EnquiryService enquiries, Aler
             found = found.Where(e => e.Status == status);
         if (!string.IsNullOrEmpty(about))
             found = found.Where(e => e.Experience == about);
-        if (search?.Trim() is { Length: > 0 } words)
-            found = found.Where(e => e.Name.Contains(words) || e.Email.Contains(words) || e.Reference.Contains(words) || e.Organisation!.Contains(words) || e.Phone!.Contains(words) || e.Message.Contains(words));
+        if (search?.Trim().ToLower() is { Length: > 0 } words) // MySQL ignores capitals by itself, but TiDB does not
+            found = found.Where(e => e.Name.ToLower().Contains(words) || e.Email.ToLower().Contains(words) || e.Reference.ToLower().Contains(words)
+                || e.Organisation!.ToLower().Contains(words) || e.Phone!.Contains(words) || e.Message.ToLower().Contains(words));
 
         var total = await found.CountAsync();
         var pages = Math.Max(1, (total + PageSize - 1) / PageSize);

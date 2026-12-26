@@ -3,6 +3,7 @@ using Grownd.Web.Modules.Accounts;
 using Grownd.Web.Modules.Enquiries;
 using Grownd.Web.Modules.Notifications;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -37,6 +38,7 @@ public class Program
         services.AddSingleton<ConnectionLimiter>();
 
         // The keys that protect forms and sign-ins. On the server they are kept in a folder that survives updates, so nobody is signed out by one.
+        // A host without such a folder can keep them in the database.
         var keys = services.AddDataProtection().SetApplicationName("grownd");
         if (settings["KeysFolder"] is { Length: > 0 } folder)
             keys.PersistKeysToFileSystem(new DirectoryInfo(folder));
@@ -50,6 +52,8 @@ public class Program
                 throw new InvalidOperationException("Set Site:Url to the address of the website. The links in emails are made from it.");
 
             services.AddDbContext<AppDbContext>(options => options.UseMySql(database, AppDbContext.Version));
+            if (settings.GetValue<bool>("KeysInDatabase"))
+                services.AddOptions<KeyManagementOptions>().Configure<IServiceScopeFactory>((options, scopes) => options.XmlRepository = new KeysInDatabase(scopes));
             services.AddSingleton<DatabaseUpdater>();
             services.AddHostedService(provider => provider.GetRequiredService<DatabaseUpdater>());
 
@@ -113,6 +117,14 @@ public class Program
         app.UseRouting();
         if (!isPreview)
         {
+            // Just after a start the database may still be getting an update. The dashboard waits for that instead of failing.
+            var update = app.Services.GetRequiredService<DatabaseUpdater>().Ready;
+            app.Use(async (context, next) =>
+            {
+                if (IsAdmin(context.Request) && !update.IsCompleted)
+                    await Task.WhenAny(update, Task.Delay(TimeSpan.FromSeconds(25), context.RequestAborted));
+                await next();
+            });
             app.UseAuthentication();
             app.UseAuthorization();
         }
