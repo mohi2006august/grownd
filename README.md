@@ -1,47 +1,105 @@
 # GROWND website
 
-Phase 1 public website: ASP.NET Core MVC with Razor Views, plain CSS and JavaScript. No build step and no paid services.
+The public website, plus the enquiry system behind it: enquiries are saved in MySQL, the team gets an email about each one, and signed-in admins follow them up in a dashboard. ASP.NET Core MVC on .NET 10 with Razor Views, plain CSS and JavaScript. No build step and no paid services.
 
 ## Run it
 
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download).
+
     dotnet run --project src/Grownd.Web
 
-Then open http://localhost:5080.
+Then open http://localhost:5080. Without a database this is a preview: every public page works, the form says that it does not send yet, and there is no dashboard.
 
-## Put it online (Vercel)
+## Run it with enquiries and the dashboard
 
-Vercel builds the `Dockerfile` with .NET 10 (`vercel.json` selects the container preset). No settings are needed: import the repository at https://vercel.com/new and press Deploy. After that, every push to `main` updates the site. Container support on Vercel is in beta.
+1. Install [MySQL Community 8.4](https://dev.mysql.com/downloads/mysql/), then make a database and a user for the site. The second `GRANT` is for the automatic tests.
 
-- The form shows a note that it does not send enquiries yet.
-- The `vercel.app` address is hidden from search engines. A custom domain is not.
-- The app's files are not permanent there. When the backend is built, use a hosted MySQL database and store the ASP.NET Data Protection keys in it, or forms left open can be rejected.
+       CREATE DATABASE grownd;
+       CREATE USER 'grownd'@'localhost' IDENTIFIED BY 'choose-a-password';
+       GRANT ALL ON grownd.* TO 'grownd'@'localhost';
+       GRANT ALL ON `grownd\_test\_%`.* TO 'grownd'@'localhost';
+
+2. Create `src/Grownd.Web/appsettings.Development.local.json`. Git ignores this file, so the password stays on your computer.
+
+       {
+         "ConnectionStrings": { "Grownd": "Server=localhost;Database=grownd;User=grownd;Password=choose-a-password" }
+       }
+
+3. Start the site as above. It creates its own tables.
+4. Make the first admin. This prints a link for choosing a password. After that, admins add each other under Team.
+
+       dotnet run --project src/Grownd.Web -- admin you@example.com "Your Name"
+
+Alert emails need an email service (see Settings). Without one the enquiries are still saved, and the dashboard says that their alerts are late.
+
+## Settings
+
+They live in `src/Grownd.Web/appsettings.json`. Passwords never go in there: on your computer they go in the local file above, and on a server in environment variables, with two underscores for each step, such as `Email__Password`.
+
+| Setting | What it does |
+|---|---|
+| `ConnectionStrings:Grownd` | The MySQL database. Blank means a preview without enquiries |
+| `Site:Url` | The address of the website, such as `https://www.example.co.uk`. Links in emails start with it, so the site does not start without it once there is a database |
+| `Site:ContactEmail`, `Site:ContactPhone` | Shown in the footer, and next to the form when an enquiry cannot be saved. Blank ones are hidden |
+| `Enquiries:KeepCompletedForMonths` | How long a completed enquiry is kept before it is deleted. The privacy page shows the same number |
+| `Email:Host`, `Port`, `User`, `Password`, `From` | Any email service that offers SMTP. The connection is always encrypted |
+| `Email:AlertInbox` | Optional: one more address that gets every alert, such as a shared inbox |
+| `KeysFolder` | On a server: a folder that survives updates. Without it, every update signs the admins out |
+
+## Tests
+
+    dotnet test --project tests/Grownd.Tests
+
+They start the real website with a new, empty MySQL database and a pretend mailbox, and use it the way visitors and admins do. The database is deleted afterwards. They need the local file from step 2, or a connection string in the environment variable `GROWND_TEST_DATABASE`.
+
+## What happens to an enquiry
+
+1. `EnquiriesController` checks the form. `EnquiryService` saves the enquiry together with one waiting alert for each admin.
+2. Every ten seconds, `AlertService` sends the alerts that are due. One that fails is tried again after 1, 5 and 30 minutes, then every four hours for three days.
+3. An admin moves the enquiry from New to Contacted to Completed. Every change is kept with a name and a time.
+4. A completed enquiry is deleted when its time is up, with its notes and alerts.
 
 ## Where things are
 
+Everything below is inside `src/Grownd.Web/`, unless it starts with `tools/`.
+
 | To change | Open |
 |---|---|
-| Workshops, clubs, parties and schools text | `src/Grownd.Web/Content/ExperienceCatalogue.cs` |
-| Home, About and Privacy text | `src/Grownd.Web/Views/Home/` |
-| Enquiry form fields and error messages | `src/Grownd.Web/Models/EnquiryForm.cs` and `Views/Shared/_EnquiryForm.cshtml` |
-| Contact email and phone in the footer | `Site` in `src/Grownd.Web/appsettings.json` (blank values are hidden) |
-| Logo | `src/Grownd.Web/Views/Shared/_Logo.cshtml`, and `src/Grownd.Web/wwwroot/img/favicon.svg` for the browser tab |
-| Colours, type and layout | `src/Grownd.Web/wwwroot/css/site.css` (tokens at the top) |
-| The opening city: where things stand | `src/Grownd.Web/Views/Home/_City.cshtml` |
-| The opening city: camera and story | `src/Grownd.Web/wwwroot/js/home.js` (tables near the top) |
+| Workshops, clubs, parties and schools text | `Modules/Experiences/ExperienceCatalogue.cs` |
+| Home, About and Privacy text | `Views/Home/` |
+| Enquiry form fields and error messages | `Modules/Enquiries/EnquiryForm.cs` and `Views/Shared/_EnquiryForm.cshtml` |
+| What is saved, and when it is deleted | `Modules/Enquiries/Enquiry.cs` and `EnquiryService.cs` |
+| The alert email, and when it is tried again | `Modules/Notifications/AlertService.cs` and `EmailAlert.cs` |
+| The rules for passwords and signing in | `Modules/Accounts/AccountsSetup.cs` |
+| Dashboard pages | `Areas/Admin/`, with their look in `wwwroot/css/admin.css` |
+| Logo | `Views/Shared/_Logo.cshtml`, `wwwroot/img/favicon.svg`, `wwwroot/favicon.ico` and `wwwroot/img/apple-touch-icon.png` |
+| The picture shown when someone shares a link | `wwwroot/img/share.jpg`, 1200 × 630 |
+| Colours, type and layout | `wwwroot/css/site.css` (tokens at the top) |
+| The opening city: where things stand | `Views/Home/_City.cshtml` |
+| The opening city: camera and story | `wwwroot/js/home.js` (tables near the top) |
 | The opening city: the pictures | `tools/render-stills/city.js`, then run `node tools/render-stills/server.js` and open http://localhost:5199/city.html?save |
 | 3D objects on the other pages | `tools/render-stills/objects.js`, then open http://localhost:5199 with the server above running |
 | Small floating objects | `tools/render-stills/props.js`, then open http://localhost:5199/?only=props with the server above running. Pages place them with `Views/Shared/_Prop.cshtml` |
 
 Adding an entry to `ExperienceCatalogue` creates its page, navigation link, home page panel and enquiry option. That is how Phase 2 categories join.
 
+To change what the database keeps, change the class, then write a migration. The site applies it the next time it starts.
+
+    dotnet tool restore
+    dotnet ef migrations add WhatChanged --project src/Grownd.Web
+
+## Put the preview online (Vercel)
+
+Vercel builds the `Dockerfile` (`vercel.json` selects the container preset). No settings are needed: import the repository at https://vercel.com/new and press Deploy. After that, every push to `main` updates the preview. Container support on Vercel is in beta.
+
+It has no database, so it never takes enquiries. The `vercel.app` address is hidden from search engines. A custom domain is not.
+
+The same container runs on any other host. It trusts the proxy in front of it to pass on each visitor's address, so nothing else should be able to reach it.
+
 ## Not built yet
 
-Database, saving enquiries, email notifications, admin sign-in and dashboard. In Development the form shows the thank-you page marked as a preview. Anywhere else it says the message was not sent, so no real enquiry is lost silently.
-
-## .NET version
-
-The brief asks for .NET 10 LTS. The live site is built with it. Local builds use .NET 9 because only SDK 9 was installed when the project was created. Install the .NET 10 SDK and change `SiteFramework` in `Grownd.Web.csproj` to `net10.0`.
+The server set-up with HTTPS and backups, and running the tests on every push. The Privacy page and the safety answers on the About page wait for GROWND's details.
 
 ## Licences
 
-Lexend and Atkinson Hyperlegible Next: SIL Open Font License 1.1, hosted with the site. three.js: MIT, used only by the drawing tool in `tools/render-stills`.
+Lexend and Atkinson Hyperlegible Next: SIL Open Font License 1.1, hosted with the site. MailKit, Entity Framework Core and Microting.EntityFrameworkCore.MySql: MIT. xUnit.net, used only by the tests: Apache 2.0. three.js: MIT, used only by the drawing tool in `tools/render-stills`.

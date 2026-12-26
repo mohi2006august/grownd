@@ -1,0 +1,12 @@
+@model SignInForm
+@{ ViewData["Title"] = "Sign in"; ViewData["Bare"] = true; }
+<h1>Sign in</h1>
+<p class="lead">For the GROWND team. Looking for the <a href="/">public website</a>?</p>
+<partial name="_Errors" />
+<form method="post" class="stack" novalidate>
+    @Html.AntiForgeryToken()
+    <partial name="_Input" model='("Email", "Email address", "email", "username", (string?)null, Model.Email)' />
+    <partial name="_Input" model='("Password", "Password", "password", "current-password", (string?)null, (string?)null)' />
+    <button class="button large" type="submit">Sign in</button>
+</form>
+<p><a href="/admin/forgot-password">Forgotten your password?</a></p>

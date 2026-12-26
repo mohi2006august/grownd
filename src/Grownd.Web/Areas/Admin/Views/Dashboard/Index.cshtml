@@ -1,0 +1,39 @@
+@model DashboardPage
+@{ ViewData["Title"] = "Dashboard"; }
+<h1>Dashboard</h1>
+
+@if (Model.Late.Count > 0)
+{
+    <section class="warning" aria-labelledby="late">
+        <h2 id="late">Alert emails are late for @(Model.Late.Count == 1 ? "one enquiry" : $"{Model.Late.Count} enquiries")</h2>
+        <p>Nothing is lost: the enquiries are here. We keep trying for three days, and you can open one to send its alert again now.</p>
+        <partial name="_Rows" model="Model.Late" />
+    </section>
+}
+@if (Model.NobodyIsAlerted)
+{
+    <section class="warning" aria-labelledby="nobody">
+        <h2 id="nobody">Nobody gets an email about new enquiries</h2>
+        <p>They are still saved here. Switch your own alerts on under <a href="/admin/account">My account</a>.</p>
+    </section>
+}
+
+<ul class="counts">
+    @foreach (var status in Enum.GetValues<EnquiryStatus>())
+    {
+        <li><a class="@status.ToString().ToLowerInvariant()" href="/admin/enquiries?status=@status"><b>@Model.Counts.GetValueOrDefault(status)</b> @status</a></li>
+    }
+</ul>
+
+<section>
+    <h2>Newest enquiries</h2>
+    @if (Model.Newest.Count == 0)
+    {
+        <p>There are no enquiries yet. The next one appears here as soon as someone sends the form.</p>
+    }
+    else
+    {
+        <partial name="_Rows" model="Model.Newest" />
+        <p><a href="/admin/enquiries">See all enquiries</a></p>
+    }
+</section>

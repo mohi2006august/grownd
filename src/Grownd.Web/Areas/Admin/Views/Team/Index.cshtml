@@ -1,0 +1,44 @@
+@model AddAdminForm
+@using System.Security.Claims
+@{
+    ViewData["Title"] = "Team";
+    var me = User.FindFirstValue(ClaimTypes.NameIdentifier);
+}
+<h1>Team</h1>
+<p class="lead">Everyone here can sign in, read enquiries and change this list.</p>
+<partial name="_Errors" />
+
+<ul class="team">
+    @foreach (var admin in (List<AdminUser>)ViewData["Admins"]!)
+    {
+        <li class="box">
+            <div>
+                <strong>@admin.Name</strong> @if (admin.Id == me) { <span>(you)</span> }
+                <span class="when">@admin.Email</span>
+                <span class="when">@(!admin.IsActive ? "Switched off" : !admin.EmailConfirmed ? "Has not chosen a password yet" : admin.GetsAlerts ? "Gets alert emails" : "Alert emails are off")</span>
+            </div>
+            @if (admin.Id != me)
+            {
+                <div class="buttons">
+                    @if (admin.IsActive)
+                    {
+                        <form method="post" action="/admin/team/@admin.Id/send-link">@Html.AntiForgeryToken()<button class="button quiet" type="submit" aria-label="Send @admin.Name a link to choose a password">Send a link</button></form>
+                    }
+                    <form method="post" action="/admin/team/@admin.Id/switch">@Html.AntiForgeryToken()<input type="hidden" name="on" value="@(admin.IsActive ? "false" : "true")"><button class="button quiet" type="submit" aria-label="Switch @admin.Name @(admin.IsActive ? "off" : "on")">Switch @(admin.IsActive ? "off" : "on")</button></form>
+                </div>
+            }
+        </li>
+    }
+</ul>
+
+<section class="box">
+    <h2>Add someone</h2>
+    <p>We email them a link to choose their own password.</p>
+    <form method="post" class="stack" novalidate>
+        @Html.AntiForgeryToken()
+        <partial name="_Input" model='("Name", "Their name", "text", "off", (string?)null, Model.Name)' />
+        <partial name="_Input" model='("Email", "Their email address", "email", "off", (string?)null, Model.Email)' />
+        <label class="tick"><input type="checkbox" name="GetsAlerts" value="true" checked="@Model.GetsAlerts"><input type="hidden" name="GetsAlerts" value="false"> Email them about each new enquiry</label>
+        <button class="button" type="submit">Add them</button>
+    </form>
+</section>

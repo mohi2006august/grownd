@@ -1,0 +1,111 @@
+/* The dashboard. Colours, type, buttons and form fields come from site.css. Everything here is plain on purpose, with nothing that moves. */
+@view-transition { navigation: none; }
+
+.admin h1 { font-size: clamp(1.9rem, 1.5rem + 1.4vw, 2.5rem); line-height: 1.15; letter-spacing: -0.035em; overflow-wrap: anywhere; }
+.admin h2 { font-size: 1.3rem; line-height: 1.3; letter-spacing: -0.02em; }
+.admin .lead { font-size: 1.15rem; }
+.admin .button { box-shadow: none; }
+.admin .button.quiet { background: var(--sage); }
+.admin .button.danger { background: var(--error); }
+.admin-wrap { width: min(100% - 40px, 1080px); margin-inline: auto; }
+.admin-wrap.narrow { width: min(100% - 40px, 520px); }
+.admin main { display: grid; gap: 28px; padding-block: 40px 96px; }
+.admin main > * { margin: 0; }
+.admin main > h1 + .lead { margin-top: -14px; }
+.small { font-size: 1rem; line-height: 1.5; }
+.none { color: #5b7280; }
+.when { font-size: 1rem; }
+.their-words { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.admin-header { background: var(--white); border-bottom: 2px solid var(--sage); }
+.admin-header .admin-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; min-height: 76px; padding-block: 10px; }
+.admin-header .logo { margin-top: -4px; padding-block: 8px; color: #112A44; }
+.admin-header .logo svg { display: block; height: 28px; }
+.admin-header ul { display: flex; flex-wrap: wrap; gap: 4px; }
+.admin-header nav a { display: block; padding: 11px 15px; border-radius: 99px; color: var(--navy); font: 500 1rem/1.4 var(--display); text-decoration: none; }
+.admin-header nav a[aria-current] { background: var(--sage); }
+.admin-header form { margin-left: auto; }
+
+.said { padding: 14px 22px; background: var(--sky); border-radius: 18px; color: var(--navy); }
+.warning { padding: 24px 28px; background: #f9eaf0; border-radius: 24px; }
+.warning h2 { color: var(--error); }
+.warning .rows { margin-top: 16px; }
+.box { padding: 28px; background: var(--white); border-radius: 24px; box-shadow: inset 0 0 0 1px #dbe8e0; }
+.box.warning { background: #f9eaf0; box-shadow: none; }
+.box > h2 + * { margin-top: 14px; }
+.stack { display: grid; gap: 20px; max-width: 520px; }
+.box > p + form { margin-top: 20px; }
+.stack .button { justify-self: start; }
+.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.box form + .small, .alerts + form { margin-top: 20px; }
+.danger-link { color: var(--error); }
+.tick { display: flex; align-items: center; gap: 12px; color: var(--navy); }
+.tick input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--teal-deep); }
+.admin select { display: block; width: 100%; min-height: 54px; padding: 12px 40px 12px 16px; border: 2px solid var(--line); border-radius: 16px; color: var(--navy); font: 400 1.0625rem/1.5 var(--text); -webkit-appearance: none; appearance: none; background: var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23102F46' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 12px center / 22px no-repeat; }
+
+.status { justify-self: start; padding: 3px 14px; border-radius: 99px; color: var(--navy); font: 500 0.95rem/1.6 var(--display); }
+.status.new, .counts .new { background: var(--lime); }
+.status.contacted, .counts .contacted { background: var(--periwinkle); }
+.status.completed, .counts .completed { background: #cfe6d8; }
+
+.counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.counts a { display: block; padding: 18px 24px; border-radius: 24px; color: var(--navy); font: 500 1.05rem/1.4 var(--display); text-decoration: none; }
+.counts b { display: block; font-size: 2.6rem; font-weight: 500; line-height: 1.15; letter-spacing: -0.04em; }
+
+.rows { overflow: hidden; background: var(--white); border-radius: 20px; box-shadow: inset 0 0 0 1px #dbe8e0; }
+section > h2 + .rows { margin-top: 14px; }
+.rows + p { margin-top: 16px; }
+.rows li + li { border-top: 1px solid #dbe8e0; }
+.rows a { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1fr) 7.2rem; gap: 2px 20px; align-items: center; padding: 15px 22px; color: var(--body); text-decoration: none; }
+.rows a:focus-visible { outline-offset: -4px; border-radius: 20px; }
+.rows strong { color: var(--navy); font: 500 1.05rem/1.4 var(--display); overflow-wrap: anywhere; }
+
+.filters { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.2fr) auto; gap: 16px; align-items: end; }
+.filters .button { min-height: 54px; }
+.pager { display: flex; align-items: center; justify-content: center; gap: 20px; }
+
+.two-columns { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.two-columns > div { display: grid; gap: 24px; }
+.answers { margin-top: 22px; }
+.answers div { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 2px 20px; padding-block: 12px; border-top: 1px solid #dbe8e0; }
+.answers dt { color: var(--navy); font-weight: 600; }
+.answers dd { overflow-wrap: anywhere; }
+.history li + li { margin-top: 16px; padding-top: 16px; border-top: 1px solid #dbe8e0; }
+.history strong, .alerts strong, .team strong { color: var(--navy); overflow-wrap: anywhere; }
+.history .when, .alerts span, .team .when { display: block; }
+.alerts li + li { margin-top: 12px; }
+.team { display: grid; gap: 14px; }
+.team li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; padding: 20px 24px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .admin .button.quiet:hover { background: #cfe6d8; }
+  .admin .button.danger:hover { background: #82193b; }
+  .admin-header nav a:hover { background: var(--sage); }
+  .rows a:hover { background: #f4faf6; }
+}
+@media (max-width: 860px) {
+  /* In one column the status comes straight after the message, and the history after that. */
+  .two-columns { grid-template-columns: minmax(0, 1fr); }
+  .two-columns > div { display: contents; }
+  .two-columns section:has(.history) { order: 1; }
+  .two-columns section:has(.alerts) { order: 2; }
+  .two-columns p:has(.danger-link) { order: 3; }
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filters .field:first-child { grid-column: 1 / -1; }
+  .filters .button { justify-self: start; }
+}
+@media (max-width: 700px) {
+  .admin main { gap: 24px; padding-block: 28px 72px; }
+  .admin-header nav { order: 3; width: 100%; }
+  .admin-header nav a { padding-inline: 8px; font-size: 0.94rem; }
+  .admin-header ul { gap: 0; margin-inline: -8px; }
+  .counts { gap: 10px; }
+  .counts a { padding: 14px 12px; font-size: 0.9rem; }
+  .counts b { font-size: 2.1rem; }
+  .rows a { grid-template-columns: minmax(0, 1fr) auto; padding: 15px 18px; }
+  .rows .status { grid-area: 1 / 2; }
+  .rows a > :not(strong, .status) { grid-column: 1 / -1; }
+  .box { padding: 22px 20px; }
+  .answers div { grid-template-columns: minmax(0, 1fr); }
+}
+@media print { .admin-header, .buttons, .admin form { display: none; } }

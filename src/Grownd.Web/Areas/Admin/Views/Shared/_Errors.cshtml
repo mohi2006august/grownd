@@ -1,0 +1,13 @@
+@{ var problems = ViewData.ModelState.Where(entry => entry.Value!.Errors.Count > 0).ToList(); }
+@if (problems.Count > 0)
+{
+    <div class="error-summary" role="alert">
+        <h2>Please check this page</h2>
+        <ul>
+            @foreach (var (name, entry) in problems)
+            {
+                <li>@if (name == "") { @entry!.Errors[0].ErrorMessage } else { <a href="#@name">@entry!.Errors[0].ErrorMessage</a> }</li>
+            }
+        </ul>
+    </div>
+}

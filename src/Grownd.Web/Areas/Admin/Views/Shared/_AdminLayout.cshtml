@@ -1,0 +1,47 @@
+@{
+    // The dashboard: the website's own colours and type, kept plain. Signed-out pages set ViewData["Bare"] and get no menu.
+    var path = Context.Request.Path.Value ?? "";
+    var pages = new[] { ("/admin", "Dashboard"), ("/admin/enquiries", "Enquiries"), ("/admin/team", "Team"), ("/admin/account", "My account") };
+    var bare = ViewData["Bare"] is true;
+}
+<!doctype html>
+<html lang="en-GB">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@(ViewData.ModelState.IsValid ? null : "Error: ")@ViewData["Title"] | GROWND admin</title>
+    <link rel="icon" href="~/img/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true">
+</head>
+<body class="admin">
+    <a class="skip" href="#main">Skip to main content</a>
+    <header class="admin-header">
+        <div class="admin-wrap">
+            <a class="logo" href="@(bare ? "/" : "/admin")" aria-label="@(bare ? "GROWND website" : "GROWND dashboard")"><partial name="_Logo" /></a>
+            @if (!bare)
+            {
+                <nav aria-label="Admin">
+                    <ul>
+                        @foreach (var (url, name) in pages)
+                        {
+                            <li><a href="@url" aria-current="@(path == url ? "page" : url != "/admin" && path.StartsWith(url + "/") ? "true" : null)">@name</a></li>
+                        }
+                    </ul>
+                </nav>
+            }
+            @if (User.Identity!.IsAuthenticated)
+            {
+                <form method="post" action="/admin/sign-out">@Html.AntiForgeryToken()<button class="button quiet" type="submit">Sign out</button></form>
+            }
+        </div>
+    </header>
+    <main id="main" tabindex="-1" class="admin-wrap @(bare ? "narrow" : null)">
+        @if (TempData["Message"] is string message)
+        {
+            <p class="said" role="status">@message</p>
+        }
+        @RenderBody()
+    </main>
+</body>
+</html>

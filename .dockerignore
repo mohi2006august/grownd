@@ -4,3 +4,4 @@
 reports/
 research_notes/
 tools/
+**/appsettings.*.local.json

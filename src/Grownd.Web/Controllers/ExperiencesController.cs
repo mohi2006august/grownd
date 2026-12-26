@@ -1,4 +1,4 @@
-using Grownd.Web.Content;
+using Grownd.Web.Modules.Experiences;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Grownd.Web.Controllers;

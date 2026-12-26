@@ -1,0 +1,15 @@
+@model List<Enquiry>
+@* A list of enquiries. The whole row is the link, so it is easy to press on a phone. *@
+<ul class="rows">
+    @foreach (var e in Model)
+    {
+        <li>
+            <a href="/admin/enquiries/@e.Reference">
+                <strong>@e.Name</strong>
+                <span>@ExperienceCatalogue.NameOf(e.Experience)</span>
+                <span class="when">@LondonTime.Show(e.ReceivedAt)</span>
+                <partial name="_Status" model="e.Status" />
+            </a>
+        </li>
+    }
+</ul>

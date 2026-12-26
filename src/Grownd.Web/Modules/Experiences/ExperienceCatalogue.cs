@@ -1,11 +1,9 @@
-using Grownd.Web.Models;
-
-namespace Grownd.Web.Content;
+namespace Grownd.Web.Modules.Experiences;
 
 /// <summary>
 /// The experiences GROWND offers. Add one here and it gains a page, a navigation link,
-/// a home page panel and an option on the enquiry form. In the backend stage this list can
-/// move into the database without the views changing.
+/// a home page panel and an option on the enquiry form. Saved enquiries keep the slug, so
+/// do not change the slug of an experience that people have already asked about.
 /// </summary>
 public static class ExperienceCatalogue
 {
@@ -135,4 +133,7 @@ public static class ExperienceCatalogue
 
     public static Experience? Find(string? slug) =>
         All.FirstOrDefault(e => string.Equals(e.Slug, slug, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The name to show for a saved enquiry: "Something else" too, and the slug itself if the experience is no longer offered.</summary>
+    public static string NameOf(string slug) => slug == "something-else" ? "Something else" : Find(slug)?.Name ?? slug;
 }

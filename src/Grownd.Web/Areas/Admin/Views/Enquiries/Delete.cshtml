@@ -1,0 +1,9 @@
+@model Enquiry
+@{ ViewData["Title"] = "Delete this enquiry?"; }
+<h1>Delete this enquiry?</h1>
+<p class="lead">This removes everything @Model.Name sent us, with the notes and history. It cannot be undone.</p>
+<form method="post" class="buttons">
+    @Html.AntiForgeryToken()
+    <button class="button danger" type="submit">Delete it for good</button>
+    <a class="button quiet" href="/admin/enquiries/@Model.Reference">Keep it</a>
+</form>

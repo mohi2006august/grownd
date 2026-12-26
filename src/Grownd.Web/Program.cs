@@ -1,45 +1,125 @@
-using Grownd.Web.Models;
+using Grownd.Web.Data;
+using Grownd.Web.Modules.Accounts;
+using Grownd.Web.Modules.Enquiries;
+using Grownd.Web.Modules.Notifications;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
-var builder = WebApplication.CreateBuilder(args);
+namespace Grownd.Web;
 
-builder.Services.AddControllersWithViews();
-builder.Services.AddRouting(options => options.LowercaseUrls = true);
-builder.Services.Configure<SiteOptions>(builder.Configuration.GetSection("Site"));
-
-var app = builder.Build();
-
-if (!app.Environment.IsDevelopment())
+public class Program
 {
-    app.UseExceptionHandler("/error/500");
-    app.UseHsts();
-    app.UseHttpsRedirection();
-
-    // Lets Vercel keep a copy of every page and file close to the visitor, instead of asking this server each time. It refreshes the copies
-    // daily and drops them when a new version goes live. Pages with a form are personal: they arrive marked "no-store" and are left alone.
-    app.Use((context, next) =>
+    public static async Task<int> Main(string[] args)
     {
-        context.Response.OnStarting(() =>
+        if (args is ["admin", var email, var name, .. var rest])
+            return await AddAdminCommand.RunAsync(Build(rest).Services, email, name);
+
+        await Build(args).RunAsync();
+        return 0;
+    }
+
+    /// <summary>Puts the site together. The automatic tests use it too, and change a setting or two on the way.</summary>
+    public static WebApplication Build(string[] args, Action<WebApplicationBuilder>? change = null)
+    {
+        var builder = WebApplication.CreateBuilder(args);
+        if (builder.Environment.IsDevelopment())
+            builder.Configuration.AddJsonFile("appsettings.Development.local.json", optional: true); // settings for this computer, ignored by Git
+
+        var (services, settings) = (builder.Services, builder.Configuration);
+        services.AddControllersWithViews(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()))
+            .AddViewOptions(options => options.HtmlHelperOptions.ClientValidationEnabled = false);
+        services.AddAntiforgery(options => options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest); // on an HTTPS website, only ever sent over HTTPS
+        services.AddRouting(options => options.LowercaseUrls = true);
+        services.Configure<SiteOptions>(settings.GetSection("Site"));
+        services.Configure<EnquiryOptions>(settings.GetSection("Enquiries"));
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<ConnectionLimiter>();
+
+        // The keys that protect forms and sign-ins. On the server they are kept in a folder that survives updates, so nobody is signed out by one.
+        var keys = services.AddDataProtection().SetApplicationName("grownd");
+        if (settings["KeysFolder"] is { Length: > 0 } folder)
+            keys.PersistKeysToFileSystem(new DirectoryInfo(folder));
+
+        // Without a database this is a preview: every public page works, the form says that it does not send yet, and /admin does not exist.
+        var database = settings.GetConnectionString("Grownd");
+        var isPreview = string.IsNullOrWhiteSpace(database);
+        if (!isPreview)
         {
-            var (request, response) = (context.Request, context.Response);
-            if (response.StatusCode is 200 or 304 && HttpMethods.IsGet(request.Method) && response.Headers.SetCookie.Count == 0 && !response.Headers.CacheControl.ToString().Contains("no-store"))
-                response.Headers.CacheControl = $"public, max-age={(Path.HasExtension(request.Path) ? 3600 : 0)}, s-maxage=86400, stale-while-revalidate=31536000";
-            return Task.CompletedTask;
+            if (string.IsNullOrWhiteSpace(settings["Site:Url"]))
+                throw new InvalidOperationException("Set Site:Url to the address of the website. The links in emails are made from it.");
+
+            services.AddDbContext<AppDbContext>(options => options.UseMySql(database, AppDbContext.Version));
+            services.AddSingleton<DatabaseUpdater>();
+            services.AddHostedService(provider => provider.GetRequiredService<DatabaseUpdater>());
+
+            services.AddScoped<EnquiryService>();
+            services.AddHostedService<OldEnquiryCleaner>();
+
+            services.Configure<EmailOptions>(settings.GetSection("Email"));
+            services.AddSingleton<EmailSender>();
+            services.AddScoped<AlertService>();
+            services.AddHostedService<AlertWorker>();
+
+            services.AddAccounts(builder.Environment);
+        }
+
+        change?.Invoke(builder);
+        var app = builder.Build();
+
+        if (!app.Environment.IsDevelopment())
+        {
+            app.UseExceptionHandler("/error/500");
+            app.UseHsts();
+            app.UseHttpsRedirection();
+
+            // Lets Vercel keep a copy of every page and file close to the visitor, instead of asking this server each time. It refreshes the copies
+            // daily and drops them when a new version goes live. Pages with a form are personal: they arrive marked "no-store" and are left alone.
+            app.Use((context, next) =>
+            {
+                context.Response.OnStarting(() =>
+                {
+                    var (request, response) = (context.Request, context.Response);
+                    if (response.StatusCode is 200 or 304 && HttpMethods.IsGet(request.Method) && !IsAdmin(request) && response.Headers.SetCookie.Count == 0 && !response.Headers.CacheControl.ToString().Contains("no-store"))
+                        response.Headers.CacheControl = $"public, max-age={(Path.HasExtension(request.Path) ? 3600 : 0)}, s-maxage=86400, stale-while-revalidate=31536000";
+                    return Task.CompletedTask;
+                });
+                return next();
+            });
+        }
+
+        app.Use((context, next) =>
+        {
+            var headers = context.Response.Headers;
+            headers.XContentTypeOptions = "nosniff";
+            headers.XFrameOptions = "SAMEORIGIN";
+            headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+            if (IsAdmin(context.Request))
+            {
+                // The dashboard shows what strangers typed. Even if a script ever slipped in, the browser would refuse to run it.
+                headers.ContentSecurityPolicy = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; form-action 'self'; base-uri 'none'; object-src 'none'";
+                headers["Referrer-Policy"] = "same-origin";
+            }
+
+            // The dashboard, and the free vercel.app address for reviewing the site, stay out of search results. A real domain is unaffected.
+            if (IsAdmin(context.Request) || context.Request.Host.Host.EndsWith(".vercel.app", StringComparison.OrdinalIgnoreCase))
+                headers["X-Robots-Tag"] = "noindex, nofollow";
+            return next();
         });
-        return next();
-    });
+
+        app.UseStatusCodePagesWithReExecute("/error/{0}");
+        if (isPreview)
+            app.Map("/admin", admin => admin.Run(context => { context.Response.StatusCode = StatusCodes.Status404NotFound; return Task.CompletedTask; }));
+        app.UseRouting();
+        if (!isPreview)
+        {
+            app.UseAuthentication();
+            app.UseAuthorization();
+        }
+        app.MapStaticAssets();
+        app.MapControllers();
+        return app;
+    }
+
+    private static bool IsAdmin(HttpRequest request) => request.Path.StartsWithSegments("/admin");
 }
-
-// The free vercel.app address is for reviewing the site, so keep it out of search results. A real domain is unaffected.
-app.Use((context, next) =>
-{
-    if (context.Request.Host.Host.EndsWith(".vercel.app", StringComparison.OrdinalIgnoreCase))
-        context.Response.Headers["X-Robots-Tag"] = "noindex";
-    return next();
-});
-
-app.UseStatusCodePagesWithReExecute("/error/{0}");
-app.UseRouting();
-app.MapStaticAssets();
-app.MapControllers();
-
-app.Run();

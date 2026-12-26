@@ -1,4 +1,4 @@
-namespace Grownd.Web.Models;
+namespace Grownd.Web.Modules.Experiences;
 
 /// <summary>One thing GROWND offers. Every experience page, the navigation and the enquiry form are built from these.</summary>
 public record Experience

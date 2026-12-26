@@ -379,6 +379,9 @@ textarea { resize: vertical; }
 .centred h1 { font-size: clamp(2.2rem, 1.5rem + 2.4vw, 3.3rem); }
 .centred .lead { max-width: 38em; }
 .centred .button { margin-top: 20px; }
+.centred img[src*="flask"] { -webkit-mask-image: linear-gradient(to left, transparent, #000 14%); mask-image: linear-gradient(to left, transparent, #000 14%); }
+.reference { padding: 12px 24px; background: var(--sage); border-radius: 18px; color: var(--navy); }
+.reference strong { font: 600 1.15rem var(--display); letter-spacing: 0.04em; white-space: nowrap; }
 .preview-note { padding: 14px 22px; margin-bottom: 28px; background: var(--sky); border-radius: 18px; color: var(--navy); font-size: 1rem; }
 .prose { max-width: 760px; }
 .prose h2 { margin-top: 1.7em; font-size: 1.6rem; }

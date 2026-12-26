@@ -1,0 +1,100 @@
+using Grownd.Web.Modules.Notifications;
+using Xunit;
+
+namespace Grownd.Tests;
+
+/// <summary>The email that tells the team about a new enquiry.</summary>
+public class AlertTests(TestSite site) : IClassFixture<TestSite>
+{
+    [Fact]
+    public async Task Reaches_only_the_admins_who_want_it_and_holds_only_a_summary()
+    {
+        var wantsIt = await site.AddAdminAsync();
+        var doesNot = await site.AddAdminAsync(getsAlerts: false);
+        var noPasswordYet = await site.AddAdminAsync(hasPassword: false); // so nobody has proved that this address is right
+
+        var reference = await site.SendEnquiryAsync(("Message", "This stays behind the sign-in"));
+        await site.SendDueAlertsAsync();
+
+        var emails = site.Mailbox.Received.Where(e => e.Subject.Contains(reference)).ToList();
+        Assert.DoesNotContain(emails, e => e.To == doesNot.Email || e.To == noPasswordYet.Email);
+        var email = emails.Single(e => e.To == wantsIt.Email);
+        Assert.Contains("From: Robin Example", email.Text);
+        Assert.Contains($"http://grownd.test/admin/enquiries/{reference}", email.Text);
+        Assert.DoesNotContain("robin@visitor.example", email.Text);
+        Assert.DoesNotContain("020 7946 0123", email.Text);
+        Assert.DoesNotContain("This stays behind the sign-in", email.Text);
+    }
+
+    [Fact]
+    public async Task Loses_nothing_when_email_is_broken_and_sends_it_once_afterwards()
+    {
+        var admin = await site.AddAdminAsync();
+        using var visitor = await site.SignInAsync(admin);
+
+        site.Mailbox.Close();
+        var reference = await site.SendEnquiryAsync(("Name", "Broken Email"), ("Message", "Sent while email was broken"));
+        await site.SendDueAlertsAsync();
+
+        var waiting = (await site.FindAsync(reference))!.Alerts.Single(a => a.To == admin.Email);
+        Assert.Equal((AlertState.Waiting, 1), (waiting.State, waiting.Tries));
+        Assert.NotNull(waiting.LastError);
+        Assert.Contains("Alert emails are late for", (await visitor.OpenAsync("/admin")).Text);
+
+        site.Mailbox.Open();
+        await site.SendDueAlertsAsync(); // too early: the next try is in a minute
+        Assert.DoesNotContain(site.Mailbox.Received, e => e.Subject.Contains(reference));
+        site.Clock.MoveOn(TimeSpan.FromMinutes(1));
+        await site.SendDueAlertsAsync();
+        await site.SendDueAlertsAsync();
+
+        Assert.Single(site.Mailbox.Received, e => e.To == admin.Email && e.Subject.Contains(reference));
+        Assert.Equal(AlertState.Sent, (await site.FindAsync(reference))!.Alerts.Single(a => a.To == admin.Email).State);
+        Assert.DoesNotContain("Alert emails are late", (await visitor.OpenAsync("/admin")).Text);
+    }
+
+    [Fact]
+    public void Keeps_trying_for_three_days_and_then_stops()
+    {
+        var start = new DateTime(2027, 1, 4, 9, 0, 0, DateTimeKind.Utc);
+        var alert = new EmailAlert { To = "admin@team.example", NextTryAt = start };
+
+        var tries = new List<TimeSpan>();
+        while (alert.State == AlertState.Waiting)
+        {
+            tries.Add(alert.NextTryAt - start);
+            alert.DidNotSend("No answer", alert.NextTryAt);
+        }
+
+        Assert.Equal(["00:00:00", "00:01:00", "00:06:00", "00:36:00", "04:36:00"], tries.Take(5).Select(t => t.ToString()));
+        Assert.Equal(new TimeSpan(3, 0, 36, 0), tries.Last());
+        Assert.Equal(AlertState.Failed, alert.State);
+    }
+
+    [Fact]
+    public async Task Goes_out_again_when_an_admin_asks()
+    {
+        var admin = await site.AddAdminAsync();
+        using var visitor = await site.SignInAsync(admin);
+        var reference = await site.SendEnquiryAsync(("Message", "Please send it again"));
+        await site.SendDueAlertsAsync();
+
+        var page = await visitor.SendAsync($"/admin/enquiries/{reference}", $"/admin/enquiries/{reference}/send-again");
+        await site.SendDueAlertsAsync();
+
+        Assert.Contains("The alert goes out in the next few seconds", page.Text);
+        Assert.Equal(2, site.Mailbox.Received.Count(e => e.To == admin.Email && e.Subject.Contains(reference)));
+    }
+
+    [Fact]
+    public async Task Stops_at_once_for_an_admin_who_switches_it_off()
+    {
+        var admin = await site.AddAdminAsync();
+        using var visitor = await site.SignInAsync(admin);
+        var reference = await site.SendEnquiryAsync(("Message", "Nobody by that name wants emails"));
+
+        await visitor.SendAsync("/admin/account", "/admin/account/alerts", ("on", "false"));
+
+        Assert.DoesNotContain((await site.FindAsync(reference))!.Alerts, a => a.To == admin.Email);
+    }
+}

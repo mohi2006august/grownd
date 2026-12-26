@@ -1,0 +1,53 @@
+@model EnquiryList
+@{
+    ViewData["Title"] = "Enquiries";
+    var filtered = Model.Search is not null || Model.Status is not null || !string.IsNullOrEmpty(Model.About);
+    string PageUrl(int page) => Url.Action("Index", new { search = Model.Search, status = Model.Status, about = Model.About, page })!;
+}
+<h1>Enquiries</h1>
+
+<form method="get" class="filters" role="search">
+    <div class="field">
+        <label for="search">Name, school, reference or any word</label>
+        <input id="search" name="search" type="search" value="@Model.Search">
+    </div>
+    <div class="field">
+        <label for="status">Status</label>
+        <select id="status" name="status">
+            <option value="">Any status</option>
+            @foreach (var status in Enum.GetValues<EnquiryStatus>())
+            {
+                <option value="@status" selected="@(Model.Status == status)">@status</option>
+            }
+        </select>
+    </div>
+    <div class="field">
+        <label for="about">About</label>
+        <select id="about" name="about">
+            <option value="">Anything</option>
+            @foreach (var slug in ExperienceCatalogue.All.Select(e => e.Slug).Append(EnquiryForm.SomethingElse))
+            {
+                <option value="@slug" selected="@(Model.About == slug)">@ExperienceCatalogue.NameOf(slug)</option>
+            }
+        </select>
+    </div>
+    <button class="button" type="submit">Search</button>
+</form>
+
+@if (Model.Total == 0)
+{
+    <p>@(filtered ? "Nothing matches that search." : "There are no enquiries yet.") @if (filtered) { <a href="/admin/enquiries">Show all enquiries</a> }</p>
+}
+else
+{
+    <p>@(Model.Total == 1 ? "1 enquiry" : $"{Model.Total} enquiries"), newest first. @if (filtered) { <a href="/admin/enquiries">Show all enquiries</a> }</p>
+    <partial name="_Rows" model="Model.Enquiries" />
+    @if (Model.Pages > 1)
+    {
+        <nav class="pager" aria-label="Pages">
+            @if (Model.Page > 1) { <a class="button quiet" href="@PageUrl(Model.Page - 1)">Newer</a> }
+            <span>Page @Model.Page of @Model.Pages</span>
+            @if (Model.Page < Model.Pages) { <a class="button quiet" href="@PageUrl(Model.Page + 1)">Older</a> }
+        </nav>
+    }
+}

@@ -1,0 +1,12 @@
+@model (string Name, string Label, string Type, string? Autocomplete, string? Hint, string? Value)
+@{ var error = ViewData.ModelState[Model.Name]?.Errors.FirstOrDefault()?.ErrorMessage; }
+<div class="field @(error is null ? null : "has-error")">
+    <label for="@Model.Name">@Model.Label</label>
+    @if (Model.Hint is not null)
+    {
+        <p class="hint" id="@Model.Name-hint">@Model.Hint</p>
+    }
+    <p class="error" id="@Model.Name-error">@error</p>
+    <input id="@Model.Name" name="@Model.Name" type="@Model.Type" value="@Model.Value" autocomplete="@Model.Autocomplete"
+           aria-describedby="@(Model.Hint is null ? null : $"{Model.Name}-hint ")@Model.Name-error" aria-invalid="@(error is null ? null : "true")">
+</div>

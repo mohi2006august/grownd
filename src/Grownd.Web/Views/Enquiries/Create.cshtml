@@ -1,5 +1,4 @@
 @model EnquiryForm
-@inject IWebHostEnvironment Env
 @{
     ViewData["Title"] = ViewData.ModelState.IsValid ? "Make an enquiry" : "Error: Make an enquiry";
     ViewData["Description"] = "Tell GROWND about your workshop, club, party or school. We will contact you directly to talk it through.";
@@ -17,8 +16,7 @@
         </ol>
     </div>
     <div class="form-card">
-        @* FRONTEND STAGE: remove this note once enquiries are saved (see EnquiriesController). *@
-        @if (!Env.IsDevelopment())
+        @if (ViewData["IsPreview"] is true)
         {
             <p class="preview-note"><strong>Preview website:</strong> you can look at this form, but it doesn’t send enquiries yet.</p>
         }

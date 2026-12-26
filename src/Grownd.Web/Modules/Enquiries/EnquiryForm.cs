@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Grownd.Web.Models;
+namespace Grownd.Web.Modules.Enquiries;
 
 /// <summary>What a visitor sends us. Deliberately asks for nothing that identifies a child.</summary>
 public class EnquiryForm
@@ -50,7 +50,7 @@ public class EnquiryForm
     [Display(Name = "What do you have in mind?")]
     [Required(ErrorMessage = "Tell us a little about what you have in mind")]
     [StringLength(2000, ErrorMessage = "Your message must be 2,000 characters or fewer")]
-    public string? Message { get; set; }
+    public string? Message { get; set => field = value?.ReplaceLineEndings("\n"); } // a line break counts as one character here, as it does in the browser
 
     /// <summary>Hidden from people. Only automated spam fills it in.</summary>
     public string? Website { get; set; }

@@ -1,17 +1,36 @@
 @inject Microsoft.Extensions.Options.IOptions<SiteOptions> Site
 @{
-    var title = ViewData["Title"] as string;
+    var title = ViewData["Title"] is string name ? $"{name} | GROWND" : "GROWND | Hands-on STEM for ages 4 to 16 in London";
+    var description = ViewData["Description"] ?? "STEM workshops, after-school clubs, science birthday parties and school partnerships in London, for children aged 4 to 16.";
     var path = Context.Request.Path.Value ?? "/";
+    var address = Site.Value.Link(path.ToLowerInvariant(), Context.Request);
 }
 <!doctype html>
 <html lang="en-GB">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@(title is null ? "GROWND | Hands-on STEM for ages 4 to 16 in London" : $"{title} | GROWND")</title>
-    <meta name="description" content="@(ViewData["Description"] ?? "STEM workshops, after-school clubs, science birthday parties and school partnerships in London, for children aged 4 to 16.")">
+    <title>@title</title>
+    <meta name="description" content="@description">
     <meta name="theme-color" content="#DCEEF5">
+    @if (Context.Response.StatusCode == 200)
+    {
+        @* What WhatsApp, Facebook and others show when someone shares the page. *@
+        <link rel="canonical" href="@address">
+        <meta property="og:type" content="website">
+        <meta property="og:site_name" content="GROWND">
+        <meta property="og:url" content="@address">
+        <meta property="og:title" content="@title">
+        <meta property="og:description" content="@description">
+        <meta property="og:image" content="@Site.Value.Link("/img/share.jpg", Context.Request)">
+        <meta property="og:image:width" content="1200">
+        <meta property="og:image:height" content="630">
+        <meta property="og:image:alt" content="GROWND: science they can get their hands on. A toy-like science city with a clock tower, a big wheel and a rocket.">
+        <meta name="twitter:card" content="summary_large_image">
+    }
+    <link rel="icon" href="~/favicon.ico" sizes="32x32">
     <link rel="icon" href="~/img/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="~/img/apple-touch-icon.png">
     <link rel="preload" href="~/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
     @await RenderSectionAsync("Head", required: false)

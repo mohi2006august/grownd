@@ -1,11 +1,21 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
-    <!-- The live site is built with .NET 10 LTS (see Dockerfile). Local builds use 9 until SDK 10 is installed; then change this to net10.0. -->
-    <SiteFramework Condition="'$(SiteFramework)' == ''">net9.0</SiteFramework>
-    <TargetFramework>$(SiteFramework)</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Settings for one computer, passwords included, never travel with the site. -->
+    <Content Update="appsettings.*.local.json" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MailKit" Version="5.2.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" PrivateAssets="all" />
+    <PackageReference Include="Microting.EntityFrameworkCore.MySql" Version="10.0.16" />
+  </ItemGroup>
 
 </Project>

@@ -1,0 +1,23 @@
+@model AdminUser
+@{ ViewData["Title"] = "My account"; }
+<h1>My account</h1>
+<p class="lead">@Model.Name, @Model.Email</p>
+<partial name="_Errors" />
+
+<section class="box">
+    <h2>Alert emails</h2>
+    <p>@(Model.GetsAlerts ? "You get an email about each new enquiry." : "You don’t get emails about new enquiries.")</p>
+    <form method="post" action="/admin/account/alerts">@Html.AntiForgeryToken()<input type="hidden" name="on" value="@(Model.GetsAlerts ? "false" : "true")"><button class="button quiet" type="submit">@(Model.GetsAlerts ? "Stop my alert emails" : "Email me about new enquiries")</button></form>
+</section>
+
+<section class="box">
+    <h2>Change my password</h2>
+    <form method="post" action="/admin/account/password" class="stack" novalidate>
+        @Html.AntiForgeryToken()
+        <input type="hidden" autocomplete="username" value="@Model.Email">
+        <partial name="_Input" model='("CurrentPassword", "Password you use now", "password", "current-password", (string?)null, (string?)null)' />
+        <partial name="_Input" model='("NewPassword", "New password", "password", "new-password", "At least 12 characters. Three random words work well.", (string?)null)' />
+        <partial name="_Input" model='("NewPasswordAgain", "Type it again", "password", "new-password", (string?)null, (string?)null)' />
+        <button class="button" type="submit">Save new password</button>
+    </form>
+</section>
