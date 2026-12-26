@@ -73,6 +73,26 @@ public class AccountTests(TestSite site) : IClassFixture<TestSite>
         Assert.Equal(expected, (await visitor.SendAsync(page, page, ("Email", admin.Email!), ("Password", TestSite.Password))).Path);
     }
 
+    [Theory]
+    [InlineData("grownd-tiger-lamp", true)]      // GROWND is fine with enough else
+    [InlineData("Sam-loves-purple-2027", true)]  // so is a name
+    [InlineData("flotsam-and-jetsam", true)]     // and a name that happens to be inside a word
+    [InlineData("x7$K!q#9@^&*", true)]           // made by a password manager
+    [InlineData("Grownd-London-2027", false)]
+    [InlineData("GrowndLondonWelcome", false)]
+    [InlineData("grownd-11111111", false)]
+    [InlineData("sam@grownd.co.uk", false)]
+    [InlineData("hello@grownd.co.uk", false)]
+    public async Task Allows_words_people_guess_first_only_with_enough_else(string password, bool allowed)
+    {
+        var admin = new AdminUser { Name = "Sam Patel", Email = "sam@grownd.co.uk" };
+        await site.With<UserManager<AdminUser>>(async users =>
+        {
+            var results = await Task.WhenAll(users.PasswordValidators.Select(rule => rule.ValidateAsync(users, admin, password)));
+            Assert.Equal(allowed, results.All(result => result.Succeeded));
+        });
+    }
+
     [Fact]
     public async Task Replaces_a_forgotten_password_with_a_link_that_works_once()
     {
@@ -82,7 +102,9 @@ public class AccountTests(TestSite site) : IClassFixture<TestSite>
         var link = LinkIn(await site.Mailbox.WaitForAsync(admin.Email!));
 
         Assert.Contains("easy to guess", (await ChooseAsync(visitor, link, "password1234")).Text);
-        Assert.Contains("needs 12 to 100 characters", (await ChooseAsync(visitor, link, "short")).Text);
+        var tooShort = (await ChooseAsync(visitor, link, "short")).Text;
+        Assert.Contains("needs 12 to 100 characters", tooShort);
+        Assert.DoesNotContain("easy to guess", tooShort);
         Assert.Contains("Your password is saved", (await ChooseAsync(visitor, link, NewPassword)).Text);
         Assert.Contains("This link has already been used", (await ChooseAsync(visitor, link, "another-good-password-1")).Text);
 
