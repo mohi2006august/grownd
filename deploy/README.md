@@ -14,25 +14,30 @@ One Ubuntu server holds everything: the website, its MySQL database and Caddy, w
 
 This uses Amazon Lightsail. Any other host with Ubuntu 24.04 and 2 GB of memory works too.
 
-1. In the [Lightsail console](https://lightsail.aws.amazon.com/), press **Create instance**. Choose London, Linux, "OS Only", **Ubuntu 24.04** and the plan with **2 GB** of memory. Switch on **automatic snapshots**.
-2. Press **Add launch script**, and paste this:
+1. In the [Lightsail console](https://lightsail.aws.amazon.com/), press **Create instance**. Choose London, **Linux operating system**, **Ubuntu 24.04** and the plan with **2 GB** of memory. Switch on **automatic snapshots**. A new Amazon account can only use the region that belongs to its address, so open it with a UK address.
+2. Open **Advanced settings**, and paste this as the launch script:
 
        curl -fsSL https://raw.githubusercontent.com/mohi2006august/grownd/main/deploy/setup.sh | bash
 
-3. Create the instance. On its **Networking** tab, attach a **static IP**. In the firewall, add **HTTPS**, keep **HTTP**, and limit **SSH** to the Lightsail browser.
-4. The set-up takes about ten minutes. Then open the server's terminal ("Connect using SSH") and give it its fixed address:
+3. Create the instance. In the firewall on its **Networking** tab, add **HTTPS**, keep **HTTP**, and limit **SSH** to the Lightsail browser.
+4. Open the server's terminal (the `>_` button) and wait for the set-up, which takes about three minutes:
+
+       cloud-init status --wait
+
+5. When it says "done", attach a **static IP** on the **Networking** tab. Doing this earlier can cut off the downloads. Then open the terminal again and give the server its fixed address:
 
        sudo grownd address
 
-5. Make the first admin. This prints a link for choosing a password:
+   If the terminal says "System restart required", run `sudo reboot`. The website is back within a minute.
+6. Make the first admin. This prints a link for choosing a password:
 
        sudo grownd admin you@example.com "Your Name"
 
-6. Fill in the contact details and the email service:
+7. Fill in the contact details and the email service:
 
        sudo grownd settings
 
-7. Ask Amazon to send an email when the server fails. On the server's **Metrics** tab, choose **Status check failures** and create an alarm: greater than **0**, **2** times in **10 minutes** (with 1 time, a normal restart can set it off), and tick **Email**. Amazon then emails a link that has to be opened once. This alarm watches the server, not the website. If the website stops, the server starts it again.
+8. Ask Amazon to send an email when the server fails. On the server's **Metrics** tab, choose **Status check failures** and create an alarm: greater than **0**, **2** times in **10 minutes** (with 1 time, a normal restart can set it off), and tick **Email**. Amazon then emails a link that has to be opened once. This alarm watches the server, not the website. If the website stops, the server starts it again.
 
 If something looks wrong, `/var/log/cloud-init-output.log` shows what the set-up did.
 
@@ -51,7 +56,7 @@ Run `sudo grownd settings` and change `Site__HideFromSearch` to `false`.
 
 ## Look after it
 
-- **A new version:** push it to `main`, then run `sudo grownd update`. It copies the database, builds the new version, and checks that the website and its database answer. If they don't, the old version comes back. `sudo grownd back` goes back by hand.
+- **A new version:** push it to `main` and wait for the tick on GitHub, which means that the automatic tests passed. Then run `sudo grownd update`. It copies the database, builds the new version, and checks that the website and its database answer. If they don't, the old version comes back. `sudo grownd back` goes back by hand.
 - **Security updates** install themselves every day: Ubuntu, MySQL, .NET and Caddy. When one needs a restart, that happens at 04:30.
 - **Backups:** the database is copied every night at 02:30 and kept for seven days, on the server itself. Amazon's daily snapshots copy the whole server, for when the server itself is lost.
 - **Bring a copy back:** `sudo grownd restore FILE`. Without a file name it lists the copies.

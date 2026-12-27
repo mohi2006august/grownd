@@ -1,0 +1,21 @@
+# Runs the automatic tests on every push. GitHub then shows a tick or a cross next to that version.
+name: Tests
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04 # the same Ubuntu and MySQL as the server
+    timeout-minutes: 15
+    env:
+      # The MySQL that GitHub puts on every test computer. The computer is thrown away afterwards, so this password is no secret.
+      GROWND_TEST_DATABASE: Server=127.0.0.1;User=root;Password=root
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start MySQL
+        run: sudo systemctl start mysql
+      - name: Run the tests
+        run: dotnet test --project tests/Grownd.Tests -c Release

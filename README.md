@@ -53,6 +53,8 @@ They live in `src/Grownd.Web/appsettings.json`. Passwords never go in there: on 
 
 They start the real website with a new, empty MySQL database and a pretend mailbox, and use it the way visitors and admins do. The database is deleted afterwards. They need the local file from step 2, or a connection string in the environment variable `GROWND_TEST_DATABASE`.
 
+GitHub runs them too, on every push (`.github/workflows/tests.yml`), and shows a tick or a cross next to that version.
+
 ## What happens to an enquiry
 
 1. `EnquiriesController` checks the form. `EnquiryService` saves the enquiry together with one waiting alert for each admin.
@@ -101,9 +103,9 @@ It has no database, so it never takes enquiries. The `vercel.app` address is hid
 
 The same container runs on any other host. It trusts the proxy in front of it to pass on each visitor's address, so nothing else should be able to reach it.
 
-## Not built yet
+## Not finished yet
 
-Running the tests on every push. The Privacy page and the safety answers on the About page wait for GROWND's details.
+The Privacy page and the safety answers on the About page wait for GROWND's details.
 
 ## Licences
 
