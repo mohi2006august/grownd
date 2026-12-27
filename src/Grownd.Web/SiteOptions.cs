@@ -8,6 +8,12 @@ public class SiteOptions
     public string ContactEmail { get; set; } = "";
     public string ContactPhone { get; set; } = "";
 
+    /// <summary>How quickly GROWND usually replies, worded to follow "usually", such as "within two working days".</summary>
+    public string ReplyTime { get; set; } = "";
+
+    /// <summary>What the law wants on a company's website: its registered name and number, where it is registered, and its registered office. In the footer and on the privacy page.</summary>
+    public string CompanyDetails { get; set; } = "";
+
     /// <summary>True until launch day: asks Google and the others not to list the website yet.</summary>
     public bool HideFromSearch { get; set; }
 

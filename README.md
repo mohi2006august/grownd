@@ -41,9 +41,11 @@ They live in `src/Grownd.Web/appsettings.json`. Passwords never go in there: on 
 | `ConnectionStrings:Grownd` | The MySQL database. Blank means a preview without enquiries |
 | `Site:Url` | The address of the website, such as `https://www.example.co.uk`. Links in emails start with it, so the site does not start without it once there is a database |
 | `Site:ContactEmail`, `Site:ContactPhone` | Shown in the footer, and next to the form when an enquiry cannot be saved. Blank ones are hidden |
+| `Site:ReplyTime` | How quickly GROWND usually replies, such as `within two working days`. Shown next to the form and on the thank-you page. Blank says nothing about it |
+| `Site:CompanyDetails` | The company's registered name and number, where it is registered, and its registered office, which the law wants on a company's website. Shown in the footer and on the privacy page |
 | `Site:HideFromSearch` | `true` asks Google and the others not to list the website yet. For before launch day |
 | `Enquiries:KeepCompletedForMonths` | How long a completed enquiry is kept before it is deleted. The privacy page shows the same number |
-| `Email:Host`, `Port`, `User`, `Password`, `From` | Any email service that offers SMTP. The connection is always encrypted |
+| `Email:Host`, `Port`, `User`, `Password`, `From` | Any email service that offers SMTP. The connection is always encrypted. `dotnet run --project src/Grownd.Web -- email you@example.com` sends a test |
 | `Email:AlertInbox` | Optional: one more address that gets every alert, such as a shared inbox |
 | `KeysFolder` | On a server: a folder that survives updates. Without it, every update signs the admins out |
 
@@ -105,7 +107,8 @@ The same container runs on any other host. It trusts the proxy in front of it to
 
 ## Not finished yet
 
-The Privacy page and the safety answers on the About page wait for GROWND's details.
+- The privacy page is written, and GROWND has to read and approve it. It says "Draft" until `Site:CompanyDetails` and `Site:ContactEmail` are filled in.
+- The safety answers on the About page wait for GROWND's facts.
 
 ## Licences
 

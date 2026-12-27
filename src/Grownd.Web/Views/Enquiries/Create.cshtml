@@ -1,5 +1,7 @@
 @model EnquiryForm
+@inject Microsoft.Extensions.Options.IOptions<SiteOptions> Site
 @{
+    var time = Site.Value.ReplyTime;
     ViewData["Title"] = ViewData.ModelState.IsValid ? "Make an enquiry" : "Error: Make an enquiry";
     ViewData["Description"] = "Tell GROWND about your workshop, club, party or school. We will contact you directly to talk it through.";
 }
@@ -11,7 +13,7 @@
         <h2>What happens next</h2>
         <ol class="plain-steps">
             <li>We read your enquiry.</li>
-            <li>We get in touch to ask questions and share ideas.</li>
+            <li>We get in touch to ask questions and share ideas@(time == "" ? "" : $", usually {time}").</li>
             <li>You decide. Nothing is booked or paid for on this website.</li>
         </ol>
     </div>

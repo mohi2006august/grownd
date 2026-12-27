@@ -209,7 +209,7 @@ function glide() {
   } };
 }
 const scroll = glide(), mouse = { x: glide(), y: glide() }, touch = matchMedia('(pointer: coarse)').matches;
-const scrolled = () => Math.min(Math.max(scrollY / (story.offsetHeight - stage.offsetHeight), 0), 1);
+const scrolled = () => (story.classList.contains('pinned') ? Math.min(Math.max(scrollY / (story.offsetHeight - stage.offsetHeight), 0), 1) : 0);
 let frame = 0, last = 0;
 function tick(now) {
   const dt = Math.min(Math.max(now - last, 1), 50) / 1000; last = now;
@@ -320,6 +320,9 @@ if (!calm) {
   all('.dial b').forEach((hand) => hand.remove()); // drawn from now on
   measure(); scroll.value = scroll.target = scrolled();
   new ResizeObserver(() => { measure(); paintSky(); scroll.value = scroll.target = scrolled(); drawn = {}; draw(scroll.value); if (puffs.length) rehearse(); }).observe(stage);
+  // Some readers set very wide letter spacing. When the words no longer fit into the pinned scene, or on a narrow screen reach down into the city, it turns back into a plain page, which grows with them.
+  const words = story.querySelector('.hero-text');
+  document.fonts.ready.then(() => new ResizeObserver(() => { if (words.offsetTop + words.offsetHeight > stage.clientHeight * (cx ? 0.75 : 1)) story.classList.remove('pinned'); }).observe(words));
   addEventListener('scroll', () => {
     const now = scrolled(); if (Math.abs(now - scroll.target) > 0.3) scroll.value = now; // a jump, not a scroll: go straight there instead of racing through the whole story
     scroll.target = now; wake(); hush();

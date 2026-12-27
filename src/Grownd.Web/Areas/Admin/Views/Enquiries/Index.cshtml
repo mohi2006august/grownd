@@ -36,11 +36,11 @@
 
 @if (Model.Total == 0)
 {
-    <p>@(filtered ? "Nothing matches that search." : "There are no enquiries yet.") @if (filtered) { <a href="/admin/enquiries">Show all enquiries</a> }</p>
+    <p tabindex="-1" autofocus="@filtered">@(filtered ? "Nothing matches that search." : "There are no enquiries yet.") @if (filtered) { <a href="/admin/enquiries">Show all enquiries</a> }</p>
 }
 else
 {
-    <p>@(Model.Total == 1 ? "1 enquiry" : $"{Model.Total} enquiries"), newest first. @if (filtered) { <a href="/admin/enquiries">Show all enquiries</a> }</p>
+    <p tabindex="-1" autofocus="@filtered">@(Model.Total == 1 ? "1 enquiry" : $"{Model.Total} enquiries"), newest first. @if (filtered) { <a href="/admin/enquiries">Show all enquiries</a> }</p>
     <partial name="_Rows" model="Model.Enquiries" />
     @if (Model.Pages > 1)
     {

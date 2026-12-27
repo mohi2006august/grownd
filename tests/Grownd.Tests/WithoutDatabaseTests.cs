@@ -6,12 +6,13 @@ using Xunit;
 
 namespace Grownd.Tests;
 
-/// <summary>The website before launch day: without a database, without an address of its own and hidden from search engines.</summary>
+/// <summary>The website before launch day: without a database, an address of its own or GROWND's details, and hidden from search engines.</summary>
 public class PreviewSite : TestSite
 {
     protected override string? ConnectionString => null;
     protected override string Url => "";
     protected override bool HideFromSearch => true;
+    protected override string[] Details => [];
 }
 
 /// <summary>The website on a day when its database does not answer.</summary>
@@ -74,6 +75,14 @@ public class PreviewTests(PreviewSite site) : IClassFixture<PreviewSite>
         Assert.Equal(HttpStatusCode.ServiceUnavailable, page.Status);
         Assert.Contains("Your message has not been sent", page.Text);
         Assert.Contains("Keep these words", page.Text);
+    }
+
+    [Fact]
+    public async Task Calls_the_privacy_page_a_draft_until_the_company_details_are_known()
+    {
+        using var visitor = site.NewVisitor();
+        Assert.Contains("Draft.", (await visitor.OpenAsync("/privacy")).Text);
+        Assert.Contains("We get in touch to ask questions and share ideas. ", (await visitor.OpenAsync("/enquire")).Text);
     }
 
     [Theory]

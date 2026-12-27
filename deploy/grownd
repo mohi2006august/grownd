@@ -13,6 +13,7 @@ sudo grownd status                     Is everything well?
 sudo grownd update                     Get the newest version from GitHub. If it fails, the old one comes back
 sudo grownd back                       Go back to the version before this one
 sudo grownd admin EMAIL "NAME"         Add an admin, or let them choose a new password
+sudo grownd email EMAIL                Send a test email there. If it fails, this shows the reason
 sudo grownd settings                   Email service, contact details, launch day
 sudo grownd address WWW.EXAMPLE.CO.UK  Use this web address. More addresses after it lead to the first
 sudo grownd backup                     Copy the database now. This also happens every night
@@ -29,6 +30,8 @@ status() {
     echo "Last backup  $(copies | head -n 1)"
     echo "Disk         $(df --output=pcent / | tail -n 1 | tr -d ' ') used"
     echo "Memory       $(free -m | awk '/^Mem/ { print $3 " of " $2 " MB used" }')"
+    echo "Google       $(if grep -qx 'Site__HideFromSearch=false' "$settings"; then echo "may list the website"; else echo "is asked not to list the website yet"; fi)"
+    echo "Still blank  $(blanks | grep . || echo nothing)"
 }
 
 update() {
@@ -81,9 +84,12 @@ back() {
 
 admin() {
     [ $# = 2 ] || { echo 'Like this: sudo grownd admin someone@example.com "Their Name"'; exit 1; }
-    systemd-run --quiet --pipe --wait --collect --property=User=grownd --property=WorkingDirectory="$home/current" \
-        --property=EnvironmentFile="$home/current/deploy/server.env" --property=EnvironmentFile="$settings" \
-        /usr/bin/dotnet Grownd.Web.dll admin "$1" "$2"
+    website admin "$1" "$2"
+}
+
+email() {
+    [ $# = 1 ] || { echo 'Like this: sudo grownd email someone@example.com'; exit 1; }
+    website email "$1"
 }
 
 settings() {
@@ -157,6 +163,13 @@ well() {
     done
 }
 
+# Lets the website's own program do one job, with the user and the settings of the live website.
+website() {
+    systemd-run --quiet --pipe --wait --collect --property=User=grownd --property=WorkingDirectory="$home/current" \
+        --property=EnvironmentFile="$home/current/deploy/server.env" --property=EnvironmentFile="$settings" \
+        /usr/bin/dotnet Grownd.Web.dll "$@"
+}
+
 use() {
     ln -sfn "$1" "$home/current"
     install -m 755 "$1/deploy/grownd" /usr/local/bin/grownd
@@ -173,11 +186,12 @@ as_builder() {
 
 versions() { find "$home" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' | sort -rn | cut -d ' ' -f 2-; } # newest first
 copies() { find "$backups" -name '*.sql.gz' | sort -r; }                                                      # newest first
+blanks() { sed -nE 's/^(Site__(ContactEmail|ContactPhone|ReplyTime|CompanyDetails)|Email__(User|Password|From))= *$/\1/p' "$settings" | paste -sd ' '; } # what launch day needs
 is_number() { [[ $1 =~ ^[0-9.]+$ ]]; }
 
 [ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
 umask 022
 case ${1:-} in
-    status | update | back | admin | settings | address | backup | restore) "$@" ;;
+    status | update | back | admin | email | settings | address | backup | restore) "$@" ;;
     *) help ;;
 esac

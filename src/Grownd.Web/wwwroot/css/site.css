@@ -184,11 +184,15 @@ main:focus { outline: none; }
 /* Out of sight, on hold, or too slow to notice while the camera moves. (Named one by one: a * here would make the browser look at the whole city again.) */
 :is(.is-away, .is-held) .idle, .is-fuelled :is(.blob, .film, .mix .fizz), .story:not(.is-dusk) .stars, .is-moving :is(.turn, .cabin, .cloud, .boat) { animation-play-state: paused !important; }
 
-/* Not pinned (no scripts, less motion or data saver): the ground simply carries on below the scene, with the captions in it. */
+/* Not pinned (no scripts, less motion or data saver): the ground simply carries on below the scene, with the captions in it.
+   The city stands in the same grid row as the words. However large someone makes those, the row grows and the city stays below them. */
+.story:not(.pinned) .stage { display: grid; grid-template-columns: minmax(0, 1fr); }
+.story:not(.pinned) .city { grid-area: 1 / 1 / 2 / 2; height: auto; bottom: 0; }
 .captions { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 32px; padding: 40px max(20px, (100% - 1240px) / 2) 110px; background: #153145; }
 .captions h2 { font-size: clamp(1.7rem, 1.3rem + 1vw, 2.2rem); }
 .captions p { font-size: 1.2rem; }
 .story:not(.pinned) .captions :is(h2, p) { color: var(--white); }
+.story:not(.pinned) [data-scene] { opacity: 1 !important; transform: none !important; } /* also when the script lets go of the scene later on */
 .pinned .captions { position: absolute; inset: 0; display: block; width: min(100% - 40px, 1240px); margin-inline: auto; padding: 0; background: none; pointer-events: none; }
 .pinned :is(.opening, .captions > div) { will-change: transform, opacity; }
 .pinned .captions > div { position: absolute; top: 27%; width: min(43%, 530px); opacity: 0; }
@@ -385,6 +389,7 @@ textarea { resize: vertical; }
 .preview-note { padding: 14px 22px; margin-bottom: 28px; background: var(--sky); border-radius: 18px; color: var(--navy); font-size: 1rem; }
 .prose { max-width: 760px; }
 .prose h2 { margin-top: 1.7em; font-size: 1.6rem; }
+.prose .details { margin-top: 18px; }
 
 /* Footer: the logo grows out of the ground */
 .site-footer { --hill: clamp(90px, 14vw, 200px); margin-top: 24px; overflow: clip; }
@@ -443,6 +448,7 @@ textarea { resize: vertical; }
   .story { --scene: max(100svh, 780px); }
   .city { --u: min(100vw / 11, var(--scene) / 24); --cx: 6.2; }
   .opening { align-items: start; padding-block: 116px 0; }
+  .story:not(.pinned) .opening { padding-bottom: calc(10 * min(100vw / 11, var(--scene) / 24)); } /* room for the city, in its own units */
   .hero-text { max-width: 620px; }
   .story h1 { font-size: clamp(2.5rem, 11.6vw, 4.6rem); }
   .story .lead { margin-top: 1em; font-size: 1.08rem; }
@@ -473,8 +479,8 @@ textarea { resize: vertical; }
   .pause { right: 16px; bottom: 16px; }
 }
 @media (max-width: 480px) {
-  .story .actions { flex-wrap: nowrap; gap: 8px; }
-  .story .actions .button { flex: 1 1 auto; padding-inline: 14px; font-size: 0.95rem; white-space: nowrap; }
+  .story .actions { gap: 8px; }
+  .story .actions .button { flex: 1 1 auto; padding-inline: 6px; font-size: 0.95rem; white-space: nowrap; }
 }
 @media (max-width: 700px) {
   :root { --radius: 26px; }
@@ -517,7 +523,7 @@ textarea { resize: vertical; }
   .site-header .wrap { view-transition-name: header; } /* not on the parent: that would stop the blur seeing the page */
   ::view-transition-group(*) { animation-duration: 520ms; animation-timing-function: var(--ease-out); }
   @supports (animation-timeline: view()) {
-    h2.big, .panel, .trust, .ideas li, .details div, .form-card, .sprout svg {
+    h2.big, .panel, .trust, .ideas li, .split .details div, .form-card, .sprout svg {
       animation: arrive linear backwards; animation-timeline: view(); animation-range: entry 0% entry 60%;
     }
     .panel, .panel:nth-child(n) { animation-name: arrive-soft; }
@@ -545,4 +551,14 @@ textarea { resize: vertical; }
   .story h1 span, .city * { animation: none !important; }
   *, *::before, *::after { transition-duration: 1ms !important; }
   .panel:hover .more svg { transform: none; }
+}
+/* Windows contrast themes replace every colour. Whatever is chosen then needs the system's own highlight, and the header solid ground. */
+@media (forced-colors: active) {
+  .choices input:checked + span, .switch input:checked + span, .bars .now b { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; }
+  .bars i { forced-color-adjust: none; background: GrayText; }
+  .bars i::after { background: Highlight; }
+  .ticks li::before, .sheet-of-paper li::before { forced-color-adjust: none; }
+  .site-header .wrap, .home .site-header .wrap { background: Canvas; }
+  nav a[aria-current]:not(.button) { text-decoration: underline; }
+  .button, .menu-button, .pause { border: 2px solid; }
 }

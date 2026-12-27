@@ -1,9 +1,13 @@
 @model string?
-@{ ViewData["Title"] = "Thank you"; }
+@inject Microsoft.Extensions.Options.IOptions<SiteOptions> Site
+@{
+    ViewData["Title"] = "Thank you";
+    var time = Site.Value.ReplyTime;
+}
 <div class="wrap centred">
     <img src="~/img/flask.webp" width="1260" height="1680" alt="">
     <h1>Thank you, we’ve got your enquiry</h1>
-    <p class="lead">We’ll read it and contact you directly to talk about what you have in mind. Nothing is booked yet, and there’s nothing to pay.</p>
+    <p class="lead">We’ll read it and contact you directly@(time == "" ? "" : $", usually {time},") to talk about what you have in mind. Nothing is booked yet, and there’s nothing to pay.</p>
     @if (Model is not null)
     {
         <p class="reference">Your reference is <strong>@Model</strong>. Keep it in case you need to ask us about this enquiry.</p>

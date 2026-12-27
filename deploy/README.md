@@ -33,7 +33,7 @@ This uses Amazon Lightsail. Any other host with Ubuntu 24.04 and 2 GB of memory 
 
        sudo grownd admin you@example.com "Your Name"
 
-7. Fill in the contact details and the email service:
+7. Fill in the contact and company details:
 
        sudo grownd settings
 
@@ -43,16 +43,36 @@ If something looks wrong, `/var/log/cloud-init-output.log` shows what the set-up
 
 ## Give it the real web address
 
-1. Where the domain is managed, add an `A` record for `www` and one for the bare name, both with the server's static IP.
+1. Where the domain is managed, add an `A` record for `www` and one for the bare name, both with the server's static IP. In Cloudflare, set both to **DNS only** (the grey cloud). With the orange cloud every visitor would seem to come from the same few addresses, and the limit against spam would soon stop real enquiries.
 2. On the server:
 
        sudo grownd address www.example.co.uk example.co.uk
 
 The first name is the one that visitors see. The others lead to it. Caddy gets the certificates by itself, and renews them.
 
+## Switch on the emails
+
+[Brevo](https://www.brevo.com) sends them. Its free plan has room for 300 a day. It wants to see the web address first and then switches on each new account by hand, so **begin at least three working days before launch**. Until it works no enquiry is lost: the website saves them all, and the dashboard shows which alerts are late.
+
+1. **Show that the web address is yours.** In Brevo, open the company name at the top right, then **Settings**, **Senders, domains, IPs**, **Domains**, **Add a domain**, and choose to do it yourself. Copy each record that Brevo shows to the place where the domain is managed. In Cloudflare, set them to **DNS only**. It can take up to two days until Brevo sees them.
+2. **Ask Brevo to switch on sending**, on the same day. Press the question mark, then **Support and tickets**, and say: which website it is for, that it sends transactional emails and no marketing, that they only go to GROWND's own team when an enquiry arrives, and that it will be fewer than 50 a day. The answer usually takes one or two working days.
+3. Open **SMTP & API** and make an **SMTP key**. An API key does not work here.
+4. On the server, run `sudo grownd settings`. `Email__User` is the login that Brevo shows next to the key, `Email__Password` is the key, and `Email__From` is any address at your own domain, such as `website@example.co.uk`.
+5. Send a test to yourself. If it fails, this shows Brevo's reason:
+
+       sudo grownd email you@example.com
+
+| Brevo's reason | What to do |
+|---|---|
+| The SMTP account is not yet activated | Step 2 is still waiting for an answer |
+| Authentication failed | Copy the login and the key once more, or make a new key |
+| Unauthorized IP address | In Brevo, open the company name, **Security**, **Authorized IPs**, and add the server's static IP |
+
 ## Launch day
 
-Run `sudo grownd settings` and change `Site__HideFromSearch` to `false`.
+1. `sudo grownd status` should say that everything is well and that nothing is still blank.
+2. Send one real enquiry from a phone. The alert should arrive within a minute, and its link should open the enquiry. Delete the enquiry afterwards.
+3. Run `sudo grownd settings` and change `Site__HideFromSearch` to `false`.
 
 ## Look after it
 

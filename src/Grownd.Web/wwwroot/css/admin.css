@@ -27,6 +27,7 @@
 .admin-header form { margin-left: auto; }
 
 .said { padding: 14px 22px; background: var(--sky); border-radius: 18px; color: var(--navy); }
+.said:focus, .filters + p:focus { outline: none; box-shadow: none; }
 .warning { padding: 24px 28px; background: #f9eaf0; border-radius: 24px; }
 .warning h2 { color: var(--error); }
 .warning .rows { margin-top: 16px; }

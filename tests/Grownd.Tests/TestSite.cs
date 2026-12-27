@@ -36,12 +36,19 @@ public class TestSite : IAsyncLifetime
     protected virtual string Url => "http://grownd.test";
     protected virtual bool HideFromSearch => false;
 
+    /// <summary>What GROWND fills in before launch day.</summary>
+    protected virtual string[] Details =>
+    [
+        "--Site:ContactPhone=020 7946 0000", "--Site:ContactEmail=hello@grownd.test", "--Site:ReplyTime=within two working days",
+        "--Site:CompanyDetails=Example Ltd, registered in England and Wales, number 01234567. Registered office: 1 Example Street, London SE1 1AA.",
+    ];
+
     public virtual async ValueTask InitializeAsync()
     {
         App = Program.Build(
             [
                 "--environment=Testing", "--applicationName=Grownd.Web", $"--contentRoot={WebsiteFolder}", "--urls=http://127.0.0.1:0", "--ForwardedHeaders_Enabled=true",
-                $"--ConnectionStrings:Grownd={ConnectionString}", $"--Site:Url={Url}", $"--Site:HideFromSearch={HideFromSearch}", "--Site:ContactPhone=020 7946 0000", "--Site:ContactEmail=hello@grownd.test",
+                $"--ConnectionStrings:Grownd={ConnectionString}", $"--Site:Url={Url}", $"--Site:HideFromSearch={HideFromSearch}", .. Details,
                 "--Email:Host=127.0.0.1", $"--Email:Port={Mailbox.Port}", "--Email:Security=None", "--Email:From=website@grownd.test",
             ],
             builder =>

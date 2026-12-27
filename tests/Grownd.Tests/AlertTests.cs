@@ -54,6 +54,27 @@ public class AlertTests(TestSite site) : IClassFixture<TestSite>
     }
 
     [Fact]
+    public async Task A_test_email_arrives_or_shows_why_it_did_not()
+    {
+        Assert.Equal(0, await TestEmailCommand.RunAsync(site.App.Services, "someone@team.example"));
+        Assert.Contains("A test from the GROWND website", (await site.Mailbox.WaitForAsync("someone@team.example")).Subject);
+
+        var (screen, shown) = (Console.Error, new StringWriter());
+        Console.SetError(shown);
+        site.Mailbox.Close();
+        try
+        {
+            Assert.Equal(1, await TestEmailCommand.RunAsync(site.App.Services, "nobody@team.example"));
+        }
+        finally
+        {
+            site.Mailbox.Open();
+            Console.SetError(screen);
+        }
+        Assert.Matches("The email was not sent. The reason: \\w+", shown.ToString());
+    }
+
+    [Fact]
     public void Keeps_trying_for_three_days_and_then_stops()
     {
         var start = new DateTime(2027, 1, 4, 9, 0, 0, DateTimeKind.Utc);

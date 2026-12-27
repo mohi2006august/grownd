@@ -37,9 +37,10 @@
         </div>
     </header>
     <main id="main" tabindex="-1" class="admin-wrap @(bare ? "narrow" : null)">
+        @* The message takes the focus. A screen reader says it at once, and the next Tab goes on from there. *@
         @if (TempData["Message"] is string message)
         {
-            <p class="said" role="status">@message</p>
+            <p class="said" role="status" tabindex="-1" autofocus>@message</p>
         }
         @RenderBody()
     </main>

@@ -11,6 +11,14 @@ Site__HideFromSearch=true
 Site__ContactEmail=
 Site__ContactPhone=
 
+# How quickly you usually reply, worded to follow "usually". For example: within two working days
+Site__ReplyTime=
+
+# In the footer and on the privacy page, which says "Draft" until this and the email address above are filled in. The law wants
+# a company's registered name and number, where it is registered, and its registered office, all on this one line. For example:
+# Example Ltd, registered in England and Wales, number 01234567. Registered office: 1 Example Street, London SE1 1AA.
+Site__CompanyDetails=
+
 # The service that sends the emails. These are Brevo's: copy the login and the key from "SMTP & API". From is an address that Brevo has checked.
 Email__Host=smtp-relay.brevo.com
 Email__Port=587

@@ -1,21 +1,53 @@
 @inject Microsoft.Extensions.Options.IOptions<EnquiryOptions> Enquiries
+@inject Microsoft.Extensions.Options.IOptions<SiteOptions> Site
 @{
     ViewData["Title"] = "Privacy";
     var months = Enquiries.Value.KeepCompletedForMonths;
+    var (company, email, phone) = (Site.Value.CompanyDetails, Site.Value.ContactEmail, Site.Value.ContactPhone);
 }
 <div class="wrap band prose">
-    <p class="preview-note"><strong>Draft.</strong> GROWND needs to confirm its legal name, contact details, email and hosting providers, and how long enquiries are kept before this page goes live.</p>
+    @if (company == "" || email == "")
+    {
+        <p class="preview-note"><strong>Draft.</strong> GROWND’s company details and email address still have to be added to this page.</p>
+    }
     <h1>Privacy notice</h1>
     <p class="lead">What we collect when you send an enquiry, and what we do with it.</p>
+
+    <h2>Who we are</h2>
+    <p>GROWND is responsible for the information you send us through this website. @company</p>
+    @if (email != "")
+    {
+        <p>For anything about your information, write to <a href="mailto:@email">@email</a>@if (phone != "") { <text> or call <a href="tel:@phone.Replace(" ", "")">@phone</a></text> }.</p>
+    }
+
     <h2>What we ask for</h2>
-    <p>Your name, email address and message. You can also give a phone number, your school or organisation, the ages and number of children, an area and a rough date.</p>
+    <p>Your name, email address and message. Without these we can’t answer you. If you like, you can also give a phone number, your school or organisation, the ages and number of children, an area and a rough date.</p>
     <p>We don’t ask for children’s names, dates of birth or medical details on this website. Please leave them out of your message.</p>
+
     <h2>Why we use it</h2>
     <p>To reply to you and discuss what you asked about. We don’t add you to a mailing list.</p>
+    <p>The law wants every organisation to have a reason for using personal information. Ours is called “legitimate interests”: you have asked us something, and we need these details to answer.</p>
+
+    <h2>Who sees it</h2>
+    <dl class="details">
+        <div><dt>The GROWND team</dt><dd>Everyone who reads enquiries signs in with an account of their own.</dd></div>
+        <div><dt>Amazon Web Services</dt><dd>It runs the server that holds this website and its enquiries. The server is in London.</dd></div>
+        <div><dt>Brevo</dt><dd>It emails our team when an enquiry arrives. The email has your name, what you asked about, and the ages, number of children and date you gave us. Your contact details and your message are not in it. Brevo keeps its data in the European Union, which UK law accepts as a safe place for it.</dd></div>
+    </dl>
+    <p>Amazon and Brevo may only use this information to do that work for us. We don’t give it to anyone else, unless the law says we must.</p>
+
     <h2>How long we keep it</h2>
-    <p>We delete an enquiry @(months == 1 ? "one month" : $"{months} months") after we have finished dealing with it. You can ask us to delete it sooner.</p>
-    <h2>Cookies</h2>
+    <p>We delete an enquiry @(months == 1 ? "one month" : $"{months} months") after we have finished dealing with it. You can ask us to delete it sooner. The copies in our backups are gone about two weeks later.</p>
+    <p>Emails that we exchange with you stay in our mailbox until we no longer need them.</p>
+
+    <h2>Cookies and spam</h2>
     <p>This website uses one essential cookie, which protects the enquiry form from misuse. There are no advertising or analytics cookies.</p>
+    <p>To stop spam, the website counts how many enquiries come from the same internet connection. It forgets this after about ten minutes.</p>
+
     <h2>Your rights</h2>
-    <p>You can ask to see, correct or delete the information we hold about you, and you can complain to us about how we have used it. If you are not satisfied, you can contact the <a href="https://ico.org.uk/make-a-complaint/">Information Commissioner’s Office</a>.</p>
+    <p>You can ask us for a copy of the information we have about you, and ask us to correct it, delete it or stop using it. This is free, and we answer within a month.</p>
+
+    <h2>If you are not happy with us</h2>
+    <p>Tell us if you don’t like how we have used your information. We’ll let you know within 30 days that we have your complaint, look into it, and tell you the outcome.</p>
+    <p>You can also complain to the <a href="https://ico.org.uk/make-a-complaint/">Information Commission’s Office</a> (ICO), which looks after data protection in the UK.</p>
 </div>

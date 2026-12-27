@@ -14,6 +14,8 @@ public class Program
     {
         if (args is ["admin", var email, var name, .. var rest])
             return await AddAdminCommand.RunAsync(Build(rest).Services, email, name);
+        if (args is ["email", var to, .. var others])
+            return await TestEmailCommand.RunAsync(Build(others).Services, to);
 
         await Build(args).RunAsync();
         return 0;
