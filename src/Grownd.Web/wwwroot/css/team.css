@@ -162,6 +162,10 @@
 .pinned .land { position: absolute; z-index: 1; inset: 0; will-change: transform; pointer-events: none; }
 .pinned .land.front { z-index: 4; }
 .pinned .figure { z-index: 3; top: 50%; will-change: transform; }
+/* On a slow connection team.js can be late. Until then they stand where it lets them take off. */
+.pinned .explorer .astronaut { transform: translate(-27vw, 23.5svh) scale(0.56); }
+.pinned .maker .astronaut { transform: translate(0, 20svh) scale(0.56); }
+.pinned .dreamer .astronaut { transform: translate(27vw, 23.5svh) scale(0.56); }
 .pinned .tilt { will-change: transform; }
 .pinned .sight { z-index: 2; } .pinned .sight.front { z-index: 5; }
 .pinned .planet { z-index: 2; top: 0; margin-top: calc(-4.193 * var(--q)); will-change: transform; }
@@ -220,6 +224,9 @@
 @media (hover: hover) and (pointer: fine) { .stops a:hover { background: var(--sage); } }
 @media (max-width: 859px) {
   .flight.pinned { --line: 59.5svh; --m: min((var(--line) - 100px) / 5.67, 15.6vw); --u: max(9.5vw, 7svh); } /* a window fills the space between the menu and the words, which begin at this line */
+  .pinned .explorer .astronaut { transform: translate(-29vw, 21.5svh) scale(0.52); }
+  .pinned .maker .astronaut { transform: translate(0, 12.5svh) scale(0.5); }
+  .pinned .dreamer .astronaut { transform: translate(29vw, 21.5svh) scale(0.52); }
   .pinned .words, .pinned .maker .words { inset: var(--line) 20px auto; width: auto; padding-top: 0; align-content: start; }
   .pinned .words h2 { margin-top: 0.22em; font-size: clamp(2.4rem, 11vw, 4.6rem); }
   .pinned .words .title { margin-top: 0.25em; font-size: 1.1rem; }

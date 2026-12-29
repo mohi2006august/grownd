@@ -45,6 +45,7 @@ They live in `src/Grownd.Web/appsettings.json`. Passwords never go in there: on 
 | `Site:CompanyDetails` | The company's registered name and number, where it is registered, and its registered office, which the law wants on a company's website. Shown in the footer and on the privacy page |
 | `Site:HideFromSearch` | `true` asks Google and the others not to list the website yet. For before launch day |
 | `Enquiries:KeepCompletedForMonths` | How long a completed enquiry is kept before it is deleted. The privacy page shows the same number |
+| `Enquiries:BusyHour`, `MostPerConnection`, `MostPerDay` | The limits against robots (see "Robots and wrong answers"). With that many enquiries in an hour, everyone gets a small question. The other two are the most that one internet connection and the whole website can send in a day |
 | `Admins:TwoStepRequired` | `true` means that every admin signs in with a password and a code from an app on their phone. `false` leaves that choice to each admin, which is how it is on your own computer (`appsettings.Development.json`) |
 | `Email:Host`, `Port`, `User`, `Password`, `From` | Any email service that offers SMTP. The connection is always encrypted. `dotnet run --project src/Grownd.Web -- email you@example.com` sends a test |
 | `Email:AlertInbox` | Optional: one more address that gets every alert, such as a shared inbox |
@@ -65,6 +66,15 @@ GitHub runs them too, on every push (`.github/workflows/tests.yml`), and shows a
 3. An admin moves the enquiry from New to Contacted to Completed. Every change is kept with a name and a time. If two admins have the same enquiry open, the second one to save is asked to look at the newer version first.
 4. A completed enquiry is deleted when its time is up, with its notes and alerts.
 
+## Robots and wrong answers
+
+- The forms have a field that people cannot see. Whoever fills it in is a robot. It is told that all went well, and nothing is saved.
+- Someone who answers within three seconds, has no scripts or sends a link is asked what two plus three is. So is everyone else while 30 or more enquiries have come in within an hour.
+- One internet connection can send 10 enquiries in ten minutes and 40 in a day. The website takes 300 a day in all, which also limits the alert emails.
+- A name with digits is refused, and so is a phone number or an email address that cannot be right, such as one with a digit missing, 01234 567890, an expensive 09 number or gmial.com. The browser and the server check the same rules. Nobody can tell from the outside whether a number belongs to that person.
+
+Whatever the reason, the form comes back with every word still in it. None of this needs another company.
+
 ## When something breaks
 
 The visitor sees a friendly page with a number, such as `E-7K4M2QXB`. The log has the same number next to what went wrong (`ErrorNumbers.cs`). It never holds passwords or what someone wrote in an enquiry. `/health` answers 200 while the website and its database work, and 503 when they don't.
@@ -81,6 +91,7 @@ Everything below is inside `src/Grownd.Web/`, unless it starts with `tools/`.
 | Home, About and Privacy text | `Views/Home/` |
 | The team: names, roles, photos and a few words | `Features/Team/TeamMember.cs`, with the photos in `wwwroot/img/team` |
 | Enquiry form fields and error messages | `Features/Enquiries/EnquiryForm.cs`, and their order in `Views/Shared/_EnquiryForm.cshtml` |
+| Which phone numbers and email addresses can be right | `Features/Enquiries/ContactDetails.cs` |
 | What is saved, and when it is deleted | `Features/Enquiries/Enquiry.cs` and `EnquiryService.cs` |
 | The alert email, and when it is tried again | `Features/Notifications/AlertService.cs` and `EmailAlert.cs` |
 | The rules for passwords, phone codes and signing in | `Features/Accounts/AccountsSetup.cs` |

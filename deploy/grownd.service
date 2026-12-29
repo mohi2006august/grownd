@@ -9,6 +9,8 @@ User=grownd
 WorkingDirectory=/opt/grownd/current
 EnvironmentFile=/opt/grownd/current/deploy/server.env
 EnvironmentFile=/etc/grownd/settings
+# "+" runs this as root, outside the fences below. "-" lets the website start even if it fails.
+ExecStartPre=-+/usr/local/bin/grownd limit_traffic
 ExecStart=/usr/bin/dotnet Grownd.Web.dll
 Restart=always
 RestartSec=3

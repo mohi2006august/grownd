@@ -6,12 +6,15 @@
     string[][] rows = school
         ? [["Name", "Organisation"], ["Email", "Phone"], ["Experience"], ["GroupSize", "When"], ["Message"]]
         : [["Name"], ["Email", "Phone"], ["Experience"], ["Ages", "Area"], ["When", "GroupSize"], ["Message"]];
+    var asksForSum = Model.Sum is not null || ViewData.ModelState[nameof(Model.Sum)]?.Errors.Count > 0;
+    if (asksForSum) { rows = [.. rows, [nameof(Model.Sum)]]; }
     var problems = rows.SelectMany(names => names).Prepend("").Select(name => (Name: name, Message: ViewData.ModelState[name]?.Errors.FirstOrDefault()?.ErrorMessage)).Where(p => p.Message is not null).ToList();
     var typeProblem = problems.FirstOrDefault(p => p.Name == nameof(Model.Experience)).Message;
 }
 <form class="enquiry" method="post" action="@Model.Address" novalidate data-enquiry>
     @Html.AntiForgeryToken()
     <input type="hidden" name="SubmissionId" value="@Model.SubmissionId">
+    <input type="hidden" name="Seconds" value="@Model.Seconds">
     <div class="error-summary" role="alert" tabindex="-1" @(problems.Count == 0 ? "hidden" : null)>
         <h2>Please check your enquiry</h2>
         <ul>
@@ -46,6 +49,10 @@
         </div>
     }
 
+    @if (!asksForSum)
+    {
+        <noscript><partial name="_Field" model="(Model, nameof(Model.Sum))" /></noscript>
+    }
     <div class="trap" aria-hidden="true"><label>Leave this empty <input name="Website" tabindex="-1" autocomplete="off"></label></div>
 
     <p class="form-note">We use these details only to reply to your enquiry. Read our <a href="/privacy">privacy notice</a>.</p>

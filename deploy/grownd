@@ -32,6 +32,7 @@ status() {
     echo "Last backup  $(copies | head -n 1)"
     echo "Disk         $(df --output=pcent / | tail -n 1 | tr -d ' ') used"
     echo "Memory       $(free -m | awk '/^Mem/ { print $3 " of " $2 " MB used" }')"
+    echo "Traffic      $(($(cat "/sys/class/net/$(network_card)/statistics/tx_bytes") / 1000000)) MB sent since the last restart, $(tc qdisc show dev "$(network_card)" | grep -q tbf && echo "2 TB a month at most" || echo "WITHOUT A LIMIT")"
     echo "Google       $(if grep -qx 'Site__HideFromSearch=false' "$settings"; then echo "may list the website"; else echo "is asked not to list the website yet"; fi)"
     echo "Still blank  $(blanks | grep . || echo nothing)"
 }
@@ -199,6 +200,17 @@ website() {
         /usr/bin/dotnet Grownd.Web.dll "$@"
 }
 
+# The server's plan has 3 TB of traffic a month in it. More would cost extra, and robots can load pages all day and all night. With this they
+# cannot get there: 190 MB go out at full speed, which is 440 first visits to the home page at the same moment. When that is used up, the server
+# sends 6 megabits a second, which is 6,000 first visits an hour, and 2 TB in a month. After five quiet minutes the 190 MB are there again.
+# Much more than 190 does not work: tc cannot count it. The website's service starts this (grownd.service).
+limit_traffic() {
+    local card
+    card=$(network_card)
+    tc qdisc replace dev "$card" root handle 1: tbf rate 6mbit burst 190mb limit 1mb
+    tc qdisc replace dev "$card" parent 1:1 handle 2: fq_codel # a visitor still gets a fair share next to a robot
+}
+
 use() {
     ln -sfn "$1" "$home/current"
     install -m 755 "$1/deploy/grownd" /usr/local/bin/grownd
@@ -217,11 +229,12 @@ versions() { find "$home" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' | s
 copies() { find "$backups" -name '*.sql.gz' | sort -r; }                                                      # newest first
 blanks() { sed -nE 's/^(Site__(ContactEmail|ContactPhone|ReplyTime|CompanyDetails)|Email__(User|Password|From))= *$/\1/p' "$settings" | paste -sd ' '; } # what launch day needs
 is_number() { [[ $1 =~ ^[0-9.]+$ ]]; }
+network_card() { ip -o route get 1.1.1.1 | sed -n 's/.* dev \([^ ]*\) .*/\1/p'; }
 problems() { journalctl --quiet --unit grownd --priority warning --since "30 days ago" --no-pager; } # warnings and errors, one on each line
 
 [ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
 umask 022
 case ${1:-} in
-    status | log | update | back | admin | email | settings | address | backup | restore) "$@" ;;
+    status | log | update | back | admin | email | settings | address | backup | restore | limit_traffic) "$@" ;;
     *) help ;;
 esac

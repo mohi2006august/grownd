@@ -27,7 +27,7 @@
     }
     else
     {
-        <input id="@name" name="@name" type="@input.Type" value="@value" autocomplete="@input.Autocomplete" inputmode="@(name == nameof(EnquiryForm.GroupSize) ? "numeric" : null)"
+        <input id="@name" name="@name" type="@input.Type" value="@value" autocomplete="@input.Autocomplete" inputmode="@(name is nameof(EnquiryForm.GroupSize) or nameof(EnquiryForm.Sum) ? "numeric" : null)"
                aria-describedby="@described" aria-invalid="@(error is null ? null : "true")"
                data-required="@required" data-pattern="@pattern?.Pattern" data-pattern-message="@pattern?.ErrorMessage"
                data-max="@length?.MaximumLength" data-max-message="@length?.ErrorMessage">

@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Reflection;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 
 namespace Grownd.Web.Features.Enquiries;
 
@@ -7,40 +9,45 @@ namespace Grownd.Web.Features.Enquiries;
 /// What a visitor sends us. Parents and schools each have a form of their own, and this is what the two share. The labels, hints and
 /// messages on the page come from these attributes. Neither form asks for anything that identifies a child.
 /// </summary>
-public abstract class EnquiryForm
+public abstract partial class EnquiryForm
 {
+    protected const string WithLetters = @"^.*\p{L}.*$";
+
     /// <summary>Its page. The thank-you page is right below it.</summary>
     public abstract string Address { get; }
 
     [Display(Name = "Your name")]
     [Required(ErrorMessage = "Enter your name")]
+    [RegularExpression(@"^(?=.*\p{L}.*\p{L})[^0-9@]+$", ErrorMessage = "Enter your name, without numbers or an email address")]
     [StringLength(100, ErrorMessage = "Your name must be 100 characters or fewer")]
     public virtual string? Name { get; set; }
 
     [Display(Name = "Email address")]
     [Required(ErrorMessage = "Enter your email address")]
-    [RegularExpression(@"^[^@\s]+@[^@\s]+\.[^@\s]+$", ErrorMessage = "Enter an email address in the correct format, like name@example.com")]
+    [EmailAddressThatCanExist(ErrorMessage = "Check your email address for typing mistakes. It should look like name@example.com")]
     [StringLength(254, ErrorMessage = "Your email address must be 254 characters or fewer")]
     public virtual string? Email { get; set; }
 
     [Display(Name = "Contact number")]
     [Required(ErrorMessage = "Enter a contact number")]
-    [RegularExpression(@"^[0-9+()\s\-]{7,25}$", ErrorMessage = "Enter a contact number using digits, like 020 7946 0000")]
+    [PhoneNumberThatCanExist(ErrorMessage = "Enter a phone number that we can call, like 020 7946 0000 or 07700 900123. If it is not a UK number, start with + and the country code")]
     public string? Phone { get; set; }
 
     [StringLength(60)]
     public virtual string? Experience { get; set; }
 
+    [RegularExpression(WithLetters, ErrorMessage = "Enter the name of your school or organisation")]
     [StringLength(150, ErrorMessage = "The name of the school or organisation must be 150 characters or fewer")]
     public virtual string? Organisation { get; set; }
 
     [StringLength(60, ErrorMessage = "The age range must be 60 characters or fewer")]
     public virtual string? Ages { get; set; }
 
+    [RegularExpression(WithLetters, ErrorMessage = "Enter a location or a postcode, like Hackney or SE15")]
     [StringLength(60, ErrorMessage = "The location must be 60 characters or fewer")]
     public virtual string? Area { get; set; }
 
-    [RegularExpression(@"^[0-9]{1,4}$", ErrorMessage = "Enter a number in digits, like 15")]
+    [RegularExpression(@"^[1-9][0-9]{0,3}$", ErrorMessage = "Enter a number in digits, like 15")]
     public virtual string? GroupSize { get; set; }
 
     [StringLength(100, ErrorMessage = "The date must be 100 characters or fewer")]
@@ -55,6 +62,26 @@ public abstract class EnquiryForm
 
     /// <summary>Hidden too: a number that every opened form gets once. However often that form arrives, it is saved once.</summary>
     public Guid SubmissionId { get; set; } = Guid.NewGuid();
+
+    /// <summary>Hidden as well: for how many seconds the page was open. The page's own script fills it in (site.js).</summary>
+    public int? Seconds { get; set; }
+
+    /// <summary>Most people never see this one. It is for someone without scripts, and for when something looks automated.</summary>
+    [Display(Name = "What is two plus three?", Description = "This one is to keep robots out.")]
+    [Required(ErrorMessage = "To show that you are not a robot, please answer: what is two plus three?")]
+    [ValidateNever] // the controller decides whether it is needed
+    public string? Sum { get; set; }
+
+    public bool KnowsTheSum => Sum?.Trim().ToLowerInvariant() is "5" or "five";
+
+    /// <summary>
+    /// Robots mostly run no script, answer at once, or want us to open a link. Now and then a person does one of these too,
+    /// so it never refuses anyone. It only leads to the question above.
+    /// </summary>
+    public bool LooksAutomated => Seconds is null or < 3 || new[] { Name, Organisation, Ages, Area, When, Message }.Any(answer => WebAddress().IsMatch(answer ?? ""));
+
+    [GeneratedRegex(@"https?:|www\.", RegexOptions.IgnoreCase)]
+    private static partial Regex WebAddress();
 
     /// <summary>One of the attributes of a field. An attribute here counts for both forms, unless the form has one of its own.</summary>
     public T? Rule<T>(string field) where T : Attribute => GetType().GetProperty(field)!.GetCustomAttribute<T>();

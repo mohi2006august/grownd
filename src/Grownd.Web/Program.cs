@@ -30,6 +30,8 @@ public class Program
         if (builder.Environment.IsDevelopment())
             builder.Configuration.AddJsonFile("appsettings.Development.local.json", optional: true); // settings for this computer, ignored by Git
 
+        builder.WebHost.ConfigureKestrel(server => server.Limits.MaxRequestBodySize = 100 * 1024); // no form here needs more, and nothing can be uploaded
+
         var (services, settings) = (builder.Services, builder.Configuration);
         services.AddControllersWithViews(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()))
             .AddViewOptions(options => options.HtmlHelperOptions.ClientValidationEnabled = false);

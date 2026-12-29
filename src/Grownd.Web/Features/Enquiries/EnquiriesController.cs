@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 namespace Grownd.Web.Features.Enquiries;
 
 /// <summary>The two public enquiry forms. On the preview website there is no database, so <paramref name="enquiries"/> is null.</summary>
-public partial class EnquiriesController(IAntiforgery antiforgery, ConnectionLimiter limiter, IOptions<SiteOptions> site, ILogger<EnquiriesController> log, EnquiryService? enquiries = null) : Controller
+public partial class EnquiriesController(IAntiforgery antiforgery, ConnectionLimiter limiter, IOptions<EnquiryOptions> options, IOptions<SiteOptions> site, ILogger<EnquiriesController> log, EnquiryService? enquiries = null) : Controller
 {
     [HttpGet("/enquire")]
     public IActionResult ForParents(string? about) => Form(new ParentEnquiryForm { Experience = about });
@@ -28,8 +28,11 @@ public partial class EnquiriesController(IAntiforgery antiforgery, ConnectionLim
     [IgnoreAntiforgeryToken]
     public Task<IActionResult> ForSchools(SchoolEnquiryForm form) => ReceiveAsync(form);
 
-    private async Task<IActionResult> ReceiveAsync(EnquiryForm form)
+    private async Task<IActionResult> ReceiveAsync(EnquiryForm? form)
     {
+        if (form is null)
+            return BadRequest(); // far too big or broken. No browser sends that
+
         var thankYou = $"{form.Address}/thank-you";
         if (!string.IsNullOrEmpty(form.Website))
             return Redirect(thankYou); // spam trap: pretend it worked
@@ -44,11 +47,25 @@ public partial class EnquiriesController(IAntiforgery antiforgery, ConnectionLim
             return NotSent(form, StatusCodes.Status503ServiceUnavailable, "We can’t take enquiries through the website just yet. Your message has not been sent.");
         if (!await antiforgery.IsRequestValidAsync(HttpContext))
             return NotSent(form, StatusCodes.Status400BadRequest, "This page had been open for a while, so your message has not been sent yet. Please send it once more.");
-        if (!limiter.Allows(HttpContext, "enquiry", limit: 10))
-            return NotSent(form, StatusCodes.Status429TooManyRequests, "We’ve had several enquiries from your connection in the last few minutes, so this one has not been sent. Please try again in ten minutes.");
 
         try
         {
+            if (!form.KnowsTheSum && (form.LooksAutomated || await enquiries.IsBusyAsync()))
+            {
+                ModelState.AddModelError(nameof(form.Sum), form.Rule<RequiredAttribute>(nameof(form.Sum))!.ErrorMessage!);
+                return Form(form);
+            }
+            if (!limiter.Allows(HttpContext, "enquiry", limit: 10))
+                return NotSent(form, StatusCodes.Status429TooManyRequests, "We’ve had several enquiries from your connection in the last few minutes, so this one has not been sent. Please try again in ten minutes.");
+            if (!limiter.Allows(HttpContext, "enquiries in a day", options.Value.MostPerConnection, TimeSpan.FromDays(1)))
+                return NotSent(form, StatusCodes.Status429TooManyRequests, "We’ve had a lot of enquiries from your connection today, so this one has not been sent. Please try again tomorrow.");
+            if (await enquiries.IsFullAsync())
+            {
+                if (limiter.Allows("everyone", "a full day", limit: 1, TimeSpan.FromHours(1))) // one line an hour in the log is enough
+                    log.LogWarning("The website has taken {Limit} enquiries in 24 hours, so it takes no more for now. If they are real, raise Enquiries:MostPerDay.", options.Value.MostPerDay);
+                return NotSent(form, StatusCodes.Status503ServiceUnavailable, "We’ve had far more enquiries than usual today, so this one has not been sent. Please try again tomorrow.");
+            }
+
             return Redirect($"{thankYou}?reference={await enquiries.SaveAsync(form)}");
         }
         catch (Exception e)

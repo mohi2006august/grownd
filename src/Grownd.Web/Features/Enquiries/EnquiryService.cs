@@ -10,11 +10,29 @@ namespace Grownd.Web.Features.Enquiries;
 public class EnquiryOptions
 {
     public int KeepCompletedForMonths { get; set; } = 12;
+
+    /// <summary>With this many enquiries in an hour, everyone gets the question that keeps robots out.</summary>
+    public int BusyHour { get; set; } = 30;
+
+    /// <summary>The most that one internet connection can send in a day. A school shares one, and so do many phones.</summary>
+    public int MostPerConnection { get; set; } = 40;
+
+    /// <summary>The most that the website takes in a day, and with it the most alert emails that robots could ever cause.</summary>
+    public int MostPerDay { get; set; } = 300;
 }
 
 /// <summary>Everything that changes an enquiry happens here: saving it, moving its status, and deleting it when its time is up.</summary>
 public class EnquiryService(AppDbContext db, AlertService alerts, TimeProvider clock, IOptions<EnquiryOptions> options)
 {
+    public Task<bool> IsBusyAsync() => HaveArrivedAsync(options.Value.BusyHour, TimeSpan.FromHours(1));
+    public Task<bool> IsFullAsync() => HaveArrivedAsync(options.Value.MostPerDay, TimeSpan.FromDays(1));
+
+    private async Task<bool> HaveArrivedAsync(int enquiries, TimeSpan time)
+    {
+        var since = clock.GetUtcNow().UtcDateTime - time;
+        return await db.Enquiries.CountAsync(e => e.ReceivedAt > since) >= enquiries;
+    }
+
     /// <summary>Saves the enquiry and its alert emails in one step, so there is never one without the other. Returns the reference number.</summary>
     public async Task<string> SaveAsync(EnquiryForm form)
     {
@@ -25,7 +43,7 @@ public class EnquiryService(AppDbContext db, AlertService alerts, TimeProvider c
             Experience = form.Experience!,
             Name = Clean(form.Name)!,
             Email = Clean(form.Email)!,
-            Phone = Clean(form.Phone),
+            Phone = PhoneNumberThatCanExistAttribute.Tidy(form.Phone!),
             Organisation = Clean(form.Organisation),
             Ages = Clean(form.Ages),
             GroupSize = form.GroupSize is null ? null : int.Parse(form.GroupSize),

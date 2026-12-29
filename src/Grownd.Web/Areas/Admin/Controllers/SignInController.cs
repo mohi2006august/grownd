@@ -83,7 +83,8 @@ public class SignInController(SignInManager<AdminUser> signIn, UserManager<Admin
             return View(form);
 
         // Sent in the background, so the page takes the same time whether or not the address belongs to someone.
-        if (await users.FindByEmailAsync(form.Email!.Trim()) is { IsActive: true } admin)
+        // Three an hour for each admin: otherwise a stranger could fill their inbox, and use up all the emails that the website can send in a day.
+        if (await users.FindByEmailAsync(form.Email!.Trim()) is { IsActive: true } admin && limiter.Allows(admin.Id, "password link", limit: 3, TimeSpan.FromHours(1)))
         {
             var link = await accounts.PasswordLinkAsync(admin);
             _ = Task.Run(() => accounts.SendPasswordLinkAsync(admin, link));

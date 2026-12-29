@@ -40,6 +40,9 @@ public class TestSite : IAsyncLifetime
     protected virtual bool HideFromSearch => false;
     protected virtual bool TwoStepRequired => false;
 
+    /// <summary>The tests in a class send more in an hour than the real website expects.</summary>
+    protected virtual string[] Limits => ["--Enquiries:BusyHour=1000"];
+
     /// <summary>Swaps a part of the website for a pretend one.</summary>
     protected virtual void Change(IServiceCollection services) { }
 
@@ -55,7 +58,7 @@ public class TestSite : IAsyncLifetime
         App = Program.Build(
             [
                 "--environment=Testing", "--applicationName=Grownd.Web", $"--contentRoot={WebsiteFolder}", "--urls=http://127.0.0.1:0", "--ForwardedHeaders_Enabled=true",
-                $"--ConnectionStrings:Grownd={ConnectionString}", $"--Site:Url={Url}", $"--Site:HideFromSearch={HideFromSearch}", .. Details,
+                $"--ConnectionStrings:Grownd={ConnectionString}", $"--Site:Url={Url}", $"--Site:HideFromSearch={HideFromSearch}", .. Details, .. Limits,
                 "--Email:Host=127.0.0.1", $"--Email:Port={Mailbox.Port}", "--Email:Security=None", "--Email:From=website@grownd.test", $"--Admins:TwoStepRequired={TwoStepRequired}",
             ],
             builder =>
@@ -125,13 +128,13 @@ public class TestSite : IAsyncLifetime
     public static (string Name, string Value)[] Answers(params (string Name, string Value)[] otherAnswers) => Replace(new()
     {
         ["Experience"] = "stem-workshops", ["Name"] = "Robin Example", ["Email"] = "robin@visitor.example", ["Phone"] = "020 7946 0123", ["Ages"] = "6 to 8",
-        ["GroupSize"] = "15", ["When"] = "March", ["Area"] = "SE15", ["Message"] = "Something with volcanoes, please.",
+        ["GroupSize"] = "15", ["When"] = "March", ["Area"] = "SE15", ["Message"] = "Something with volcanoes, please.", ["Seconds"] = "30",
     }, otherAnswers);
 
     public static (string Name, string Value)[] SchoolAnswers(params (string Name, string Value)[] otherAnswers) => Replace(new()
     {
         ["Experience"] = "schools", ["Name"] = "Pat Teacher", ["Organisation"] = "Riverside School", ["Email"] = "pat@school.example", ["Phone"] = "020 7946 0999",
-        ["GroupSize"] = "60", ["When"] = "Spring term", ["Message"] = "A day for two classes, please.",
+        ["GroupSize"] = "60", ["When"] = "Spring term", ["Message"] = "A day for two classes, please.", ["Seconds"] = "30",
     }, otherAnswers);
 
     private static (string, string)[] Replace(Dictionary<string, string> answers, (string Name, string Value)[] otherAnswers)

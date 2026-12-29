@@ -49,6 +49,23 @@ public class AccountTests(TestSite site) : IClassFixture<TestSite>
     }
 
     [Fact]
+    public async Task Emails_a_forgotten_password_link_three_times_an_hour_at_most()
+    {
+        var admin = await site.AddAdminAsync();
+        for (var i = 0; i < 6; i++)
+        {
+            using var stranger = site.NewVisitor(); // each time from another connection
+            Assert.Contains("a link is on its way", (await stranger.SendAsync("/admin/forgot-password", "/admin/forgot-password", ("Email", admin.Email!))).Text);
+        }
+
+        int Emails() => site.Mailbox.Received.Count(e => e.To == admin.Email);
+        for (var i = 0; i < 100 && Emails() < 3; i++) // they are sent in the background
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        await Task.Delay(500, TestContext.Current.CancellationToken); // time for one too many to arrive
+        Assert.Equal(3, Emails());
+    }
+
+    [Fact]
     public async Task Slows_down_a_connection_that_guesses()
     {
         var admin = await site.AddAdminAsync();

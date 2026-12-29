@@ -131,12 +131,12 @@ public class DashboardTests(TestSite site) : IClassFixture<TestSite>
     public async Task Shows_what_visitors_type_as_plain_text()
     {
         using var visitor = await site.SignInAsync(await site.AddAdminAsync());
-        var reference = await site.SendEnquiryAsync(("Name", "<script>alert(1)</script>"), ("Message", "<img src=x onerror=alert(2)>"), ("Ages", "\"><script>alert(3)</script>"));
+        var reference = await site.SendEnquiryAsync(("Name", "<script>alert('name')</script>"), ("Message", "<img src=x onerror=alert(2)>"), ("Ages", "\"><script>alert(3)</script>"));
 
         foreach (var path in new[] { "/admin", "/admin/enquiries?search=script", $"/admin/enquiries/{reference}", $"/admin/enquiries/{reference}/delete" })
         {
             var page = await visitor.OpenAsync(path);
-            Assert.Contains("<script>alert(1)</script>", page.Text);
+            Assert.Contains("<script>alert('name')</script>", page.Text);
             Assert.DoesNotContain("<script", page.Html);
             Assert.DoesNotContain("<img src=x", page.Html);
         }

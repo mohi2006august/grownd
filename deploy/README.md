@@ -90,6 +90,12 @@ The first name is the one that visitors see. The others lead to it. Caddy gets t
 - **What went wrong?** `sudo grownd log` shows the problems of the last 30 days. When a visitor reports a number from an error page, `sudo grownd log E-7K4M2QXB` finds it. The logs are kept for two months. They hold no passwords and nothing that people wrote in an enquiry.
 - **Someone lost their phone:** they can sign in with a spare code and set up the new phone under **My account**. Without a spare code, another admin opens **Team** and presses **New phone** next to their name. If nobody can sign in, run `sudo grownd admin` again with their email address and name.
 
+### The bill stays the same
+
+The plan has a fixed price, with 3 TB of traffic a month in it. More traffic than that is the one thing robots could make you pay for. So the server never sends more than 2 TB in a month: 190 MB go out at full speed, and once they are used up, 6 megabits a second. That is still 6,000 first visits an hour. `sudo grownd status` shows whether this limit is on, and `limit_traffic` in the `grownd` command has the numbers.
+
+The forms have limits of their own (see "Robots and wrong answers" in the main README). If a campaign brings more than 300 real enquiries in a day, add the line `Enquiries__MostPerDay=1000` with `sudo grownd settings`.
+
 ### Once a month
 
 1. `sudo grownd status`, then `sudo grownd log`. Look into anything that keeps coming back.

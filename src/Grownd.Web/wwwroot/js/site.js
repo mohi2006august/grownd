@@ -18,6 +18,7 @@ document.addEventListener('keydown', (e) => {
 document.querySelectorAll('[data-enquiry]').forEach((form) => {
   const summary = form.querySelector('.error-summary');
   const button = form.querySelector('[type=submit]'), label = button.textContent;
+  const opened = performance.now();
 
   const problemWith = (field) => {
     if (field.dataset.field === 'Experience') {
@@ -27,7 +28,9 @@ document.querySelectorAll('[data-enquiry]').forEach((form) => {
     const value = input.value.trim(), rule = input.dataset;
     if (!value) return rule.required ?? '';
     if (rule.max && value.length > Number(rule.max)) return rule.maxMessage;
-    if (rule.pattern && !new RegExp(rule.pattern).test(value)) return rule.patternMessage;
+    // Only the digits of a phone number count, and capitals make no difference. The server sees it the same way (ContactDetails.cs).
+    const plain = input.type === 'tel' ? value.replace(/[^\p{L}\p{N}+]/gu, '') : value.toLowerCase();
+    if (rule.pattern && !new RegExp(rule.pattern, 'u').test(plain)) return rule.patternMessage;
     return '';
   };
   const show = (field, message) => {
@@ -52,6 +55,8 @@ document.querySelectorAll('[data-enquiry]').forEach((form) => {
       summary.focus();
       return;
     }
+    // Robots don't run this, or they are here for a second. The server asks those a question.
+    form.elements.Seconds.value = Math.round(Number(form.elements.Seconds.value) + (performance.now() - opened) / 1000);
     button.disabled = true; button.textContent = 'Sending…';
   });
   // Clear a message as soon as the answer is fixed.

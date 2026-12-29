@@ -39,8 +39,9 @@ public class HomeController(IOptions<SiteOptions> site, IReadOnlyList<Activity> 
 
     [Route("/error/{code:int}")]
     [IgnoreAntiforgeryToken] // a form that went wrong ends up here as well
-    public IActionResult Error(int code)
+    public IActionResult Error()
     {
+        var code = int.Parse((string)RouteData.Values["code"]!); // not a parameter: when a form cannot be read, ASP.NET Core fills in none of those
         Response.StatusCode = code;
         return View(code);
     }

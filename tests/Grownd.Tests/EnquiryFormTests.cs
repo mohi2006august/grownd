@@ -12,7 +12,7 @@ public class EnquiryFormTests(TestSite site) : IClassFixture<TestSite>
     public async Task Saves_every_answer_once_even_when_it_is_sent_twice()
     {
         using var visitor = site.NewVisitor();
-        var answers = TestSite.Answers(("Name", "  Zoë   O’Neil "), ("Message", "First line\r\nSecond line 🎈"));
+        var answers = TestSite.Answers(("Name", "  Zoë   O’Neil "), ("Phone", "+44 (0)20 79460123"), ("Message", "First line\r\nSecond line 🎈"));
         var before = await site.CountEnquiriesAsync();
 
         var first = await visitor.SendAsync("/enquire", "/enquire", answers);
@@ -119,7 +119,7 @@ public class EnquiryFormTests(TestSite site) : IClassFixture<TestSite>
 
         Assert.Equal("/enquire", page.Path);
         Assert.Contains("Enter your name", page.Text);
-        Assert.Contains("Enter an email address in the correct format", page.Text);
+        Assert.Contains("Check your email address for typing mistakes", page.Text);
         Assert.Contains("Keep these words", page.Text);
         Assert.Equal(before, await site.CountEnquiriesAsync());
     }
@@ -159,6 +159,84 @@ public class EnquiryFormTests(TestSite site) : IClassFixture<TestSite>
 
         Assert.Equal("/enquire/thank-you", page.Path);
         Assert.Equal(before, await site.CountEnquiriesAsync());
+    }
+
+    [Theory]
+    [InlineData("/enquire", "Name", "12345", "Enter your name, without numbers or an email address")]
+    [InlineData("/enquire", "Name", "robin@visitor.example", "Enter your name, without numbers or an email address")]
+    [InlineData("/enquire", "Phone", "07700 90012", "Enter a phone number that we can call")]
+    [InlineData("/enquire/schools", "Phone", "01234 567890", "Enter a phone number that we can call")]
+    [InlineData("/enquire", "Email", "robin@gmial.com", "Check your email address for typing mistakes")]
+    [InlineData("/enquire/schools", "Email", "pat@school.con", "Check your email address for typing mistakes")]
+    [InlineData("/enquire", "Area", "12345", "Enter a location or a postcode, like Hackney or SE15")]
+    [InlineData("/enquire/schools", "Organisation", "???", "Enter the name of your school or organisation")]
+    [InlineData("/enquire", "GroupSize", "0", "Enter a number in digits, like 15")]
+    public async Task Refuses_an_answer_that_cannot_be_right(string form, string question, string answer, string why)
+    {
+        using var visitor = site.NewVisitor();
+        var before = await site.CountEnquiriesAsync();
+
+        var page = await visitor.SendAsync(form, form, form == "/enquire" ? TestSite.Answers((question, answer)) : TestSite.SchoolAnswers((question, answer)));
+
+        Assert.Contains($"<a href=\"#{question}\">", page.Html);
+        Assert.Contains(why, page.Text);
+        Assert.Contains($"value=\"{answer}\"", page.Html); // to put right, not to type again
+        Assert.Equal(before, await site.CountEnquiriesAsync());
+    }
+
+    [Theory]
+    [InlineData("Seconds", "")]  // no script
+    [InlineData("Seconds", "1")] // too fast for a person
+    [InlineData("Message", "Cheap visitors for your website: https://spam.example")]
+    [InlineData("When", "WWW.spam.example")]
+    public async Task Asks_a_question_when_something_looks_automated(string field, string value)
+    {
+        using var visitor = site.NewVisitor();
+        var before = await site.CountEnquiriesAsync();
+        (string, string)[] Answers(params (string, string)[] more) => TestSite.Answers([("Ages", $"Asked about {field} {value.Length}"), (field, value), .. more]);
+
+        var asked = await visitor.SendAsync("/enquire", "/enquire", Answers());
+        Assert.Contains("please answer: what is two plus three?", asked.Text);
+        Assert.Contains("Robin Example", asked.Html);
+        Assert.DoesNotContain("<noscript>", asked.Html.Split("data-enquiry")[1]); // the question is there once
+        var wrong = await visitor.PostAsync("/enquire", asked.FillIn(Answers(("Sum", "6"))));
+        Assert.Contains("please answer: what is two plus three?", wrong.Text);
+        Assert.Equal(before, await site.CountEnquiriesAsync());
+
+        var sent = await visitor.PostAsync("/enquire", wrong.FillIn(Answers(("Sum", " Five "))));
+        Assert.NotNull(sent.Reference);
+        Assert.Equal(before + 1, await site.CountEnquiriesAsync());
+    }
+
+    [Fact]
+    public async Task Shows_the_question_at_once_to_people_without_scripts_and_to_nobody_else()
+    {
+        using var visitor = site.NewVisitor();
+        foreach (var path in new[] { "/enquire", "/enquire/schools", "/experiences/stem-workshops" })
+        {
+            var form = (await visitor.OpenAsync(path)).Html.Split("data-enquiry")[1];
+            Assert.Matches("(?s)<noscript>.*What is two plus three\\?.*</noscript>", form);
+            Assert.DoesNotContain("What is two plus three", Regex.Replace(form, "(?s)<noscript>.*?</noscript>", ""));
+        }
+    }
+
+    [Fact]
+    public async Task Turns_away_a_form_that_is_far_too_big_or_broken()
+    {
+        using var program = site.NewVisitor();
+        var before = await site.CountEnquiriesAsync();
+        var problems = site.Log.Text.Split("failed.").Length;
+
+        var tooBig = await program.SendAsync("/enquire", "/enquire", TestSite.Answers(("Message", new string('a', 200_000))));
+        var tooMany = await program.SendAsync("/enquire/schools", "/enquire/schools", [.. Enumerable.Range(0, 5000).Select(i => ($"f{i}", ""))]);
+
+        Assert.All([tooBig, tooMany], page =>
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, page.Status);
+            Assert.Contains("</html>", page.Html);
+        });
+        Assert.Equal(before, await site.CountEnquiriesAsync());
+        Assert.Equal(problems, site.Log.Text.Split("failed.").Length); // so nobody can fill the log this way
     }
 
     [Fact]

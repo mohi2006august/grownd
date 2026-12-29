@@ -5,19 +5,25 @@ using System.Threading.RateLimiting;
 namespace Grownd.Web;
 
 /// <summary>
-/// Counts how often one internet connection does something in ten minutes, to slow down spam and password guessing.
-/// The counts are kept in memory only: nobody's address is saved.
+/// Counts how often one internet connection does something, to slow down spam and password guessing.
+/// The counts are kept in memory only, for as long as the limit needs them: nobody's address is saved.
 /// </summary>
 public sealed class ConnectionLimiter : IDisposable
 {
-    private readonly PartitionedRateLimiter<(string What, string Who, int Limit)> _counts =
-        PartitionedRateLimiter.Create<(string What, string Who, int Limit), (string, string)>(key =>
-            RateLimitPartition.GetFixedWindowLimiter((key.What, key.Who), _ =>
-                new FixedWindowRateLimiterOptions { PermitLimit = key.Limit, Window = TimeSpan.FromMinutes(10) }));
+    private static readonly TimeSpan TenMinutes = TimeSpan.FromMinutes(10);
 
-    public bool Allows(HttpContext context, string what, int limit)
+    private readonly PartitionedRateLimiter<(string What, string Who, int Limit, TimeSpan Time)> _counts =
+        PartitionedRateLimiter.Create<(string What, string Who, int Limit, TimeSpan Time), (string, string)>(key =>
+            RateLimitPartition.GetFixedWindowLimiter((key.What, key.Who), _ =>
+                new FixedWindowRateLimiterOptions { PermitLimit = key.Limit, Window = key.Time }));
+
+    /// <summary>False when this connection has done it often enough. Without a time, that is within ten minutes.</summary>
+    public bool Allows(HttpContext context, string what, int limit, TimeSpan? time = null) => Allows(Connection(context.Connection.RemoteIpAddress), what, limit, time);
+
+    /// <summary>The same for something else than a connection, such as one admin's account.</summary>
+    public bool Allows(string who, string what, int limit, TimeSpan? time = null)
     {
-        using var lease = _counts.AttemptAcquire((what, Connection(context.Connection.RemoteIpAddress), limit));
+        using var lease = _counts.AttemptAcquire((what, who, limit, time ?? TenMinutes));
         return lease.IsAcquired;
     }
 
