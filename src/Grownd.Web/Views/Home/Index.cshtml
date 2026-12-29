@@ -1,13 +1,17 @@
 @{
     ViewData["BodyClass"] = "home";
-    // Example activities by age. These are ideas to prompt an enquiry, not a fixed programme.
-    var bands = new[]
+    var reasons = new[]
     {
-        (Min: 4, Max: 6, Prop: "sprout", Title: "Touch it, pour it, ask why", Text: "Short activities, big reactions and plenty of mess on purpose. The aim is noticing things and saying what they saw.", Ideas: new[] { "Sink or float", "Colour-changing potions", "Growing cress in a jar" }),
-        (Min: 7, Max: 10, Prop: "ship", Title: "Guess first, then test it", Text: "Old enough to predict, compare and argue about the result. Activities start to have a right question rather than a right answer.", Ideas: new[] { "Paper rockets", "Simple circuits", "Bridges that hold a book" }),
-        (Min: 11, Max: 13, Prop: "gears", Title: "Change one thing at a time", Text: "Fair tests, measurements and designs that need a second version. Good preparation for a proper lab without feeling like one.", Ideas: new[] { "Separating mixtures", "Pulleys and levers", "Designing a safe landing" }),
-        (Min: 14, Max: 16, Prop: "arm", Title: "Problems with no answer sheet", Text: "Open briefs, team roles and results worth defending. Closer to how scientists and engineers actually work.", Ideas: new[] { "Engineering challenges", "Investigating real data", "Building and pitching a prototype" }),
+        ("magnifier", "Learning through experience", "We encourage children to explore concepts through practical activities and experimentation."),
+        ("tubes", "Science made exciting", "We turn scientific ideas into interactive experiences that children can enjoy."),
+        ("plane", "Creativity and imagination", "We encourage children to think differently, ask questions and explore possibilities."),
+        ("atom", "Curiosity at the centre", "Every experience is an opportunity to discover something new."),
+        ("sprout", "More than entertainment", "Our activities are designed to combine enjoyment with meaningful educational value."),
+        ("ship", "Memorable experiences", "We want children to leave with exciting memories, new discoveries and questions they want to explore."),
     };
+}
+@section Head {
+    <link rel="modulepreload" href="~/js/motion.js">
 }
 <section class="story" data-story>
     @* .pinned makes the section tall. It has to be there before the page is first drawn, or a visitor who reloads or comes back lands in the wrong place. *@
@@ -16,11 +20,11 @@
         <partial name="_City" />
         <div class="wrap opening" data-scene>
             <div class="hero-text">
-                <h1><span>Science</span> <span>they can get</span> <span>their hands on</span></h1>
-                <p class="lead">STEM workshops, after-school clubs, birthday parties and school partnerships for curious 4 to 16-year-olds across London.</p>
+                <h1><span>Where</span> <span>curiosity</span> <span>comes to life.</span></h1>
+                <p class="lead">Discover a world of science, creativity and technology with GROWND. Through hands-on STEM experiences and interactive learning, we turn education into something children can’t wait to explore.</p>
                 <p class="actions">
-                    <a class="button large" href="/enquire">Make an enquiry</a>
-                    <a class="button large quiet" href="#experiences">See what we do</a>
+                    <a class="button large" href="/experiences">Explore Our Experiences</a>
+                    <a class="button large quiet" href="/enquire">Get in Touch</a>
                 </p>
             </div>
         </div>
@@ -33,62 +37,30 @@
     </div>
 </section>
 
-<section class="sheet" id="experiences">
-<div class="wrap band">
-    <partial name="_Prop" model='("atom", "head-1")' />
-    <partial name="_Prop" model='("molecule", "head-2")' />
-    <h2 class="big">Four ways to bring GROWND in</h2>
-    <div class="panels">
-        @foreach (var e in ExperienceCatalogue.All)
-        {
-            <a class="panel tone-@e.Tone" data-tilt href="/experiences/@e.Slug">
-                <div>
-                    <h3>@e.Name</h3>
-                    <p>@e.Summary</p>
-                    <span class="more"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg><span>Find out more</span></span>
-                </div>
-                <img src="~/img/@(e.Image).webp" width="@e.ImageWidth" height="@e.ImageHeight" alt="" loading="lazy" style="view-transition-name: art-@e.Slug">
-            </a>
-        }
+<section class="sheet">
+    <div class="wrap band">
+        <div class="intro">
+            <div>
+                <h2 class="big">What is GROWND?</h2>
+                <p class="lead">GROWND creates exciting STEM experiences that bring science, technology and creativity to life.</p>
+                <p>We design interactive activities that encourage children to explore, experiment, ask questions and discover something new.</p>
+                <p><a class="button quiet" href="/about">About GROWND</a></p>
+            </div>
+            <div class="for-whom tone-sky">
+                <partial name="_Prop" model='("planet", "on-paper")' />
+                <h2>Who are our experiences for?</h2>
+                <p class="lead">For curious minds, creative thinkers and future innovators.</p>
+                <p>Our experiences are designed primarily for children and young people, with opportunities for families, schools and organisations to get involved.</p>
+            </div>
+        </div>
+        <partial name="_Experiences" model='"Featured experiences"' />
     </div>
-</div>
 </section>
 
-<section class="ages" data-ages>
+<section class="night">
     <div class="wrap band">
-        <div class="ages-head">
-            <h2 class="big">What does science look like at their age?</h2>
-            <p>Slide along the growth chart to see the kind of thing we’d plan.</p>
-        </div>
-        <div class="chart" hidden>
-            <div class="age-art" aria-hidden="true">
-                @foreach (var b in bands)
-                {
-                    <img src="~/img/props/@(b.Prop).webp" width="560" height="560" alt="" loading="lazy">
-                }
-            </div>
-            <div class="bars" aria-hidden="true">
-                @for (var age = 4; age <= 16; age++)
-                {
-                    <span style="--h:@(14 + (age - 4) * 5)%"><i></i><b>@age</b></span>
-                }
-            </div>
-            <label class="visually-hidden" for="age">Child’s age</label>
-            <input id="age" type="range" min="4" max="16" value="8" step="1" autocomplete="off">
-        </div>
-        <div class="bands" aria-live="polite">
-            @foreach (var b in bands)
-            {
-                <article data-min="@b.Min" data-max="@b.Max">
-                    <p class="age-label">Ages @b.Min to @b.Max</p>
-                    <div>
-                        <h3>@b.Title</h3>
-                        <p>@b.Text</p>
-                    </div>
-                    <ul>@foreach (var idea in b.Ideas) { <li>@idea</li> }</ul>
-                </article>
-            }
-        </div>
+        <h2 class="big">Why choose GROWND?</h2>
+        <partial name="_Tiles" model="reasons" />
     </div>
 </section>
 
@@ -98,9 +70,9 @@
         <div class="run-track">
             <svg aria-hidden="true"></svg>
             <ol class="steps">
-                <li><partial name="_Prop" model='("plane", "stop")' /><h3>Send an enquiry</h3><p>Tell us the ages, the place and roughly what you have in mind.</p></li>
-                <li><partial name="_Prop" model='("chat", "stop")' /><h3>We talk it through</h3><p>The team contacts you directly to ask questions and suggest ideas.</p></li>
-                <li><partial name="_Prop" model='("clipboard", "stop")' /><h3>We agree the plan</h3><p>Content, timings and price are settled with you before anything goes ahead.</p></li>
+                <li style="--i:0"><partial name="_Prop" model='("plane", "stop")' /><h3>Send an enquiry</h3><p>Tell us the ages, the place and roughly what you have in mind.</p></li>
+                <li style="--i:1"><partial name="_Prop" model='("chat", "stop")' /><h3>We talk it through</h3><p>The team contacts you directly to ask questions and suggest ideas.</p></li>
+                <li style="--i:2"><partial name="_Prop" model='("clipboard", "stop")' /><h3>We agree the plan</h3><p>Content, timings and price are settled with you before anything goes ahead.</p></li>
             </ol>
         </div>
     </div>
@@ -139,7 +111,7 @@
     </div>
 </section>
 
-<partial name="_Closing" model='("What would they love to find out?", "Tell us, and we’ll help you plan it.", "Make an enquiry", "/enquire")' />
+<partial name="_Closing" model='("What would they love to find out?", "Tell us, and we’ll help you plan it.")' />
 
 @section Scripts {
     <script src="~/js/home.js" type="module" asp-append-version="true" onerror="document.querySelector('[data-story]').classList.remove('pinned')"></script>

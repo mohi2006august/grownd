@@ -1,27 +1,9 @@
 @model EnquiryForm
-@inject Microsoft.Extensions.Options.IOptions<SiteOptions> Site
 @{
-    var time = Site.Value.ReplyTime;
-    ViewData["Title"] = ViewData.ModelState.IsValid ? "Make an enquiry" : "Error: Make an enquiry";
-    ViewData["Description"] = "Tell GROWND about your workshop, club, party or school. We will contact you directly to talk it through.";
+    var (title, description) = Model is SchoolEnquiryForm
+        ? ("Bring GROWND to your school", "Bring exciting STEM experiences to your students. Tell us about your school or organisation and the type of programme you’re exploring.")
+        : ("Get in touch", "Tell us a little about what you’re looking for and our team will get in touch to discuss suitable GROWND experiences.");
+    ViewData["Title"] = ViewData.ModelState.IsValid ? title : $"Error: {title}";
+    ViewData["Description"] = description;
 }
-<div class="wrap enquire-page">
-    <div class="enquire-intro">
-        <h1>Tell us what you’re planning</h1>
-        <p class="lead">A few details are enough. We’ll contact you directly to talk it through.</p>
-        <img src="~/img/drift.webp" width="1540" height="1260" alt="">
-        <h2>What happens next</h2>
-        <ol class="plain-steps">
-            <li>We read your enquiry.</li>
-            <li>We get in touch to ask questions and share ideas@(time == "" ? "" : $", usually {time}").</li>
-            <li>You decide. Nothing is booked or paid for on this website.</li>
-        </ol>
-    </div>
-    <div class="form-card">
-        @if (ViewData["IsPreview"] is true)
-        {
-            <p class="preview-note"><strong>Preview website:</strong> you can look at this form, but it doesn’t send enquiries yet.</p>
-        }
-        <partial name="_EnquiryForm" />
-    </div>
-</div>
+<partial name="_Enquire" />

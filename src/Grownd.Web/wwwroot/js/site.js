@@ -1,10 +1,11 @@
 // Menu
 const menuButton = document.querySelector('.menu-button');
 const nav = document.getElementById('site-nav');
-menuButton.hidden = false;
-document.documentElement.classList.add('js');
 function setMenu(open) {
   menuButton.setAttribute('aria-expanded', open);
+  menuButton.querySelector('span').textContent = open ? 'Close' : 'Menu';
+  menuButton.setAttribute('aria-label', open ? 'Close menu' : 'Menu');
+  menuButton.querySelector('path').setAttribute('d', open ? 'M6 6l12 12M18 6 6 18' : 'M4 8h16M4 16h16');
   nav.classList.toggle('open', open);
 }
 menuButton.addEventListener('click', () => setMenu(menuButton.getAttribute('aria-expanded') !== 'true'));
@@ -12,51 +13,17 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && nav.classList.contains('open')) { setMenu(false); menuButton.focus(); }
 });
 
-// Growth chart: pick an age, see the matching band
-const ages = document.querySelector('[data-ages]');
-if (ages) {
-  const input = ages.querySelector('input');
-  const bars = [...ages.querySelectorAll('.bars span')];
-  const bands = [...ages.querySelectorAll('article')];
-  const art = [...ages.querySelectorAll('.age-art img')];
-  const update = () => {
-    const age = Number(input.value);
-    bars.forEach((bar, i) => {
-      bar.classList.toggle('past', i + 4 < age);
-      bar.classList.toggle('now', i + 4 === age);
-    });
-    bands.forEach((band) => { band.hidden = age < Number(band.dataset.min) || age > Number(band.dataset.max); });
-    art.forEach((img, i) => img.classList.toggle('on', !bands[i].hidden));
-    input.setAttribute('aria-valuetext', `${age} years old`);
-  };
-  ages.querySelector('.chart').hidden = false;
-  input.addEventListener('input', update);
-  update();
-}
-
 // Enquiry form. The server checks everything again; this just saves a round trip.
 // Rules and messages come from data- attributes, written by the server from EnquiryForm.cs.
 document.querySelectorAll('[data-enquiry]').forEach((form) => {
   const summary = form.querySelector('.error-summary');
-
-  const conditional = form.querySelectorAll('[data-show-for]');
-  const showRelevant = () => {
-    const chosen = form.elements.Experience.value;
-    conditional.forEach((el) => {
-      const show = el.dataset.showFor.split(' ').includes(chosen);
-      el.hidden = !show;
-      el.querySelectorAll('input').forEach((i) => { i.disabled = !show; });
-    });
-  };
-  form.addEventListener('change', (e) => { if (e.target.name === 'Experience') showRelevant(); });
-  showRelevant();
+  const button = form.querySelector('[type=submit]'), label = button.textContent;
 
   const problemWith = (field) => {
     if (field.dataset.field === 'Experience') {
       return form.elements.Experience.value ? '' : field.querySelector('input').dataset.required;
     }
     const input = field.querySelector('input, textarea');
-    if (input.disabled) return '';
     const value = input.value.trim(), rule = input.dataset;
     if (!value) return rule.required ?? '';
     if (rule.max && value.length > Number(rule.max)) return rule.maxMessage;
@@ -85,7 +52,6 @@ document.querySelectorAll('[data-enquiry]').forEach((form) => {
       summary.focus();
       return;
     }
-    const button = form.querySelector('[type=submit]');
     button.disabled = true; button.textContent = 'Sending…';
   });
   // Clear a message as soon as the answer is fixed.
@@ -99,7 +65,7 @@ document.querySelectorAll('[data-enquiry]').forEach((form) => {
     if (target) { e.preventDefault(); target.focus(); target.closest('.field').scrollIntoView({ block: 'center' }); }
   });
   // Restore the button if the visitor comes back with the browser's Back button.
-  addEventListener('pageshow', () => { const b = form.querySelector('[type=submit]'); b.disabled = false; b.textContent = 'Send enquiry'; });
+  addEventListener('pageshow', () => { button.disabled = false; button.textContent = label; });
   if (!summary.hidden) summary.focus();
 });
 
@@ -150,6 +116,9 @@ if (toys.length) {
     // A tap winds it up by a whole turn; the spring unwinds it.
     t.el.addEventListener('click', () => { t.a -= 360; t.vs += 5; wake(); });
     t.el.addEventListener('hop', () => { t.vy -= 420; t.va += 90; t.vs += 2.4; wake(); });
+    // On a colourful card, the whole card sets it off.
+    const card = t.el.closest('.tiles > *');
+    card?.addEventListener('pointerenter', () => t.el.dispatchEvent(new Event('hop')));
   });
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
     addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; if (toys.some((t) => t.seen)) wake(); }, { passive: true });
@@ -157,7 +126,7 @@ if (toys.length) {
   }
 }
 
-// How it works: a marble run. Scrolling rolls the marble, and each step hops as it passes.
+// A marble run. Scrolling rolls the marble, and each step hops as it passes.
 const run = document.querySelector('[data-run]');
 if (run) {
   const track = run.querySelector('.run-track'), svg = track.querySelector('svg');
@@ -203,19 +172,20 @@ if (run) {
       const li = s.parentElement;
       return { x: li.offsetLeft + s.offsetLeft, y: li.offsetTop + s.offsetTop + s.offsetHeight + 16, w: s.offsetWidth };
     });
-    const [a, b, c] = spots;
+    const [a, b] = spots, last = spots.at(-1);
+    const pairs = spots.slice(1).map((to, i) => [spots[i], to]);
     across = b.x > a.x + 100;
     const pieces = [];
     if (across) {
       const gap = b.x - a.x - a.w, r = Math.min(gap * 0.27, 74);
       const loop = `a${r} ${r} 0 0 0 0 ${-2 * r}a${r} ${r} 0 0 0 0 ${2 * r}`;
       const drop = (from, to) => { const x = from.x + from.w + gap * 0.42; return `H${x}${loop}C${x + gap * 0.36} ${from.y} ${to.x - gap * 0.3} ${to.y} ${to.x + 12} ${to.y}`; };
-      pieces.push(`M${-origin.left - 30} ${a.y - 46}C${-origin.left / 2} ${a.y - 40} ${a.x - 50} ${a.y} ${a.x + a.w / 2} ${a.y}`, `${drop(a, b)}H${b.x + b.w / 2}`, `${drop(b, c)}H${c.x + c.w / 2}`, `H${c.x + c.w + 90}`);
+      pieces.push(`M${-origin.left - 30} ${a.y - 46}C${-origin.left / 2} ${a.y - 40} ${a.x - 50} ${a.y} ${a.x + a.w / 2} ${a.y}`, ...pairs.map(([from, to]) => `${drop(from, to)}H${to.x + to.w / 2}`), `H${last.x + last.w + 90}`);
     } else {
       // Phones: the run winds down the left of the steps.
       const x = 20, mid = (s) => s.y - s.w / 2;
       const wind = (from, to) => { const h = (to - from) / 4; return `C${x - 16} ${from + h} ${x + 26} ${from + h} ${x + 14} ${from + 2 * h}S${x} ${to - h} ${x} ${to}`; };
-      pieces.push(`M${x} -60V${mid(a)}`, wind(mid(a), mid(b)), wind(mid(b), mid(c)), `V${track.offsetHeight}`);
+      pieces.push(`M${x} -10V${mid(a)}`, ...pairs.map(([from, to]) => wind(mid(from), mid(to))), `V${track.offsetHeight}`);
     }
     marks = pieces.map((_, i) => { trail.setAttribute('d', pieces.slice(0, i + 1).join('')); return trail.getTotalLength(); });
     total = marks.pop();

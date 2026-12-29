@@ -1,10 +1,11 @@
 using System.Net;
-using Grownd.Web.Modules.Enquiries;
+using System.Text.RegularExpressions;
+using Grownd.Web.Features.Enquiries;
 using Xunit;
 
 namespace Grownd.Tests;
 
-/// <summary>The form that every visitor can use.</summary>
+/// <summary>The two forms that every visitor can use: one for parents, one for schools.</summary>
 public class EnquiryFormTests(TestSite site) : IClassFixture<TestSite>
 {
     [Fact]
@@ -24,10 +25,88 @@ public class EnquiryFormTests(TestSite site) : IClassFixture<TestSite>
         var saved = await site.FindAsync(first.Reference!);
         Assert.NotNull(saved);
         Assert.Equal(("Zoë O’Neil", "robin@visitor.example", "020 7946 0123"), (saved.Name, saved.Email, saved.Phone));
-        Assert.Equal(("birthday-parties", "6 to 8", 15, "March", "SE15"), (saved.Experience, saved.Ages, saved.GroupSize!.Value, saved.When, saved.Area));
+        Assert.Equal(("stem-workshops", "6 to 8", 15, "March", "SE15"), (saved.Experience, saved.Ages, saved.GroupSize!.Value, saved.When, saved.Area));
         Assert.Equal("First line\nSecond line 🎈", saved.Message);
         Assert.Equal(EnquiryStatus.New, saved.Status);
         Assert.Null(saved.DeleteOn);
+    }
+
+    [Fact]
+    public async Task Saves_an_enquiry_from_a_school_and_tells_the_team_which_one()
+    {
+        var admin = await site.AddAdminAsync();
+        using var visitor = site.NewVisitor();
+
+        var page = await visitor.SendAsync("/enquire/schools", "/enquire/schools", TestSite.SchoolAnswers());
+
+        Assert.StartsWith("/enquire/schools/thank-you", page.Path);
+        var saved = await site.FindAsync(page.Reference!);
+        Assert.Equal(("schools", "Pat Teacher", "Riverside School", 60, "Spring term"), (saved!.Experience, saved.Name, saved.Organisation, saved.GroupSize!.Value, saved.When));
+        await site.SendDueAlertsAsync();
+        Assert.Contains("School or organisation: Riverside School", site.Mailbox.Received.Single(e => e.To == admin.Email && e.Subject.Contains(page.Reference!)).Text);
+    }
+
+    [Theory]
+    [InlineData("/enquire", "Enter your name", "Enter your email address", "Enter a contact number", "Choose a type of experience", "Enter an age range, like 6 to 8", "Enter a location or a postcode")]
+    [InlineData("/enquire/schools", "Enter your name", "Enter the name of your school or organisation", "Enter your email address", "Enter a contact number", "Choose a type of partnership")]
+    public async Task Asks_for_what_the_team_needs_and_leaves_the_rest_open(string form, params string[] needed)
+    {
+        using var visitor = site.NewVisitor();
+        var page = await visitor.SendAsync(form, form);
+        Assert.Equal(needed, Regex.Matches(page.Html, "<li>\\s*<a href=\"#\\w+\">(.+?)</a>").Select(match => WebUtility.HtmlDecode(match.Groups[1].Value)));
+    }
+
+    [Fact]
+    public async Task Takes_an_enquiry_without_the_optional_answers()
+    {
+        var reference = await site.SendEnquiryAsync(("GroupSize", ""), ("When", ""), ("Message", ""));
+
+        var saved = await site.FindAsync(reference);
+        Assert.Equal((null, null, ""), (saved!.GroupSize, saved.When, saved.Message));
+        using var admin = await site.SignInAsync(await site.AddAdminAsync());
+        Assert.Contains("They left the message empty.", (await admin.OpenAsync($"/admin/enquiries/{reference}")).Text);
+    }
+
+    [Fact]
+    public async Task Refuses_a_choice_that_the_form_does_not_offer()
+    {
+        using var visitor = site.NewVisitor();
+        Assert.Contains("Choose a type of experience", (await visitor.SendAsync("/enquire", "/enquire", TestSite.Answers(("Experience", "schools")))).Text);
+        Assert.Contains("Choose a type of partnership", (await visitor.SendAsync("/enquire/schools", "/enquire/schools", TestSite.SchoolAnswers(("Experience", "moon-trip")))).Text);
+    }
+
+    [Fact]
+    public async Task Saves_a_form_once_however_often_it_arrives()
+    {
+        await site.AddAdminAsync();
+        using var visitor = site.NewVisitor();
+        var form = (await visitor.OpenAsync("/enquire")).FillIn(TestSite.Answers(("Message", "Pressed many times")));
+        var before = await site.CountEnquiriesAsync();
+
+        var atOnce = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => visitor.PostAsync("/enquire", form)));
+        site.Clock.MoveOn(TimeSpan.FromHours(2));
+        var muchLater = await visitor.PostAsync("/enquire", form);
+
+        Assert.NotNull(muchLater.Reference);
+        Assert.All(atOnce, page => Assert.Equal(muchLater.Reference, page.Reference));
+        Assert.Equal(before + 1, await site.CountEnquiriesAsync());
+        Assert.DoesNotContain("Pressed many times", site.Log.Text); // the database refused some of them, and the log says so without the words
+    }
+
+    [Fact]
+    public async Task Saves_a_second_enquiry_when_someone_goes_back_and_changes_an_answer()
+    {
+        using var visitor = site.NewVisitor();
+        var form = (await visitor.OpenAsync("/enquire")).FillIn(TestSite.Answers(("Message", "For Saturday")));
+        var changed = form.Select(answer => answer.Value == "For Saturday" ? (answer.Name, "For Sunday") : answer).ToArray();
+
+        var first = await visitor.PostAsync("/enquire", form);
+        var second = await visitor.PostAsync("/enquire", changed);
+        var secondAgain = await visitor.PostAsync("/enquire", changed);
+
+        Assert.Equal("For Saturday", (await site.FindAsync(first.Reference!))!.Message);
+        Assert.Equal("For Sunday", (await site.FindAsync(second.Reference!))!.Message);
+        Assert.Equal(second.Reference, secondAgain.Reference);
     }
 
     [Fact]
@@ -65,7 +144,7 @@ public class EnquiryFormTests(TestSite site) : IClassFixture<TestSite>
         var page = await visitor.PostAsync("/enquire", TestSite.Answers(("Message", "Written yesterday")));
 
         Assert.Equal(HttpStatusCode.BadRequest, page.Status);
-        Assert.Contains("press “Send enquiry” once more", page.Text);
+        Assert.Contains("Please send it once more", page.Text);
         Assert.Contains("Written yesterday", page.Text);
         Assert.Equal(before, await site.CountEnquiriesAsync());
     }

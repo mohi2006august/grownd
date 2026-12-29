@@ -10,6 +10,7 @@ backups=/var/backups/grownd
 help() {
     cat <<'END'
 sudo grownd status                     Is everything well?
+sudo grownd log                        What went wrong in the last 30 days. "log E-7K4M2QXB" finds the error with that number
 sudo grownd update                     Get the newest version from GitHub. If it fails, the old one comes back
 sudo grownd back                       Go back to the version before this one
 sudo grownd admin EMAIL "NAME"         Add an admin, or let them choose a new password
@@ -27,6 +28,7 @@ status() {
     echo "Website      $(if well 10; then echo "well"; else echo "NOT WELL. The reason: journalctl -u grownd -n 50"; fi)"
     echo "Database     $(systemctl is-active mysql || true)"
     echo "HTTPS        $(systemctl is-active caddy || true)"
+    echo "Problems     $(problems | wc -l) in the last 30 days. To read them: sudo grownd log"
     echo "Last backup  $(copies | head -n 1)"
     echo "Disk         $(df --output=pcent / | tail -n 1 | tr -d ' ') used"
     echo "Memory       $(free -m | awk '/^Mem/ { print $3 " of " $2 " MB used" }')"
@@ -34,8 +36,12 @@ status() {
     echo "Still blank  $(blanks | grep . || echo nothing)"
 }
 
+log() {
+    problems | grep -F -- "${1:-}" | tail -n 100 || echo "Nothing like that in the last 30 days."
+}
+
 update() {
-    local before new version
+    local before copy new version
     cd "$build/source"
     as_builder git fetch --quiet origin main
     version=$(as_builder git rev-parse --short=10 FETCH_HEAD)
@@ -55,7 +61,10 @@ update() {
     install -d "$new"
     cp -r "$build/out/." deploy "$new"
 
-    [ -z "$before" ] || backup
+    if [ -n "$before" ]; then
+        backup
+        copy=$(copies | head -n 1)
+    fi
     use "$new"
     if well 60; then
         versions | tail -n +4 | xargs -r rm -rf # keeps this version and the two before it
@@ -64,6 +73,7 @@ update() {
     fi
     journalctl --unit grownd --lines 20 --no-pager --output cat || true
     if [ -n "$before" ] && [ "$before" != "$new" ]; then
+        same_database "$before" "$new" || replace_database "$copy" # the new version may have changed the tables, and the old one needs them as they were
         use "$before"
         well 60 || true
         rm -rf "$new"
@@ -78,6 +88,12 @@ back() {
     local before
     before=$(versions | grep -A 1 -x "$(readlink "$home/current")" | sed -n 2p)
     [ -n "$before" ] || { echo "There is no earlier version."; exit 1; }
+    if ! same_database "$before" "$home/current"; then
+        echo "The version in use has changed the tables in the database. The one before it needs a copy from before that."
+        [ -r "${1:-}" ] || { echo "Which copy? Like this: sudo grownd back FILE"; copies; exit 1; }
+        ask_first "$1"
+        replace_database "$1"
+    fi
     use "$before"
     well 60 && echo "The website is back on version $(basename "$before")."
 }
@@ -140,18 +156,31 @@ backup() {
 }
 
 restore() {
-    local answer
     [ -r "${1:-}" ] || { echo "Which copy? Like this: sudo grownd restore FILE"; copies; exit 1; }
-    echo "This replaces all enquiries and admins with the ones in $1."
-    read -rp 'Type "yes" to go on: ' answer
-    [ "$answer" = yes ] || exit 1
-    gzip --test "$1"
-    backup
-    systemctl stop grownd
-    { echo "DROP DATABASE grownd; CREATE DATABASE grownd; USE grownd;"; zcat "$1"; } | mysql
+    ask_first "$1"
+    replace_database "$1"
     systemctl start grownd
     well 60 && echo "The copy is back."
 }
+
+ask_first() {
+    local answer
+    echo "This replaces all enquiries and admins with the ones in $1."
+    read -rp 'Type "yes" to go on: ' answer
+    [ "$answer" = yes ] || exit 1
+}
+
+# Puts a copy of the database in the place of the database, and keeps a copy of what was there. The website is stopped afterwards.
+replace_database() {
+    gzip --test "$1"
+    systemctl stop grownd
+    backup
+    { echo "DROP DATABASE grownd; CREATE DATABASE grownd; USE grownd;"; zcat "$1"; } | mysql
+}
+
+# Do these two versions of the website use the same tables? Each one carries a list of all changes to them, with their dates.
+same_database() { [ "$(last_change "$1")" = "$(last_change "$2")" ]; }
+last_change() { grep -aoE '[0-9]{14}_[A-Za-z0-9]+' "$1/Grownd.Web.dll" | sort | tail -n 1; }
 
 # Is the website well, and its database too? With a number of seconds, it waits that long for a yes, unless the website crashes.
 well() {
@@ -188,10 +217,11 @@ versions() { find "$home" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' | s
 copies() { find "$backups" -name '*.sql.gz' | sort -r; }                                                      # newest first
 blanks() { sed -nE 's/^(Site__(ContactEmail|ContactPhone|ReplyTime|CompanyDetails)|Email__(User|Password|From))= *$/\1/p' "$settings" | paste -sd ' '; } # what launch day needs
 is_number() { [[ $1 =~ ^[0-9.]+$ ]]; }
+problems() { journalctl --quiet --unit grownd --priority warning --since "30 days ago" --no-pager; } # warnings and errors, one on each line
 
 [ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
 umask 022
 case ${1:-} in
-    status | update | back | admin | email | settings | address | backup | restore) "$@" ;;
+    status | log | update | back | admin | email | settings | address | backup | restore) "$@" ;;
     *) help ;;
 esac

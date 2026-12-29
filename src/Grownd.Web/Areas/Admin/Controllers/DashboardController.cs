@@ -1,6 +1,6 @@
 using Grownd.Web.Data;
-using Grownd.Web.Modules.Enquiries;
-using Grownd.Web.Modules.Notifications;
+using Grownd.Web.Features.Enquiries;
+using Grownd.Web.Features.Notifications;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,11 +14,11 @@ public class DashboardController(AppDbContext db, AlertService alerts) : AdminCo
     [HttpGet("/admin")]
     public async Task<IActionResult> Index()
     {
-        var enquiries = db.Enquiries.AsNoTracking();
+        var enquiries = db.Enquiries.AsNoTracking().Include(e => e.Service);
         return View(new DashboardPage(
             Counts: await enquiries.GroupBy(e => e.Status).Select(g => new { Status = g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Status, g => g.Count),
             Newest: await enquiries.OrderByDescending(e => e.ReceivedAt).Take(8).ToListAsync(),
-            Late: await enquiries.Where(e => e.Alerts.Any(a => a.State == AlertState.Failed || (a.State == AlertState.Waiting && a.Tries > 0)))
+            Late: await enquiries.Where(e => e.Alerts.Any(a => a.State == AlertState.Failed || (a.State == AlertState.Pending && a.Tries > 0)))
                 .OrderByDescending(e => e.ReceivedAt).Take(20).ToListAsync(),
             NobodyIsAlerted: (await alerts.RecipientsAsync()).Count == 0));
     }

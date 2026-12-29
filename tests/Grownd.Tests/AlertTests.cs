@@ -1,4 +1,4 @@
-using Grownd.Web.Modules.Notifications;
+using Grownd.Web.Features.Notifications;
 using Xunit;
 
 namespace Grownd.Tests;
@@ -36,9 +36,9 @@ public class AlertTests(TestSite site) : IClassFixture<TestSite>
         var reference = await site.SendEnquiryAsync(("Name", "Broken Email"), ("Message", "Sent while email was broken"));
         await site.SendDueAlertsAsync();
 
-        var waiting = (await site.FindAsync(reference))!.Alerts.Single(a => a.To == admin.Email);
-        Assert.Equal((AlertState.Waiting, 1), (waiting.State, waiting.Tries));
-        Assert.NotNull(waiting.LastError);
+        var pending = (await site.FindAsync(reference))!.Alerts.Single(a => a.To == admin.Email);
+        Assert.Equal((AlertState.Pending, 1), (pending.State, pending.Tries));
+        Assert.NotNull(pending.LastError);
         Assert.Contains("Alert emails are late for", (await visitor.OpenAsync("/admin")).Text);
 
         site.Mailbox.Open();
@@ -81,7 +81,7 @@ public class AlertTests(TestSite site) : IClassFixture<TestSite>
         var alert = new EmailAlert { To = "admin@team.example", NextTryAt = start };
 
         var tries = new List<TimeSpan>();
-        while (alert.State == AlertState.Waiting)
+        while (alert.State == AlertState.Pending)
         {
             tries.Add(alert.NextTryAt - start);
             alert.DidNotSend("No answer", alert.NextTryAt);

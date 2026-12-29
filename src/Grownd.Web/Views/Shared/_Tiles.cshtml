@@ -1,0 +1,9 @@
+@* Colourful cards. An object sits on the edge of each one, and hops when someone points at the card (see site.js). *@
+@model IReadOnlyList<(string Picture, string Title, string Text)>
+@{ string[] tones = ["mint", "lime", "periwinkle", "sky", "sorbet", "aqua"]; }
+<ul class="tiles">
+    @foreach (var (i, (picture, title, text)) in Model.Index())
+    {
+        <li class="tone-@tones[i % tones.Length]"><partial name="_Prop" model='(picture, "perch")' /><h3>@title</h3><p>@text</p></li>
+    }
+</ul>

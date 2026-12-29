@@ -25,9 +25,9 @@
         <label for="about">About</label>
         <select id="about" name="about">
             <option value="">Anything</option>
-            @foreach (var slug in ExperienceCatalogue.All.Select(e => e.Slug).Append(EnquiryForm.SomethingElse))
+            @foreach (var service in Model.Services)
             {
-                <option value="@slug" selected="@(Model.About == slug)">@ExperienceCatalogue.NameOf(slug)</option>
+                <option value="@service.Slug" selected="@(Model.About == service.Slug)">@service.Name</option>
             }
         </select>
     </div>

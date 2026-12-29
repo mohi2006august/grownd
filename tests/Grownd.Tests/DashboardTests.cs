@@ -1,7 +1,12 @@
+using System.Net;
 using Grownd.Web;
-using Grownd.Web.Modules.Enquiries;
+using Grownd.Web.Data;
+using Grownd.Web.Features.Enquiries;
+using Grownd.Web.Features.Experiences;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Grownd.Tests;
@@ -62,6 +67,67 @@ public class DashboardTests(TestSite site) : IClassFixture<TestSite>
     }
 
     [Fact]
+    public async Task Tells_an_admin_when_another_one_was_faster()
+    {
+        using var ayesha = await site.SignInAsync(await site.AddAdminAsync("Ayesha Admin"));
+        using var ben = await site.SignInAsync(await site.AddAdminAsync("Ben Admin"));
+        var reference = await site.SendEnquiryAsync(("Message", "Two admins have this open"));
+        var page = $"/admin/enquiries/{reference}";
+
+        var bens = (await ben.OpenAsync(page)).FillIn(("Status", "Completed"), ("Note", "From Ben"));
+        await ayesha.SendAsync(page, page, ("Status", "Contacted"), ("Note", "From Ayesha"));
+        var refused = await ben.PostAsync(page, bens);
+
+        Assert.Equal(HttpStatusCode.Conflict, refused.Status);
+        Assert.Contains("Ayesha Admin changed this enquiry while you had it open, so your change is not saved.", refused.Text);
+        Assert.Contains("New to Contacted From Ayesha", refused.Text);
+        Assert.Contains("From Ben</textarea>", refused.Html);
+        Assert.Equal(EnquiryStatus.Contacted, (await site.FindAsync(reference))!.Status);
+
+        var saved = await ben.PostAsync(page, refused.FillIn(("Status", "Completed"), ("Note", "From Ben")));
+        Assert.Contains("Contacted to Completed From Ben", saved.Text);
+    }
+
+    [Fact]
+    public async Task Lets_only_one_of_two_changes_through_in_the_same_moment()
+    {
+        var admin = await site.AddAdminAsync();
+        var reference = await site.SendEnquiryAsync(("Message", "Two clicks in the same moment"));
+        await using var one = site.App.Services.CreateAsyncScope();
+        await using var two = site.App.Services.CreateAsyncScope();
+        Task<Enquiry> ReadAsync(AsyncServiceScope visit) => visit.ServiceProvider.GetRequiredService<AppDbContext>().Enquiries.SingleAsync(e => e.Reference == reference);
+        Task<bool> ChangeAsync(AsyncServiceScope visit, Enquiry enquiry) => visit.ServiceProvider.GetRequiredService<EnquiryService>().UpdateAsync(enquiry, version: 0, EnquiryStatus.Contacted, "Called", admin.Id);
+
+        var (first, second) = (await ReadAsync(one), await ReadAsync(two)); // both have checked the version before either saves
+        Assert.True(await ChangeAsync(one, first));
+        Assert.False(await ChangeAsync(two, second));
+
+        Assert.Single((await site.FindAsync(reference))!.History);
+    }
+
+    [Fact]
+    public async Task Keeps_the_name_of_something_that_is_no_longer_offered()
+    {
+        var reference = await site.SendEnquiryAsync(("Message", "About the robots"));
+        await site.With<AppDbContext>(async db =>
+        {
+            db.Services.Add(new Service { Slug = "robot-week", Name = "Robot week", Category = "STEM" });
+            db.Services.Add(new Service { Slug = "slime-day", Name = "Slime day", Category = "STEM" }); // nobody ever asked about it
+            (await db.Services.SingleAsync(s => s.Slug == "schools")).Name = "An older name";
+            (await db.Enquiries.SingleAsync(e => e.Reference == reference)).Experience = "robot-week";
+            await db.SaveChangesAsync();
+            await Service.CopyFromCatalogueAsync(db); // what happens at every start
+        });
+
+        using var visitor = await site.SignInAsync(await site.AddAdminAsync());
+        var page = await visitor.OpenAsync("/admin/enquiries?about=robot-week");
+        Assert.Contains("Robin Example Robot week", page.Text);
+        Assert.Contains("School Programmes", page.Text);
+        Assert.DoesNotContain("An older name", page.Text);
+        Assert.DoesNotContain("Slime day", page.Text);
+    }
+
+    [Fact]
     public async Task Shows_what_visitors_type_as_plain_text()
     {
         using var visitor = await site.SignInAsync(await site.AddAdminAsync());
@@ -86,7 +152,7 @@ public class DashboardTests(TestSite site) : IClassFixture<TestSite>
     public async Task Finds_an_enquiry(string search)
     {
         using var visitor = await site.SignInAsync(await site.AddAdminAsync());
-        var reference = await site.SendEnquiryAsync(("Experience", "schools"), ("Name", "Pat Findable"), ("Email", "pat@findme.example"), ("Phone", "020 7946 0999"), ("Organisation", "Riverside School"));
+        var reference = await site.SendSchoolEnquiryAsync(("Name", "Pat Findable"), ("Email", "pat@findme.example"), ("Message", "About volcanoes"));
         await site.SendEnquiryAsync(("Name", "Someone Else"), ("Message", "Rockets, please"));
 
         Assert.All([await visitor.OpenAsync($"/admin/enquiries?{search}"), await visitor.OpenAsync($"/admin/enquiries?search={reference}")], page =>

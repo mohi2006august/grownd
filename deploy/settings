@@ -31,3 +31,6 @@ Email__AlertInbox=
 
 # How many months a completed enquiry is kept.
 Enquiries__KeepCompletedForMonths=12
+
+# With true, signing in to the dashboard always takes a password and a code from the admin's phone. With false, each admin can choose that.
+Admins__TwoStepRequired=true

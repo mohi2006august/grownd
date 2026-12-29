@@ -1,6 +1,7 @@
 /* The dashboard. Colours, type, buttons and form fields come from site.css. Everything here is plain on purpose, with nothing that moves. */
 @view-transition { navigation: none; }
 
+.admin { font-size: 1.125rem; }
 .admin h1 { font-size: clamp(1.9rem, 1.5rem + 1.4vw, 2.5rem); line-height: 1.15; letter-spacing: -0.035em; overflow-wrap: anywhere; }
 .admin h2 { font-size: 1.3rem; line-height: 1.3; letter-spacing: -0.02em; }
 .admin .lead { font-size: 1.15rem; }
@@ -9,7 +10,7 @@
 .admin .button.danger { background: var(--error); }
 .admin-wrap { width: min(100% - 40px, 1080px); margin-inline: auto; }
 .admin-wrap.narrow { width: min(100% - 40px, 520px); }
-.admin main { display: grid; gap: 28px; padding-block: 40px 96px; }
+.admin main { display: grid; gap: 28px; padding-block: 40px 96px; overflow: visible; }
 .admin main > * { margin: 0; }
 .admin main > h1 + .lead { margin-top: -14px; }
 .small { font-size: 1rem; line-height: 1.5; }
@@ -57,7 +58,7 @@
 section > h2 + .rows { margin-top: 14px; }
 .rows + p { margin-top: 16px; }
 .rows li + li { border-top: 1px solid #dbe8e0; }
-.rows a { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1fr) 7.2rem; gap: 2px 20px; align-items: center; padding: 15px 22px; color: var(--body); text-decoration: none; }
+.rows a { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(7.2rem, auto); gap: 2px 20px; align-items: center; padding: 15px 22px; color: var(--body); text-decoration: none; }
 .rows a:focus-visible { outline-offset: -4px; border-radius: 20px; }
 .rows strong { color: var(--navy); font: 500 1.05rem/1.4 var(--display); overflow-wrap: anywhere; }
 
@@ -75,6 +76,12 @@ section > h2 + .rows { margin-top: 14px; }
 .history strong, .alerts strong, .team strong { color: var(--navy); overflow-wrap: anywhere; }
 .history .when, .alerts span, .team .when { display: block; }
 .alerts li + li { margin-top: 12px; }
+.how { display: grid; gap: 18px; padding-left: 1.4em; list-style: decimal; }
+.how li::marker { color: var(--navy); font-weight: 600; }
+.qr { display: block; margin-block: 14px; padding: 6px; background: var(--white); border-radius: 20px; box-shadow: inset 0 0 0 1px #dbe8e0; }
+.admin code { color: var(--navy); font: 600 1.05rem/1.6 ui-monospace, Consolas, Menlo, monospace; overflow-wrap: anywhere; }
+.spare-codes { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.spare-codes li { padding: 10px 18px; background: var(--white); border-radius: 14px; box-shadow: inset 0 0 0 1px #dbe8e0; }
 .team { display: grid; gap: 14px; }
 .team li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; padding: 20px 24px; }
 
@@ -96,6 +103,7 @@ section > h2 + .rows { margin-top: 14px; }
   .filters .button { justify-self: start; }
 }
 @media (max-width: 700px) {
+  .admin { font-size: 1.0625rem; }
   .admin main { gap: 24px; padding-block: 28px 72px; }
   .admin-header nav { order: 3; width: 100%; }
   .admin-header nav a { padding-inline: 8px; font-size: 0.94rem; }

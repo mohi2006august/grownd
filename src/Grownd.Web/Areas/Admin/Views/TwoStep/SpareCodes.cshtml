@@ -1,0 +1,12 @@
+@model List<string>
+@{ ViewData["Title"] = "Save your spare codes"; ViewData["Bare"] = true; }
+<h1>Your phone is set up</h1>
+<p class="lead">Now write these spare codes down, or print this page. If you ever lose your phone, each one gets you in once.</p>
+<ul class="spare-codes">
+    @foreach (var code in Model)
+    {
+        <li><code>@code</code></li>
+    }
+</ul>
+<p><strong>They are shown only now.</strong> Keep them somewhere safe, and not on the same phone.</p>
+<p><a class="button large" href="@ViewData["Next"]">I’ve saved my codes</a></p>

@@ -1,0 +1,22 @@
+@* A card for every experience, under the heading it gets. The first card has a row of its own, the others share one in pairs. *@
+@model string
+@{ var all = ExperienceCatalogue.All; }
+<div class="heading" id="experiences">
+    <partial name="_Prop" model='("atom", "head-1")' />
+    <partial name="_Prop" model='("molecule", "head-2")' />
+    <h2 class="big">@Model</h2>
+    <p class="lead">Not sure what fits? <a href="/enquire">Ask us</a> about themes, ages and dates.</p>
+</div>
+<div class="panels">
+    @foreach (var (i, e) in all.Index())
+    {
+        <a class="panel @(i > 0 && (i % 2 == 0 || i < all.Count - 1) ? "pair" : null) tone-@e.Tone" data-tilt href="/experiences/@e.Slug">
+            <div>
+                <h3>@e.Name</h3>
+                <p>@e.Summary</p>
+                <span class="button">@e.Link</span>
+            </div>
+            <img src="~/img/@(e.Image).webp" width="@e.ImageWidth" height="@e.ImageHeight" alt="" loading="lazy" style="view-transition-name: art-@e.Slug">
+        </a>
+    }
+</div>

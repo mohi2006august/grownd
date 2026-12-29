@@ -5,6 +5,7 @@
 //   "And something lights up": night falls, the rocket goes up and the lights come on all over the city.
 // Scrolling moves the camera, the liquids and the daylight. Things with weight, like the rocket, move in their own time.
 // Everything on screen is a finished picture that only slides, scales or fades, so the browser has very little to do.
+import { curve, tracks, glide } from './motion.js';
 const story = document.querySelector('[data-story]'), stage = story.querySelector('.stage'), city = story.querySelector('[data-city]');
 const the = (name) => city.querySelector(`[data-${name}]`), all = (selector) => [...city.querySelectorAll(selector)];
 const pause = story.querySelector('[data-pause]'), scenes = [...story.querySelectorAll('[data-scene]')], planes = all('[data-depth]').map((plane) => [plane, Number(plane.dataset.depth)]);
@@ -15,25 +16,17 @@ const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const frames = async (n = 1) => { while (n--) await new Promise(requestAnimationFrame); };
 
 /* ---------- arriving ---------- */
-// Grow once the pictures are here, so nothing pops in half-drawn. A slow connection only waits so long.
-Promise.race([Promise.allSettled(all('[data-grow] img[src], .soil > img[src]').map((img) => img.decode())), wait(2000)]).then(() => city.classList.add('up'));
+// The headline and the skyline come with the page. Now it is the turn of the ground, and then of everything that stands on it.
+// Each thing grows once its own pictures are complete, so nothing is ever half-drawn. When they all come quickly they start together, and --wait sets the order.
+const things = all('[data-grow], .bus'), complete = (el) => Promise.allSettled([...el.querySelectorAll('img[src]')].map((img) => { img.loading = 'eager'; return img.decode(); }));
+const arrived = (async () => {
+  await Promise.race([Promise.all(all('.strip').map(complete)), wait(3000)]);
+  const ready = things.map(complete), start = Promise.race([Promise.all(ready), wait(600)]);
+  things.forEach((thing, i) => Promise.all([ready[i], start]).then(() => thing.classList.add('up')));
+  await Promise.all([...ready, complete(city)]);
+})();
 
 /* ---------- the story, as curves ---------- */
-// A smooth curve through points of [scroll, value], where scroll runs from 0 to 1. It never overshoots and its speed never jumps.
-function curve(...points) {
-  const n = points.length, slope = points.slice(1).map(([x, v], i) => (v - points[i][1]) / (x - points[i][0]));
-  const lean = points.map((_, i) => (i === 0 || i === n - 1 || slope[i - 1] * slope[i] <= 0 ? 0 : (2 * slope[i - 1] * slope[i]) / (slope[i - 1] + slope[i])));
-  return (x) => {
-    if (x <= points[0][0]) return points[0][1];
-    if (x >= points[n - 1][0]) return points[n - 1][1];
-    let i = 0; while (x > points[i + 1][0]) i++;
-    const [x0, v0] = points[i], [x1, v1] = points[i + 1], h = x1 - x0, t = (x - x0) / h, s = 1 - t;
-    return v0 * s * s * (1 + 2 * t) + v1 * t * t * (3 - 2 * t) + h * t * s * (lean[i] * s - lean[i + 1] * t);
-  };
-}
-// One curve for each column of a table whose first column is the scroll.
-const tracks = (rows) => rows[0].slice(1).map((_, i) => curve(...rows.map((row) => [row[0], row[i + 1]])));
-
 // The camera: [scroll, the spot it faces (across, up, in scene units), how close, where on screen that spot sits (across, down)].
 // While a caption is up it keeps drifting closer. Between the two experiments it pulls back, so the long way across the city never rushes.
 const camera = {
@@ -198,16 +191,6 @@ async function shadeSmoke() {
 }
 
 /* ---------- gliding ---------- */
-// A mouse wheel moves the page in jumps. The scene follows it like a weight on a soft spring, so the camera glides instead.
-function glide() {
-  let speed = 0;
-  return { value: 0, target: 0, step(dt, ease) {
-    const k = 2 / ease, x = k * dt, soft = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), gap = this.value - this.target, push = (speed + k * gap) * dt;
-    speed = (speed - k * push) * soft; this.value = this.target + (gap + push) * soft;
-    if (Math.abs(this.value - this.target) > 2e-5 || Math.abs(speed) > 1e-4) return true;
-    this.value = this.target; speed = 0; return false;
-  } };
-}
 const scroll = glide(), mouse = { x: glide(), y: glide() }, touch = matchMedia('(pointer: coarse)').matches;
 const scrolled = () => (story.classList.contains('pinned') ? Math.min(Math.max(scrollY / (story.offsetHeight - stage.offsetHeight), 0), 1) : 0);
 let frame = 0, last = 0;
@@ -351,9 +334,10 @@ if (!calm) {
     away = true; fly(true); plume(); await rest(LAUNCH + 500); away = false; if (!lit) fly(false);
   });
 
-  // The liquids, smoke and night pictures are fetched once the page has finished loading. Then they are unpacked one at a time, a frame apart,
+  // The liquids, smoke and night pictures are fetched once the city stands. Then they are unpacked one at a time, a frame apart,
   // in the order the story needs them. If someone is already racing towards the night, the night comes first.
   if (document.readyState !== 'complete') await new Promise((done) => addEventListener('load', done, { once: true }));
+  await arrived;
   const queue = ['.drop img', '.flame img', '.mark img[src]', 'img.dark', 'img.lights'].flatMap(all).map((img) => [img, fetch(img.dataset.src ?? img.src).then((sent) => sent.blob())]);
   const [moon, limeBurst, aquaBurst, book, smokePuff] = await Promise.all(['moon', 'burst-lime', 'burst-aqua', 'mixing', 'puff'].map((name) => unpack(name).catch(() => null)));
   if (book) { const canvas = document.createElement('canvas'); await paint(canvas, book.width, book.height, (pen) => pen.drawImage(book, 0, 0, 1, 1)); book.close(); pages = canvas; drawn.film = null; draw(scroll.value); }

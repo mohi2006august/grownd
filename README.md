@@ -1,6 +1,6 @@
 # GROWND website
 
-The public website, plus the enquiry system behind it: enquiries are saved in MySQL, the team gets an email about each one, and signed-in admins follow them up in a dashboard. ASP.NET Core MVC on .NET 10 with Razor Views, plain CSS and JavaScript. No build step and no paid services.
+The public website, plus the enquiry system behind it: enquiries from parents and schools are saved in MySQL, the team gets an email about each one, and signed-in admins follow them up in a dashboard. ASP.NET Core MVC on .NET 10 with Razor Views, plain CSS and JavaScript. No build step and no paid services.
 
 ## Run it
 
@@ -40,11 +40,12 @@ They live in `src/Grownd.Web/appsettings.json`. Passwords never go in there: on 
 |---|---|
 | `ConnectionStrings:Grownd` | The MySQL database. Blank means a preview without enquiries |
 | `Site:Url` | The address of the website, such as `https://www.example.co.uk`. Links in emails start with it, so the site does not start without it once there is a database |
-| `Site:ContactEmail`, `Site:ContactPhone` | Shown in the footer, and next to the form when an enquiry cannot be saved. Blank ones are hidden |
-| `Site:ReplyTime` | How quickly GROWND usually replies, such as `within two working days`. Shown next to the form and on the thank-you page. Blank says nothing about it |
+| `Site:ContactEmail`, `Site:ContactPhone` | Shown in the footer, next to the enquiry forms and on the error page. Blank ones are hidden |
+| `Site:ReplyTime` | How quickly GROWND usually replies, such as `within two working days`. Shown next to the forms and on the thank-you pages. Blank says nothing about it |
 | `Site:CompanyDetails` | The company's registered name and number, where it is registered, and its registered office, which the law wants on a company's website. Shown in the footer and on the privacy page |
 | `Site:HideFromSearch` | `true` asks Google and the others not to list the website yet. For before launch day |
 | `Enquiries:KeepCompletedForMonths` | How long a completed enquiry is kept before it is deleted. The privacy page shows the same number |
+| `Admins:TwoStepRequired` | `true` means that every admin signs in with a password and a code from an app on their phone. `false` leaves that choice to each admin, which is how it is on your own computer (`appsettings.Development.json`) |
 | `Email:Host`, `Port`, `User`, `Password`, `From` | Any email service that offers SMTP. The connection is always encrypted. `dotnet run --project src/Grownd.Web -- email you@example.com` sends a test |
 | `Email:AlertInbox` | Optional: one more address that gets every alert, such as a shared inbox |
 | `KeysFolder` | On a server: a folder that survives updates. Without it, every update signs the admins out |
@@ -59,10 +60,14 @@ GitHub runs them too, on every push (`.github/workflows/tests.yml`), and shows a
 
 ## What happens to an enquiry
 
-1. `EnquiriesController` checks the form. `EnquiryService` saves the enquiry together with one waiting alert for each admin.
+1. Parents and schools each have a form of their own (`/enquire` and `/enquire/schools`). `EnquiriesController` checks it. `EnquiryService` saves the enquiry together with one pending alert for each admin, so either both are there or neither. A form that arrives twice, for example after a double click, is saved once.
 2. Every ten seconds, `AlertService` sends the alerts that are due. One that fails is tried again after 1, 5 and 30 minutes, then every four hours for three days.
-3. An admin moves the enquiry from New to Contacted to Completed. Every change is kept with a name and a time.
+3. An admin moves the enquiry from New to Contacted to Completed. Every change is kept with a name and a time. If two admins have the same enquiry open, the second one to save is asked to look at the newer version first.
 4. A completed enquiry is deleted when its time is up, with its notes and alerts.
+
+## When something breaks
+
+The visitor sees a friendly page with a number, such as `E-7K4M2QXB`. The log has the same number next to what went wrong (`ErrorNumbers.cs`). It never holds passwords or what someone wrote in an enquiry. `/health` answers 200 while the website and its database work, and 503 when they don't.
 
 ## Where things are
 
@@ -70,12 +75,15 @@ Everything below is inside `src/Grownd.Web/`, unless it starts with `tools/`.
 
 | To change | Open |
 |---|---|
-| Workshops, clubs, parties and schools text | `Modules/Experiences/ExperienceCatalogue.cs` |
+| The experiences and their texts | `Features/Experiences/ExperienceCatalogue.cs` |
+| Single activities, for "Find an Experience" | `Features/Experiences/Activity.cs` |
+| Questions and answers | `Views/Experiences/Index.cshtml` |
 | Home, About and Privacy text | `Views/Home/` |
-| Enquiry form fields and error messages | `Modules/Enquiries/EnquiryForm.cs` and `Views/Shared/_EnquiryForm.cshtml` |
-| What is saved, and when it is deleted | `Modules/Enquiries/Enquiry.cs` and `EnquiryService.cs` |
-| The alert email, and when it is tried again | `Modules/Notifications/AlertService.cs` and `EmailAlert.cs` |
-| The rules for passwords and signing in | `Modules/Accounts/AccountsSetup.cs` |
+| The team: names, roles, photos and a few words | `Features/Team/TeamMember.cs`, with the photos in `wwwroot/img/team` |
+| Enquiry form fields and error messages | `Features/Enquiries/EnquiryForm.cs`, and their order in `Views/Shared/_EnquiryForm.cshtml` |
+| What is saved, and when it is deleted | `Features/Enquiries/Enquiry.cs` and `EnquiryService.cs` |
+| The alert email, and when it is tried again | `Features/Notifications/AlertService.cs` and `EmailAlert.cs` |
+| The rules for passwords, phone codes and signing in | `Features/Accounts/AccountsSetup.cs` |
 | Dashboard pages | `Areas/Admin/`, with their look in `wwwroot/css/admin.css` |
 | Logo | `Views/Shared/_Logo.cshtml`, `wwwroot/img/favicon.svg`, `wwwroot/favicon.ico` and `wwwroot/img/apple-touch-icon.png` |
 | The picture shown when someone shares a link | `wwwroot/img/share.jpg`, 1200 × 630 |
@@ -83,10 +91,18 @@ Everything below is inside `src/Grownd.Web/`, unless it starts with `tools/`.
 | The opening city: where things stand | `Views/Home/_City.cshtml` |
 | The opening city: camera and story | `wwwroot/js/home.js` (tables near the top) |
 | The opening city: the pictures | `tools/render-stills/city.js`, then run `node tools/render-stills/server.js` and open http://localhost:5199/city.html?save |
+| The team page: the flight | `wwwroot/js/team.js` (tables near the top), and what it passes in `Views/Home/Team.cshtml` |
+| The team page: the pictures | `tools/render-stills/crew.js`, then open http://localhost:5199/city.html?only=crew&save with the server above running |
 | 3D objects on the other pages | `tools/render-stills/objects.js`, then open http://localhost:5199 with the server above running |
 | Small floating objects | `tools/render-stills/props.js`, then open http://localhost:5199/?only=props with the server above running. Pages place them with `Views/Shared/_Prop.cshtml` |
 
-Adding an entry to `ExperienceCatalogue` creates its page, navigation link, home page panel and enquiry option. That is how Phase 2 categories join.
+An entry in `ExperienceCatalogue` is a page, a card on the home page and on Our Experiences, and a choice in the forms. The website copies the names to the `Services` table each time it starts, and keeps the names of old ones for the enquiries that came in about them.
+
+Only put in what GROWND offers now. Anything that is still being planned stays off the website until GROWND has confirmed it. Themes, age groups and dates are not fixed yet, so every experience page asks people to get in touch about them (`Views/Experiences/Details.cshtml`).
+
+"Find an Experience", with its filters for age, type, category and location, appears on Our Experiences as soon as the list in `Activity.cs` has its first activity. Each activity gets a page of its own. Add one only when GROWND has confirmed its age group, duration and location.
+
+The team page introduces three people. Someone whose line in `TeamMember.cs` has no photo yet is stood in for by a little astronaut. Use real photos only, and only with that person's permission: square, about 1000 pixels wide, with the face in the middle.
 
 To change what the database keeps, change the class, then write a migration. The site applies it the next time it starts.
 
@@ -107,9 +123,10 @@ The same container runs on any other host. It trusts the proxy in front of it to
 
 ## Not finished yet
 
+- These wait for GROWND: the ages, dates and areas of the experiences, the first activities, five of the nine answers under Questions and answers (the ones that are `null` stay off the page), and the names, roles, photos and a few words for the team page. Until then it shows three astronauts.
 - The privacy page is written, and GROWND has to read and approve it. It says "Draft" until `Site:CompanyDetails` and `Site:ContactEmail` are filled in.
 - The safety answers on the About page wait for GROWND's facts.
 
 ## Licences
 
-Lexend and Atkinson Hyperlegible Next: SIL Open Font License 1.1, hosted with the site. MailKit, Entity Framework Core and Microting.EntityFrameworkCore.MySql: MIT. xUnit.net, used only by the tests: Apache 2.0. three.js: MIT, used only by the drawing tool in `tools/render-stills`.
+Lexend and Atkinson Hyperlegible Next: SIL Open Font License 1.1, hosted with the site. MailKit, QRCoder, Entity Framework Core and Microting.EntityFrameworkCore.MySql: MIT. xUnit.net, used only by the tests: Apache 2.0. three.js: MIT, used only by the drawing tool in `tools/render-stills`.

@@ -25,7 +25,7 @@ function difference(bright, dark) {
   }
   g.putImageData(out, 0, 0); return canvas;
 }
-for (const [name, { make, looks = ['day'], quality = 0.82, frames = 1, columns = 1, ...options }] of Object.entries(pictures)) {
+for (const [name, { make, looks = ['day'], quality = 0.82, frames = 1, columns = 1, cut, ...options }] of Object.entries(pictures)) {
   if (only && !only.some((o) => name.startsWith(o))) continue;
   status.textContent = `Drawing ${name}`;
   try {
@@ -41,6 +41,10 @@ for (const [name, { make, looks = ['day'], quality = 0.82, frames = 1, columns =
         const { width, height } = day, book = document.createElement('canvas'), pages = book.getContext('2d'); book.width = width * columns; book.height = height * Math.ceil(frames / columns);
         for (let i = 0; i < frames; i++) pages.drawImage(i ? await take('day', 1, i / (frames - 1)) : day, (i % columns) * width, Math.floor(i / columns) * height);
         day = book;
+      }
+      if (cut) {
+        const [left, top, right, bottom] = cut.map((share, i) => Math.round(share * (i % 2 ? day.height : day.width))), part = document.createElement('canvas'); part.width = right - left; part.height = bottom - top;
+        part.getContext('2d').drawImage(day, -left, -top); day = part;
       }
       done.push(['', 'day', day]);
     }

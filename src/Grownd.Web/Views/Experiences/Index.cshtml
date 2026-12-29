@@ -1,0 +1,56 @@
+@model (IReadOnlyList<Activity> Activities, ActivityFilter Filter)
+@{
+    ViewData["Title"] = "Our Experiences";
+    ViewData["Description"] = "Opportunities for children to explore science, technology and creativity through hands-on activities, exciting experiments and interactive challenges.";
+    // The questions that GROWND wants to answer here. One without an answer stays off the page until there is one.
+    var questions = new (string Question, string? Answer)[]
+    {
+        ("What age groups are GROWND experiences designed for?", "Our experiences are designed primarily for children and young people. Tell us the ages in your group, and we’ll talk through what suits them."),
+        ("What types of STEM activities do you offer?", "Interactive STEM workshops, special science events and school programmes, with practical activities, experiments and creative problem-solving challenges."),
+        ("What locations do you cover?", null),
+        ("Do you provide the materials and equipment?", null),
+        ("How many children can participate?", null),
+        ("What safety measures are in place?", null),
+        ("How do I enquire about an experience?", "Fill in our enquiry form. Tell us a little about what you’re looking for, and our team will get in touch to discuss suitable GROWND experiences."),
+        ("Do you offer programmes for schools?", "Our school programmes are opportunities for schools and educational organisations to bring engaging STEM experiences into their learning environments. Tell us about your school and the type of programme you’re exploring, and we’ll talk through formats and dates."),
+        ("What happens if I need to change or cancel a booking?", null),
+    };
+}
+<section class="page-hero tone-sage">
+    <div class="wrap">
+        <div>
+            <p class="page-name">Our Experiences</p>
+            <h1>Every experience starts&nbsp;with curiosity.</h1>
+            <p class="lead">We create opportunities for children to explore science, technology and creativity through hands-on activities, exciting experiments and interactive challenges.</p>
+            <p class="lead">Our experiences are designed to make learning enjoyable, engaging and memorable.</p>
+        </div>
+        <img src="~/img/flask.webp" width="1260" height="1680" alt="A plant growing out of a flask of aqua water, with an atom for a flower" fetchpriority="high">
+    </div>
+</section>
+
+@if (Model.Activities.Count > 0)
+{
+    <partial name="_Finder" />
+}
+
+<div class="wrap band">
+    <partial name="_Experiences" model='"Ways to explore with GROWND"' />
+</div>
+
+<section class="ideas" id="questions">
+    <div class="wrap band split">
+        <div>
+            <h2>Questions and answers</h2>
+            <partial name="_Prop" model='("chat", "beside")' />
+        </div>
+        <div class="faq">
+            @foreach (var (question, answer) in questions.Where(q => q.Answer is not null))
+            {
+                <details><summary>@question</summary><p>@answer</p></details>
+            }
+            <p>Wondering about safety? See <a href="/about#safety">the questions worth asking us</a>.</p>
+        </div>
+    </div>
+</section>
+
+<partial name="_Closing" model='("What would they love to find out?", "Tell us, and we’ll help you plan it.")' />

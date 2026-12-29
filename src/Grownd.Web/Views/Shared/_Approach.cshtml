@@ -1,0 +1,26 @@
+@* How children learn with GROWND, as a marble run: scrolling rolls the marble from step to step (see site.js). *@
+@{
+    var steps = new[]
+    {
+        ("magnifier", "Explore", "Introduce children to interesting questions and ideas."),
+        ("tubes", "Experiment", "Give them opportunities to investigate and try things themselves."),
+        ("atom", "Discover", "Encourage them to understand what happens and why."),
+        ("gears", "Create", "Give them opportunities to use their imagination and ideas."),
+        ("chat", "Share", "Celebrate discoveries and encourage children to learn together."),
+    };
+}
+<section class="run" data-run>
+    <div class="wrap band">
+        <h2 class="big">Our approach</h2>
+        <p class="lead">We believe children should be active participants in learning. Our approach is built around:</p>
+        <div class="run-track">
+            <svg aria-hidden="true"></svg>
+            <ol class="steps five">
+                @foreach (var (i, (picture, title, text)) in steps.Index())
+                {
+                    <li style="--i:@i"><partial name="_Prop" model='(picture, "stop")' /><h3>@title</h3><p>@text</p></li>
+                }
+            </ol>
+        </div>
+    </div>
+</section>

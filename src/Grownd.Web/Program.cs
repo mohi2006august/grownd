@@ -1,7 +1,9 @@
 using Grownd.Web.Data;
-using Grownd.Web.Modules.Accounts;
-using Grownd.Web.Modules.Enquiries;
-using Grownd.Web.Modules.Notifications;
+using Grownd.Web.Features.Accounts;
+using Grownd.Web.Features.Enquiries;
+using Grownd.Web.Features.Experiences;
+using Grownd.Web.Features.Notifications;
+using Grownd.Web.Features.Team;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -37,6 +39,10 @@ public class Program
         services.Configure<EnquiryOptions>(settings.GetSection("Enquiries"));
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<ConnectionLimiter>();
+        services.AddSingleton(ActivityCatalogue.All);
+        services.AddSingleton(Crew.All);
+        services.AddExceptionHandler<ErrorNumbers>();
+        services.AddOutputCache(options => options.SizeLimit = 10 * 1024 * 1024); // for the pages without a form, which are the same for everyone
         var health = services.AddHealthChecks();
 
         // The keys that protect forms and sign-ins. On the server they are kept in a folder that survives updates, so nobody is signed out by one.
@@ -65,7 +71,7 @@ public class Program
             services.AddScoped<AlertService>();
             services.AddHostedService<AlertWorker>();
 
-            services.AddAccounts(builder.Environment);
+            services.AddAccounts(settings, builder.Environment);
         }
 
         change?.Invoke(builder);
@@ -73,7 +79,7 @@ public class Program
 
         if (!app.Environment.IsDevelopment())
         {
-            app.UseExceptionHandler("/error/500");
+            app.UseExceptionHandler(new ExceptionHandlerOptions { ExceptionHandlingPath = "/error/500", SuppressDiagnosticsCallback = _ => true }); // ErrorNumbers has already written it to the log
             app.UseHsts();
             app.UseHttpsRedirection();
 
@@ -136,6 +142,7 @@ public class Program
             app.UseAuthentication();
             app.UseAuthorization();
         }
+        app.UseOutputCache();
         app.MapHealthChecks("/health"); // 200 when all is well, 503 when not. "grownd update" on the server asks before it keeps a new version
         app.MapStaticAssets();
         app.MapControllers();

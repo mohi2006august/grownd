@@ -33,11 +33,15 @@ This uses Amazon Lightsail. Any other host with Ubuntu 24.04 and 2 GB of memory 
 
        sudo grownd admin you@example.com "Your Name"
 
+   At the first sign-in, the website asks for a phone with an authenticator app, such as Google Authenticator or Microsoft Authenticator. Then it shows eight spare codes. Keep them somewhere other than on that phone.
+
 7. Fill in the contact and company details:
 
        sudo grownd settings
 
-8. Ask Amazon to send an email when the server fails. On the server's **Metrics** tab, choose **Status check failures** and create an alarm: greater than **0**, **2** times in **10 minutes** (with 1 time, a normal restart can set it off), and tick **Email**. Amazon then emails a link that has to be opened once. This alarm watches the server, not the website. If the website stops, the server starts it again.
+8. Ask Amazon to send an email when the server fails. On the server's **Metrics** tab, choose **Status check failures** and create an alarm: greater than **0**, **2** times in **10 minutes** (with 1 time, a normal restart can set it off), and tick **Email**. Amazon then emails a link that has to be opened once. This alarm watches the server, not the website. If the website stops, the server starts it again, and step 9 tells you when that did not help.
+
+9. Let someone outside the server watch the website. Any uptime monitor will do. [UptimeRobot](https://uptimerobot.com) has a free plan that looks every five minutes and sends an email. Give it the address `https://www.example.co.uk/health`, which answers only while both the website and its database work.
 
 If something looks wrong, `/var/log/cloud-init-output.log` shows what the set-up did.
 
@@ -71,16 +75,30 @@ The first name is the one that visitors see. The others lead to it. Caddy gets t
 ## Launch day
 
 1. `sudo grownd status` should say that everything is well and that nothing is still blank.
-2. Send one real enquiry from a phone. The alert should arrive within a minute, and its link should open the enquiry. Delete the enquiry afterwards.
-3. Run `sudo grownd settings` and change `Site__HideFromSearch` to `false`.
+2. Rehearse the worst day: `sudo grownd backup`, then `sudo grownd restore` with the file it names. Sign in and check that everything is still there.
+3. Send one real enquiry from a phone. The alert should arrive within a minute, and its link should open the enquiry. Delete the enquiry afterwards.
+4. Run `sudo grownd settings` and change `Site__HideFromSearch` to `false`.
 
 ## Look after it
 
-- **A new version:** push it to `main` and wait for the tick on GitHub, which means that the automatic tests passed. Then run `sudo grownd update`. It copies the database, builds the new version, and checks that the website and its database answer. If they don't, the old version comes back. `sudo grownd back` goes back by hand.
+- **A new version:** push it to `main` and wait for the tick on GitHub, which means that the automatic tests passed. Then run `sudo grownd update`. It copies the database, builds the new version, and checks that the website and its database answer. If they don't, the old version comes back by itself. If the new version had already changed the tables, the copy of the database comes back too.
+- **Go back by hand:** `sudo grownd back` returns to the version before. If the newer version changed the tables, the command says so and asks for a copy from before the update, like this: `sudo grownd back FILE`. Enquiries that arrived after that copy are not lost: the command first makes one more copy, with them in it.
 - **Security updates** install themselves every day: Ubuntu, MySQL, .NET and Caddy. When one needs a restart, that happens at 04:30.
 - **Backups:** the database is copied every night at 02:30 and kept for seven days, on the server itself. Amazon's daily snapshots copy the whole server, for when the server itself is lost.
 - **Bring a copy back:** `sudo grownd restore FILE`. Without a file name it lists the copies.
 - **Is all well?** `sudo grownd status`
+- **What went wrong?** `sudo grownd log` shows the problems of the last 30 days. When a visitor reports a number from an error page, `sudo grownd log E-7K4M2QXB` finds it. The logs are kept for two months. They hold no passwords and nothing that people wrote in an enquiry.
+- **Someone lost their phone:** they can sign in with a spare code and set up the new phone under **My account**. Without a spare code, another admin opens **Team** and presses **New phone** next to their name. If nobody can sign in, run `sudo grownd admin` again with their email address and name.
+
+### Once a month
+
+1. `sudo grownd status`, then `sudo grownd log`. Look into anything that keeps coming back.
+2. See whether the website's own parts have updates: `dotnet list package --outdated` and `dotnet list package --vulnerable --include-transitive` on your computer. Push them, wait for the tick, then run `sudo grownd update`.
+3. Open the server's **Snapshots** tab in Lightsail. The newest one should be from today or yesterday.
+
+### Try things out first
+
+A second server, set up in the same way, is a safe place to try each new version before the real one gets it. Leave `Site__HideFromSearch=true` there, use made-up enquiries only, and leave the email settings blank or send to yourself.
 
 ## Who can reach what
 

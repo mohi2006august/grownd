@@ -6,7 +6,7 @@
         <li>
             <a href="/admin/enquiries/@e.Reference">
                 <strong>@e.Name</strong>
-                <span>@ExperienceCatalogue.NameOf(e.Experience)</span>
+                <span>@e.Service!.Name@(e.Organisation is null ? null : $", {e.Organisation}")</span>
                 <span class="when">@LondonTime.Show(e.ReceivedAt)</span>
                 <partial name="_Status" model="e.Status" />
             </a>

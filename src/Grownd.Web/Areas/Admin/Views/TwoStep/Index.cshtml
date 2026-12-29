@@ -1,0 +1,19 @@
+@model TwoStepSetUp
+@{ ViewData["Title"] = "Set up your phone"; ViewData["Bare"] = true; }
+<h1>Set up your phone</h1>
+<p class="lead">A password alone isn’t enough to keep people’s enquiries safe. When you sign in, you’ll also type a 6-digit code from your phone.</p>
+<partial name="_Errors" />
+<ol class="how">
+    <li>On your phone, open an authenticator app. Google Authenticator and Microsoft Authenticator are both free, and the iPhone’s own Passwords app works too.</li>
+    <li>
+        In the app, add an account and scan this square.
+        <img class="qr" src="@Model.Picture" width="212" height="212" alt="A square code for your authenticator app. The same key is written below it.">
+        Can’t scan it? Type this key instead: <code>@Model.Key</code>
+    </li>
+    <li>Type the 6-digit code that the app shows for GROWND.</li>
+</ol>
+<form method="post" class="stack" novalidate>
+    @Html.AntiForgeryToken()
+    <partial name="_Input" model='("Code", "Code from the app", "text", "one-time-code", (string?)null, (string?)null)' />
+    <button class="button large" type="submit">Finish</button>
+</form>

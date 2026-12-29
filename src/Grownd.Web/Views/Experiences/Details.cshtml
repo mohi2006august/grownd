@@ -1,73 +1,40 @@
 @model Experience
 @{
     ViewData["Title"] = Model.Name;
-    ViewData["Description"] = Model.Summary;
+    ViewData["Description"] = Model.Summary.Length <= 160 ? Model.Summary : Model.Summary[..(Model.Summary.IndexOf(". ") + 1)]; // search engines cut off longer ones
+    EnquiryForm form = Model.ForParents ? new ParentEnquiryForm { Experience = Model.Slug } : new SchoolEnquiryForm { Experience = Model.Slug };
 }
 <section class="page-hero tone-@Model.Tone">
     <div class="wrap">
         <div>
-            <p class="page-name">@Model.Name</p>
-            <h1>@Model.Headline</h1>
+            <p class="page-name"><a href="/experiences">Our Experiences</a></p>
+            <h1>@Model.Name</h1>
             <p class="lead">@Model.Intro</p>
-            <p><a class="button large" href="#enquire">Ask about this</a></p>
+            <p>Ask us about themes, age groups and dates.</p>
+            <p><a class="button large" href="#enquire">Get in Touch</a></p>
         </div>
         <img src="~/img/@(Model.Image).webp" width="@Model.ImageWidth" height="@Model.ImageHeight" alt="@Model.ImageAlt" fetchpriority="high" style="view-transition-name: art-@Model.Slug">
     </div>
 </section>
 
-<section class="wrap band split">
-    <div>
-        <h2>@Model.DetailsHeading</h2>
-        <partial name="_Prop" model='(Model.DetailsProp, "beside")' />
-    </div>
-    <dl class="details">
-        @foreach (var item in Model.Details)
+@if (Model.WhatToExpect.Count > 0)
+{
+    <section class="wrap band lists">
+        @foreach (var (title, items, tone) in new[] { ("What children can expect", Model.WhatToExpect, "sky"), ("Learning opportunities", Model.WhatTheyLearn, "mint") })
         {
-            <div><dt>@item.Title</dt><dd>@item.Text</dd></div>
+            <div class="tone-@tone">
+                <h2>@title</h2>
+                <ul class="ticks">
+                    @foreach (var item in items)
+                    {
+                        <li>@item</li>
+                    }
+                </ul>
+            </div>
         }
-    </dl>
-</section>
+    </section>
+}
 
-<section class="ideas">
-    <div class="wrap band">
-        <partial name="_Prop" model='(Model.IdeasProp, "peek")' />
-        <h2>@Model.IdeasHeading</h2>
-        <ul>
-            @foreach (var item in Model.Ideas)
-            {
-                <li><h3>@item.Title</h3><p>@item.Text</p></li>
-            }
-        </ul>
-    </div>
-</section>
+<partial name="_Approach" />
 
-<section class="wrap band split">
-    <div>
-        <h2>Questions people ask</h2>
-        <partial name="_Prop" model='("chat", "beside")' />
-    </div>
-    <div class="faq">
-        @foreach (var item in Model.Questions)
-        {
-            <details><summary>@item.Title</summary><p>@item.Text</p></details>
-        }
-        <p>Wondering about safety? See <a href="/about#safety">the questions worth asking us</a>.</p>
-    </div>
-</section>
-
-<section class="wrap band enquire-inline" id="enquire">
-    <div>
-        <h2>Tell us what you’re planning</h2>
-        <p class="lead">We’ll contact you directly to talk it through. It helps to know:</p>
-        <ul class="ticks">
-            @foreach (var item in Model.HelpfulToKnow)
-            {
-                <li>@item</li>
-            }
-        </ul>
-        <p>No need to have it all worked out.</p>
-    </div>
-    <div class="form-card">
-        <partial name="_EnquiryForm" model="new EnquiryForm { Experience = Model.Slug }" />
-    </div>
-</section>
+<partial name="_Enquire" model="form" />

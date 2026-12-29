@@ -1,4 +1,4 @@
-@model string?
+@model (bool School, string? Reference)
 @inject Microsoft.Extensions.Options.IOptions<SiteOptions> Site
 @{
     ViewData["Title"] = "Thank you";
@@ -6,11 +6,19 @@
 }
 <div class="wrap centred">
     <img src="~/img/flask.webp" width="1260" height="1680" alt="">
-    <h1>Thank you, we’ve got your enquiry</h1>
-    <p class="lead">We’ll read it and contact you directly@(time == "" ? "" : $", usually {time},") to talk about what you have in mind. Nothing is booked yet, and there’s nothing to pay.</p>
-    @if (Model is not null)
+    @if (Model.School)
     {
-        <p class="reference">Your reference is <strong>@Model</strong>. Keep it in case you need to ask us about this enquiry.</p>
+        <h1>Thank you for your interest in working with GROWND.</h1>
+        <p class="lead">We’ve received your enquiry and look forward to discussing potential opportunities.@(time == "" ? null : $" We usually reply {time}.")</p>
+    }
+    else
+    {
+        <h1>Thank you for getting in touch with GROWND!</h1>
+        <p class="lead">We’ve received your enquiry and will be in touch using the contact details you’ve provided@(time == "" ? null : $", usually {time}").</p>
+    }
+    @if (Model.Reference is not null)
+    {
+        <p class="reference">Your reference is <strong>@Model.Reference</strong>. Keep it in case you need to ask us about this enquiry.</p>
     }
     <p><a class="button" href="/">Back to the home page</a></p>
 </div>

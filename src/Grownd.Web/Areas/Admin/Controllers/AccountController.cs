@@ -1,5 +1,5 @@
 using Grownd.Web.Areas.Admin.Models;
-using Grownd.Web.Modules.Accounts;
+using Grownd.Web.Features.Accounts;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
@@ -35,6 +35,21 @@ public class AccountController(SignInManager<AdminUser> signIn, UserManager<Admi
             SignInController.AddPasswordErrors(this, result);
         }
         return View(nameof(Index), me);
+    }
+
+    /// <summary>The password again, so that nobody can do this on a computer that was left signed in.</summary>
+    [HttpPost("/admin/account/new-phone")]
+    public async Task<IActionResult> NewPhone(NewPhoneForm form)
+    {
+        var me = await MeAsync();
+        if (ModelState.IsValid && !await users.CheckPasswordAsync(me, form.Password!))
+            ModelState.AddModelError(nameof(form.Password), "That is not your password");
+        if (!ModelState.IsValid)
+            return View(nameof(Index), me);
+
+        await accounts.ForgetPhoneAsync(me);
+        await signIn.RefreshSignInAsync(me);
+        return RedirectToAction("Index", "TwoStep");
     }
 
     private async Task<AdminUser> MeAsync() => (await users.GetUserAsync(User))!;

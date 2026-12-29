@@ -1,15 +1,16 @@
 using Grownd.Web.Areas.Admin.Models;
 using Grownd.Web.Data;
-using Grownd.Web.Modules.Accounts;
-using Grownd.Web.Modules.Enquiries;
-using Grownd.Web.Modules.Notifications;
+using Grownd.Web.Features.Accounts;
+using Grownd.Web.Features.Enquiries;
+using Grownd.Web.Features.Experiences;
+using Grownd.Web.Features.Notifications;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace Grownd.Web.Areas.Admin.Controllers;
 
-public record EnquiryList(List<Enquiry> Enquiries, int Total, int Page, int Pages, string? Search, EnquiryStatus? Status, string? About);
+public record EnquiryList(List<Enquiry> Enquiries, int Total, int Page, int Pages, string? Search, EnquiryStatus? Status, string? About, List<Service> Services);
 
 /// <summary>Finding enquiries, reading one, and moving it along.</summary>
 public class EnquiriesController(AppDbContext db, EnquiryService enquiries, AlertService alerts, UserManager<AdminUser> users) : AdminController
@@ -30,8 +31,12 @@ public class EnquiriesController(AppDbContext db, EnquiryService enquiries, Aler
         var total = await found.CountAsync();
         var pages = Math.Max(1, (total + PageSize - 1) / PageSize);
         page = Math.Clamp(page, 1, pages);
-        var list = await found.OrderByDescending(e => e.ReceivedAt).ThenByDescending(e => e.Id).Skip((page - 1) * PageSize).Take(PageSize).ToListAsync();
-        return View(new EnquiryList(list, total, page, pages, search?.Trim(), status, about));
+        var list = await found.Include(e => e.Service).OrderByDescending(e => e.ReceivedAt).ThenByDescending(e => e.Id).Skip((page - 1) * PageSize).Take(PageSize).ToListAsync();
+
+        // To choose from: what GROWND offers now, and whatever else people have asked about before.
+        var offered = ExperienceCatalogue.Choices.Select(choice => choice.Slug).ToList();
+        var services = await db.Services.AsNoTracking().Where(s => offered.Contains(s.Slug) || db.Enquiries.Any(e => e.Experience == s.Slug)).OrderBy(s => s.Name).ToListAsync();
+        return View(new EnquiryList(list, total, page, pages, search?.Trim(), status, about, services));
     }
 
     [HttpGet("/admin/enquiries/{reference}")]
@@ -48,9 +53,21 @@ public class EnquiriesController(AppDbContext db, EnquiryService enquiries, Aler
             return View(enquiry);
         }
 
-        await enquiries.UpdateAsync(enquiry, form.Status!.Value, form.Note, users.GetUserId(User)!);
-        Say("Saved.");
-        return RedirectToAction(nameof(Details), new { reference });
+        if (await enquiries.UpdateAsync(enquiry, form.Version, form.Status!.Value, form.Note, users.GetUserId(User)!))
+        {
+            Say("Saved.");
+            return RedirectToAction(nameof(Details), new { reference });
+        }
+
+        // Another admin was faster. The page shows the enquiry as it is now, and this admin's note is still in its box.
+        db.ChangeTracker.Clear();
+        if (await FindAsync(reference) is not { } newest)
+            return NotFound();
+        var who = newest.History.MaxBy(h => h.Id)?.ChangedBy?.Name ?? "Another admin";
+        ModelState.AddModelError("", $"{who} changed this enquiry while you had it open, so your change is not saved. This page now shows the newest version. Please check it, then save again.");
+        ViewData["Note"] = form.Note;
+        Response.StatusCode = StatusCodes.Status409Conflict;
+        return View(newest);
     }
 
     [HttpPost("/admin/enquiries/{reference}/send-again")]
@@ -79,5 +96,5 @@ public class EnquiriesController(AppDbContext db, EnquiryService enquiries, Aler
     }
 
     private Task<Enquiry?> FindAsync(string reference) =>
-        db.Enquiries.Include(e => e.Alerts).Include(e => e.History).ThenInclude(h => h.ChangedBy).AsSplitQuery().FirstOrDefaultAsync(e => e.Reference == reference);
+        db.Enquiries.Include(e => e.Service).Include(e => e.Alerts).Include(e => e.History).ThenInclude(h => h.ChangedBy).AsSplitQuery().FirstOrDefaultAsync(e => e.Reference == reference);
 }

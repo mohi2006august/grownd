@@ -1,6 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
-using Grownd.Web.Modules.Accounts;
+using Grownd.Web.Features.Accounts;
 using Microsoft.AspNetCore.Identity;
 using Xunit;
 
@@ -140,6 +140,27 @@ public class AccountTests(TestSite site) : IClassFixture<TestSite>
 
         await visitor.SendAsync("/admin/team", $"/admin/team/{leaver.Id}/switch", ("on", "true"));
         Assert.Equal("/admin", (await TryToSignInAsync(leaversComputer, leaver.Email!, TestSite.Password)).Path);
+    }
+
+    [Fact]
+    public async Task Opens_only_for_the_administrator_role()
+    {
+        var admin = await site.AddAdminAsync();
+        using var visitor = await site.SignInAsync(admin);
+
+        await site.With<UserManager<AdminUser>>(async users => await users.RemoveFromRoleAsync((await users.FindByIdAsync(admin.Id))!, AdminUser.Role));
+
+        Assert.StartsWith("/admin/sign-in", (await visitor.OpenAsync("/admin")).Path);
+        Assert.Equal("/admin/sign-in", (await TryToSignInAsync(visitor, admin.Email!, TestSite.Password)).Path);
+    }
+
+    [Fact]
+    public async Task Never_writes_a_password_in_the_log()
+    {
+        using var visitor = await site.SignInAsync(await site.AddAdminAsync());
+        await TryToSignInAsync(visitor, "nobody@team.example", "a-wrong-password-in-the-log");
+        Assert.DoesNotContain("a-wrong-password-in-the-log", site.Log.Text);
+        Assert.DoesNotContain(TestSite.Password, site.Log.Text);
     }
 
     [Fact]

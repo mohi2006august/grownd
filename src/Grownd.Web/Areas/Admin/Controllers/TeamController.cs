@@ -1,5 +1,5 @@
 using Grownd.Web.Areas.Admin.Models;
-using Grownd.Web.Modules.Accounts;
+using Grownd.Web.Features.Accounts;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -37,6 +37,16 @@ public class TeamController(UserManager<AdminUser> users, AccountService account
         if (await FindAnotherAsync(id) is not { IsActive: true } admin)
             return NotFound();
         await SendLinkAsync(admin);
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost("/admin/team/{id}/new-phone")]
+    public async Task<IActionResult> NewPhone(string id)
+    {
+        if (await FindAnotherAsync(id) is not { } admin)
+            return NotFound();
+        await accounts.ForgetPhoneAsync(admin);
+        Say($"{admin.Name} can now sign in with their password and set up another phone.");
         return RedirectToAction(nameof(Index));
     }
 

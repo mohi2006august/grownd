@@ -1,6 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
-using Grownd.Web.Modules.Experiences;
+using Grownd.Web.Features.Experiences;
 using Microsoft.AspNetCore.Routing;
 using Xunit;
 
@@ -37,9 +37,13 @@ public class PreviewTests(PreviewSite site) : IClassFixture<PreviewSite>
         var pages = Regex.Matches((await visitor.OpenAsync("/sitemap.xml")).Html, "<loc>(.+?)</loc>").Select(match => match.Groups[1].Value).ToList();
         Assert.Contains($"{address}/experiences/schools", pages);
         Assert.DoesNotContain(pages, page => page.Contains("admin"));
+        var titles = new HashSet<string>();
+        var descriptions = new HashSet<string>();
         foreach (var page in pages)
         {
             var html = (await visitor.OpenAsync(page)).Html;
+            Assert.True(titles.Add(Regex.Match(html, "<title>(.+?)</title>").Groups[1].Value), $"{page} has the title of another page.");
+            Assert.True(descriptions.Add(Regex.Match(html, "<meta name=\"description\" content=\"(.+?)\"").Groups[1].Value), $"{page} has the search description of another page.");
             Assert.Contains($"<link rel=\"canonical\" href=\"{page}\">", html);
             Assert.Contains($"<meta property=\"og:image\" content=\"{address}/img/share.jpg\">", html);
         }
@@ -115,25 +119,31 @@ public class BrokenDatabaseTests(BrokenDatabaseSite site) : IClassFixture<Broken
         var page = await visitor.SendAsync("/enquire", "/enquire", TestSite.Answers(("Message", "Keep these words")));
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, page.Status);
-        Assert.Contains("your message has not been sent", page.Text);
-        Assert.Contains("020 7946 0000", page.Text);
+        Assert.Contains("We could not send your enquiry. Please try again in a few minutes. You can also reach us on 020 7946 0000 or hello@grownd.test.", page.Text);
         Assert.Contains("Keep these words", page.Text);
+        Assert.Contains("An enquiry could not be saved.", site.Log.Text);
+        Assert.DoesNotContain("Keep these words", site.Log.Text);
+        Assert.DoesNotContain("robin@visitor.example", site.Log.Text);
     }
 }
 
 public static class PublicPages
 {
-    public static async Task OpenAllAsync(TestSite site)
+    public static List<string> In(TestSite site)
     {
         var pages = site.Pages(inDashboard: false)
             .Where(page => page.RoutePattern.Parameters.Count == 0 && page.Metadata.GetMetadata<IHttpMethodMetadata>()!.HttpMethods.Contains("GET"))
             .Select(page => "/" + page.RoutePattern.RawText!.TrimStart('/'))
             .Concat(ExperienceCatalogue.All.Select(experience => $"/experiences/{experience.Slug}"))
             .ToList();
-        Assert.True(pages.Count >= 11, $"Only {pages.Count} public pages were found.");
+        Assert.True(pages.Count >= 15, $"Only {pages.Count} public pages were found.");
+        return pages;
+    }
 
+    public static async Task OpenAllAsync(TestSite site)
+    {
         using var visitor = site.NewVisitor();
-        foreach (var path in pages)
+        foreach (var path in In(site))
             Assert.Equal((path, HttpStatusCode.OK), (path, (await visitor.OpenAsync(path)).Status));
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.OpenAsync("/no-such-page")).Status);
     }

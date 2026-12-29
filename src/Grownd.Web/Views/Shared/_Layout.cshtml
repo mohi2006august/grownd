@@ -1,9 +1,11 @@
 @inject Microsoft.Extensions.Options.IOptions<SiteOptions> Site
 @{
-    var title = ViewData["Title"] is string name ? $"{name} | GROWND" : "GROWND | Hands-on STEM for ages 4 to 16 in London";
-    var description = ViewData["Description"] ?? "STEM workshops, after-school clubs, science birthday parties and school partnerships in London, for children aged 4 to 16.";
+    var title = ViewData["Title"] is string name ? $"{name} | GROWND" : "GROWND | STEM experiences and learning for children";
+    var description = ViewData["Description"] ?? "GROWND is a STEM experiences and learning company making science, technology and creativity exciting for children.";
     var path = Context.Request.Path.Value ?? "/";
     var address = Site.Value.Link(path.ToLowerInvariant(), Context.Request);
+    // "page" is where someone is, "true" is the part of the website that it belongs to.
+    string? Here(string url) => path == url ? "page" : url == "/experiences" && path != "/experiences/schools" && (path.StartsWith("/experiences/") || path.StartsWith("/activities/")) || url == "/enquire" && path.StartsWith("/enquire/") ? "true" : null;
 }
 <!doctype html>
 <html lang="en-GB">
@@ -13,6 +15,8 @@
     <title>@title</title>
     <meta name="description" content="@description">
     <meta name="theme-color" content="#DCEEF5">
+    @* Folds the menu on a small screen before the page is first drawn. If site.js, which opens it, never arrives, the menu stays open. *@
+    <script>document.documentElement.classList.add('js')</script>
     @if (Context.Response.StatusCode == 200)
     {
         @* What WhatsApp, Facebook and others show when someone shares the page. *@
@@ -25,13 +29,14 @@
         <meta property="og:image" content="@Site.Value.Link("/img/share.jpg", Context.Request)">
         <meta property="og:image:width" content="1200">
         <meta property="og:image:height" content="630">
-        <meta property="og:image:alt" content="GROWND: science they can get their hands on. A toy-like science city with a clock tower, a big wheel and a rocket.">
+        <meta property="og:image:alt" content="GROWND: where curiosity comes to life. A toy-like science city with a clock tower, a big wheel and a rocket.">
         <meta name="twitter:card" content="summary_large_image">
     }
     <link rel="icon" href="~/favicon.ico" sizes="32x32">
     <link rel="icon" href="~/img/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="~/img/apple-touch-icon.png">
     <link rel="preload" href="~/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="~/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
     @await RenderSectionAsync("Head", required: false)
 </head>
@@ -41,19 +46,17 @@
     <header class="site-header">
         <div class="wrap">
             <a class="logo" href="/" aria-label="GROWND home"><partial name="_Logo" /></a>
-            <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav" hidden>
+            <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav">
                 <span>Menu</span>
                 <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 8h16M4 16h16" /></svg>
             </button>
             <nav id="site-nav" aria-label="Main">
                 <ul>
-                    @foreach (var item in ExperienceCatalogue.All)
+                    @foreach (var (url, name) in new[] { ("/experiences", "Our Experiences"), ("/experiences/schools", "Schools"), ("/about", "About GROWND"), ("/team", "Our Team") })
                     {
-                        var url = $"/experiences/{item.Slug}";
-                        <li><a href="@url" aria-current="@(path == url ? "page" : null)">@item.NavName</a></li>
+                        <li><a href="@url" aria-current="@Here(url)">@name</a></li>
                     }
-                    <li><a href="/about" aria-current="@(path == "/about" ? "page" : null)">About</a></li>
-                    <li><a class="button" href="/enquire" aria-current="@(path == "/enquire" ? "page" : null)">Make an enquiry</a></li>
+                    <li><a class="button" href="/enquire" aria-current="@Here("/enquire")">Get in Touch</a></li>
                 </ul>
             </nav>
         </div>
@@ -80,7 +83,8 @@
             <div class="wrap">
                 <div class="footer-brand">
                     <svg class="logo" viewBox="2 3 1562 348" role="img" aria-label="GROWND"><use href="#logo" /></svg>
-                    <p>Hands-on STEM experiences for ages 4 to 16, across London.</p>
+                    <p class="motto">Growing curiosity. Creating experiences.</p>
+                    <p><a class="button light" href="/enquire">Get in Touch</a></p>
                     @if (Site.Value.ContactEmail is { Length: > 0 } email)
                     {
                         <p><a href="mailto:@email">@email</a></p>
@@ -92,6 +96,7 @@
                 </div>
                 <nav aria-label="Footer">
                     <ul>
+                        <li><a href="/experiences">Our Experiences</a></li>
                         @foreach (var item in ExperienceCatalogue.All)
                         {
                             <li><a href="/experiences/@item.Slug">@item.Name</a></li>
@@ -99,8 +104,9 @@
                     </ul>
                     <ul>
                         <li><a href="/about">About GROWND</a></li>
+                        <li><a href="/team">Our Team</a></li>
                         <li><a href="/about#safety">Safety questions</a></li>
-                        <li><a href="/enquire">Make an enquiry</a></li>
+                        <li><a href="/experiences#questions">Questions and answers</a></li>
                         <li><a href="/privacy">Privacy</a></li>
                     </ul>
                 </nav>
@@ -108,7 +114,7 @@
             </div>
         </div>
     </footer>
-    <script src="~/js/site.js" asp-append-version="true" defer></script>
+    <script src="~/js/site.js" asp-append-version="true" defer onerror="document.documentElement.classList.remove('js')"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

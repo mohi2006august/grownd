@@ -1,18 +1,19 @@
 using Grownd.Web.Areas.Admin.Models;
-using Grownd.Web.Modules.Accounts;
-using Grownd.Web.Modules.Notifications;
+using Grownd.Web.Features.Accounts;
+using Grownd.Web.Features.Notifications;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Grownd.Web.Areas.Admin.Controllers;
 
-/// <summary>The only dashboard pages that open for someone who is signed out: signing in, and the way back from a forgotten password.</summary>
+/// <summary>The only dashboard pages that open for someone who is signed out: password, then code, and the way back from a forgotten password.</summary>
 [AllowAnonymous]
 public class SignInController(SignInManager<AdminUser> signIn, UserManager<AdminUser> users, AccountService accounts, ConnectionLimiter limiter) : AdminController
 {
     // The same words for a wrong password, an unknown address and a paused account, so the page never tells a stranger which addresses are real.
     private const string WrongPassword = "That email address and password don’t match an account, or the account is paused. After five wrong tries it pauses for 15 minutes.";
+    private const string WrongCode = "That code isn’t right, or the account is paused. After five wrong tries it pauses for 15 minutes.";
 
     [HttpGet("/admin/sign-in")]
     public IActionResult Index() => User.Identity!.IsAuthenticated ? RedirectToAction("Index", "Dashboard") : View(new SignInForm());
@@ -28,10 +29,39 @@ public class SignInController(SignInManager<AdminUser> signIn, UserManager<Admin
             users.PasswordHasher.HashPassword(new AdminUser { Name = "" }, form.Password!); // as slow as a real check, so the time gives nothing away either
 
         var result = await signIn.PasswordSignInAsync(email, form.Password!, isPersistent: false, lockoutOnFailure: true);
-        if (result.Succeeded) // back to the page they asked for, such as the enquiry in an alert email
-            return Url.IsLocalUrl(returnUrl) && returnUrl.StartsWith("/admin", StringComparison.OrdinalIgnoreCase) ? LocalRedirect(returnUrl) : RedirectToAction("Index", "Dashboard");
+        if (result.RequiresTwoFactor)
+            return RedirectToAction(nameof(Code), new { returnUrl });
+        if (result.Succeeded)
+            return LocalRedirect(PageAfterSignIn(returnUrl)); // if they still have to set up a phone, that page comes first (see AccountsSetup.cs)
 
         ModelState.AddModelError("", WrongPassword);
+        return View(form);
+    }
+
+    [HttpGet("/admin/sign-in/code")]
+    public async Task<IActionResult> Code() =>
+        await signIn.GetTwoFactorAuthenticationUserAsync() is null ? RedirectToAction(nameof(Index)) : View(new CodeForm());
+
+    [HttpPost("/admin/sign-in/code")]
+    public async Task<IActionResult> Code(CodeForm form, [FromQuery] string? returnUrl)
+    {
+        if (await signIn.GetTwoFactorAuthenticationUserAsync() is null)
+        {
+            Say("That took more than five minutes. Please start again with your password.");
+            return RedirectToAction(nameof(Index), new { returnUrl });
+        }
+        if (!MayTry() || !ModelState.IsValid)
+            return View(form);
+
+        // Six digits come from the app on the phone, and ten letters and digits are one of the spare codes.
+        var code = string.Concat(form.Code!.Where(char.IsLetterOrDigit)).ToUpperInvariant();
+        var result = code.Length == 10
+            ? await signIn.TwoFactorRecoveryCodeSignInAsync($"{code[..5]}-{code[5..]}")
+            : await signIn.TwoFactorAuthenticatorSignInAsync(code, isPersistent: false, rememberClient: false);
+        if (result.Succeeded)
+            return LocalRedirect(PageAfterSignIn(returnUrl));
+
+        ModelState.AddModelError("", WrongCode);
         return View(form);
     }
 

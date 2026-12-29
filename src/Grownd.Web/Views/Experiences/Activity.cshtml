@@ -1,0 +1,27 @@
+@model Activity
+@{
+    ViewData["Title"] = Model.Name;
+    ViewData["Description"] = Model.Summary;
+    var type = ExperienceCatalogue.Find(Model.Experience)!;
+    EnquiryForm form = type.ForParents ? new ParentEnquiryForm() : new SchoolEnquiryForm();
+    (form.Experience, form.Message) = (type.Slug, $"I’d like to ask about “{Model.Name}”.");
+}
+<section class="page-hero tone-@type.Tone">
+    <div class="wrap">
+        <div>
+            <p class="page-name"><a href="/experiences/@type.Slug">@type.Name</a></p>
+            <h1>@Model.Name</h1>
+            <p class="lead">@Model.Summary</p>
+            <ul class="facts"><li>Ages @Model.FromAge to @Model.ToAge</li><li>@Model.Category</li><li>@Model.Duration</li><li>@Model.Location</li></ul>
+            <p><a class="button large" href="#enquire">Get in Touch</a></p>
+        </div>
+        <img class="photo" src="@Url.Content($"~{Model.Photo}")" alt="@Model.PhotoAlt" width="1200" height="900" fetchpriority="high">
+    </div>
+</section>
+
+<section class="wrap band split">
+    <h2>What happens</h2>
+    <p class="lead">@Model.Text</p>
+</section>
+
+<partial name="_Enquire" model="form" />

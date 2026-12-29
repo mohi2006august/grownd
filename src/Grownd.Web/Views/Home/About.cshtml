@@ -1,6 +1,15 @@
 @{
-    ViewData["Title"] = "About";
-    ViewData["Description"] = "GROWND runs hands-on STEM experiences for children aged 4 to 16 in London. What we believe, and the safety questions worth asking us.";
+    ViewData["Title"] = "About GROWND";
+    ViewData["Description"] = "GROWND was created around a simple idea: children learn best when they are curious, involved and having fun. Our story, mission, vision and values.";
+    var values = new[]
+    {
+        ("magnifier", "Curiosity", "Encouraging children to ask questions, explore and discover."),
+        ("plane", "Creativity", "Making space for imagination, experimentation and original thinking."),
+        ("tubes", "Learning through experience", "Making education interactive, practical and memorable."),
+        ("magnet", "Accessibility", "Making STEM exciting and approachable for children with different interests and learning styles."),
+        ("ship", "Confidence", "Encouraging children to try new things, make mistakes and learn through exploration."),
+        ("molecule", "Community", "Creating opportunities for families, schools and communities to learn together."),
+    };
     var questions = new[]
     {
         new Detail("Who will be with the children?", "Ask who leads the session, how they were recruited and which criminal record checks they have had."),
@@ -14,23 +23,71 @@
 <section class="page-hero tone-sky">
     <div class="wrap">
         <div>
-            <h1>Curiosity needs somewhere to grow</h1>
-            <p class="lead">GROWND is a London company running hands-on STEM experiences for children aged 4 to 16, in clubs, at parties, at events and with schools.</p>
+            <p class="page-name">About GROWND</p>
+            <h1>Growing curiosity. Creating experiences.</h1>
+            <p class="lead">GROWND was created around a simple idea: children learn best when they are curious, involved and having fun. We bring science, technology, engineering and creativity into real-life experiences that children can enjoy, explore and remember.</p>
         </div>
         <img src="~/img/drift.webp" width="1540" height="1260" alt="A ringed planet, a molecule and a magnet floating together" fetchpriority="high">
     </div>
 </section>
 
-<section class="wrap band split">
+<section class="wrap band split tale">
     <div>
-        <h2>What we believe</h2>
+        <h2>Our Story</h2>
         <partial name="_Prop" model='("sprout", "beside")' />
     </div>
-    <dl class="details">
-        <div><dt>Hands before handouts</dt><dd>Children understand an idea better once they have poured it, built it or watched it fall over.</dd></div>
-        <div><dt>Wrong answers are useful</dt><dd>A failed test tells you what to try next. We leave time for that.</dd></div>
-        <div><dt>Playful, and properly planned</dt><dd>It should feel like an adventure to a child and look well organised to the adult in charge.</dd></div>
-    </dl>
+    <div>
+        <p class="lead">GROWND was born from a belief that learning should go beyond textbooks and traditional classrooms.</p>
+        <p>Science and technology shape the world around us, yet many children don’t always get the opportunity to experience how exciting these subjects can be.</p>
+        <p>We wanted to create something different: a platform where education meets entertainment, where curiosity is encouraged and where children can learn by doing.</p>
+        <p>Through interactive learning experiences, GROWND aims to make STEM accessible, exciting and memorable.</p>
+        <p>We are building a space where children can experiment, explore their interests and discover the joy of learning.</p>
+    </div>
+</section>
+
+<section class="night">
+    <div class="wrap band">
+        <div class="statement">
+            <p class="big-words">GROWND combines education and entertainment to create experiences where children don’t simply watch science happen – they become part of it.</p>
+            <div>
+                <p>Through interactive STEM workshops, our aim is to make learning accessible, engaging and enjoyable beyond the traditional classroom.</p>
+                <p>We want children to ask questions, experiment, solve problems, think creatively and develop confidence in their own ideas.</p>
+            </div>
+        </div>
+        <div class="tiles two">
+            <div class="tone-mint"><partial name="_Prop" model='("atom", "perch")' /><h2>Our mission</h2><p>To inspire curiosity and make STEM education exciting, accessible and enjoyable through creative, interactive and memorable experiences.</p></div>
+            <div class="tone-periwinkle"><partial name="_Prop" model='("planet", "perch")' /><h2>Our vision</h2><p>To become a leading STEM experiences and learning brand, creating opportunities for children and young people to explore science, technology and innovation through experiences, education and creativity.</p></div>
+        </div>
+    </div>
+</section>
+
+<partial name="_Approach" />
+
+<section class="wrap band">
+    <h2 class="big">Our values</h2>
+    <partial name="_Tiles" model="values" />
+</section>
+
+<section class="wrap">
+    <div class="trust">
+        <div>
+            <h2>What makes GROWND different?</h2>
+            <p>GROWND brings together education, entertainment and <span class="unbroken">hands-on</span> experiences.</p>
+            <p>Rather than simply teaching scientific concepts, we create opportunities for children to experience them.</p>
+            <p><a class="button" href="/experiences">Explore Our Experiences</a></p>
+        </div>
+        <div class="sheet-of-paper">
+            <partial name="_Prop" model='("gears", "on-paper")' />
+            <h3>Our approach focuses on</h3>
+            <ul>
+                <li>Learning through doing rather than just listening.</li>
+                <li>Experiences that combine science, creativity and fun.</li>
+                <li>Opportunities to explore different areas of STEM.</li>
+                <li>Activities designed to encourage curiosity and problem-solving.</li>
+                <li>Experiences that children can share with friends, families and communities.</li>
+            </ul>
+        </div>
+    </div>
 </section>
 
 <section class="ideas" id="safety">
@@ -44,8 +101,8 @@
                 <li><h3>@q.Title</h3><p>@q.Text</p></li>
             }
         </ul>
-        <p>The government publishes <a href="https://www.gov.uk/government/publications/keeping-children-safe-in-out-of-school-settings">guidance on keeping children safe in out-of-school settings</a>. If a child is in immediate danger, call 999.</p>
+        <p>The government publishes <a href="https://www.gov.uk/government/publications/guidance-for-parents-and-carers-on-safeguarding-children-in-out-of-school-settings">a guide for parents and carers</a> on the safety arrangements to expect from clubs, tutors and coaches. If a child is in immediate danger, call 999.</p>
     </div>
 </section>
 
-<partial name="_Closing" model='("Have a question of your own?", (string?)null, "Ask us", "/enquire?about=something-else")' />
+<partial name="_Closing" model='("Have a question of your own?", (string?)null)' />

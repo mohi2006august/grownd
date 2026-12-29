@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-using Grownd.Web.Modules.Enquiries;
+using Grownd.Web.Features.Enquiries;
 
 namespace Grownd.Web.Areas.Admin.Models;
 
@@ -8,6 +8,16 @@ namespace Grownd.Web.Areas.Admin.Models;
 public class SignInForm
 {
     [Required(ErrorMessage = "Enter your email address")] public string? Email { get; set; }
+    [Required(ErrorMessage = "Enter your password")] public string? Password { get; set; }
+}
+
+public class CodeForm
+{
+    [Required(ErrorMessage = "Enter the code")] public string? Code { get; set; }
+}
+
+public class NewPhoneForm
+{
     [Required(ErrorMessage = "Enter your password")] public string? Password { get; set; }
 }
 
@@ -49,4 +59,7 @@ public class UpdateEnquiryForm
 {
     [Required(ErrorMessage = "Choose a status")] public EnquiryStatus? Status { get; set; }
     [StringLength(500, ErrorMessage = "The note must be 500 characters or fewer")] public string? Note { get; set; }
+
+    /// <summary>Which version of the enquiry the admin was looking at.</summary>
+    public int Version { get; set; }
 }

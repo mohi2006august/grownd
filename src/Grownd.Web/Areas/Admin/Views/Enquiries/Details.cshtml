@@ -1,23 +1,21 @@
 @model Enquiry
 @{
     ViewData["Title"] = $"Enquiry from {Model.Name}";
-    var about = ExperienceCatalogue.NameOf(Model.Experience);
-    var answers = new (string Question, string? Answer)[]
-    {
-        ("School or organisation", Model.Organisation), ("Ages", Model.Ages), ("Number of children", Model.GroupSize?.ToString()), ("When", Model.When), ("Postcode or area", Model.Area),
-    };
+    // The first three are on only one of the two forms, so they are left out when they are empty.
+    var answers = new (string Question, string? Answer)[] { ("School or organisation", Model.Organisation), ("Age range", Model.Ages), ("Location or postcode", Model.Area) }.Where(a => a.Answer is not null)
+        .Concat([("Preferred date", Model.When), (Model.Organisation is null ? "Number of children" : "Number of students", Model.GroupSize?.ToString())]);
     var unsent = Model.Alerts.Any(a => a.State != AlertState.Sent);
 }
 <p><a href="/admin/enquiries">All enquiries</a></p>
 <h1>@Model.Name</h1>
-<p class="lead">@about. Received @LondonTime.Show(Model.ReceivedAt). Reference @Model.Reference.</p>
+<p class="lead">@Model.Service!.Name. Received @LondonTime.Show(Model.ReceivedAt). Reference @Model.Reference.</p>
 <partial name="_Errors" />
 
 <div class="two-columns">
     <div>
         <section class="box">
             <h2>What they asked</h2>
-            <p class="their-words">@Model.Message</p>
+            @if (Model.Message == "") { <p class="none">They left the message empty.</p> } else { <p class="their-words">@Model.Message</p> }
             <dl class="answers">
                 <div><dt>Email</dt><dd><a href="mailto:@Uri.EscapeDataString(Model.Email).Replace("%40", "@")?subject=@Uri.EscapeDataString($"Your GROWND enquiry {Model.Reference}")">@Model.Email</a></dd></div>
                 <div><dt>Phone</dt><dd>@if (Model.Phone is null) { <span class="none">Not given</span> } else { <a href="tel:@string.Concat(Model.Phone.Where(c => char.IsAsciiDigit(c) || c == '+'))">@Model.Phone</a> }</dd></div>
@@ -49,6 +47,7 @@
             <h2>Status</h2>
             <form method="post" class="stack" novalidate>
                 @Html.AntiForgeryToken()
+                <input type="hidden" name="Version" value="@Model.Version">
                 <fieldset class="field choices">
                     <legend class="visually-hidden">Status</legend>
                     <div>
@@ -85,7 +84,7 @@
                         {
                             case AlertState.Sent: <span>Sent @LondonTime.Show(alert.SentAt!.Value)</span> break;
                             case AlertState.Failed: <span>Not sent after @alert.Tries tries, so we have stopped trying.</span> break;
-                            case AlertState.Waiting when alert.Tries == 0: <span>On its way</span> break;
+                            case AlertState.Pending when alert.Tries == 0: <span>On its way</span> break;
                             default: <span>Not sent yet. Next try @LondonTime.Show(alert.NextTryAt).</span> break;
                         }
                         @if (alert.LastError is not null) { <span class="small">Reason: @alert.LastError</span> }

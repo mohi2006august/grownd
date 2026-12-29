@@ -45,6 +45,11 @@ Unattended-Upgrade::Automatic-Reboot "true";
 Unattended-Upgrade::Automatic-Reboot-Time "04:30";
 END
 
+    # The log of everything on this server, the website included: a new file every week, gone after about two months. The privacy page says the same.
+    install -d /etc/systemd/journald.conf.d
+    printf '[Journal]\nStorage=persistent\nMaxFileSec=1week\nMaxRetentionSec=60day\nSystemMaxUse=500M\n' >/etc/systemd/journald.conf.d/grownd.conf
+    systemctl restart systemd-journald
+
     # Caddy's makers leave this off: if it ever crashes, it starts again.
     install -d /etc/systemd/system/caddy.service.d
     printf '[Service]\nRestart=always\nRestartSec=3\n' >/etc/systemd/system/caddy.service.d/grownd.conf

@@ -1,10 +1,12 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using Grownd.Web;
 using Grownd.Web.Data;
-using Grownd.Web.Modules.Accounts;
-using Grownd.Web.Modules.Enquiries;
-using Grownd.Web.Modules.Notifications;
+using Grownd.Web.Features.Accounts;
+using Grownd.Web.Features.Enquiries;
+using Grownd.Web.Features.Notifications;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Routing;
@@ -27,6 +29,7 @@ public class TestSite : IAsyncLifetime
 
     public TestClock Clock { get; } = new();
     public TestMailbox Mailbox { get; } = new();
+    public TestLog Log { get; } = new();
     public WebApplication App { get; private set; } = null!;
     public Uri Address { get; private set; } = null!;
 
@@ -35,6 +38,10 @@ public class TestSite : IAsyncLifetime
     protected virtual bool WaitForDatabase => ConnectionString is not null;
     protected virtual string Url => "http://grownd.test";
     protected virtual bool HideFromSearch => false;
+    protected virtual bool TwoStepRequired => false;
+
+    /// <summary>Swaps a part of the website for a pretend one.</summary>
+    protected virtual void Change(IServiceCollection services) { }
 
     /// <summary>What GROWND fills in before launch day.</summary>
     protected virtual string[] Details =>
@@ -49,14 +56,16 @@ public class TestSite : IAsyncLifetime
             [
                 "--environment=Testing", "--applicationName=Grownd.Web", $"--contentRoot={WebsiteFolder}", "--urls=http://127.0.0.1:0", "--ForwardedHeaders_Enabled=true",
                 $"--ConnectionStrings:Grownd={ConnectionString}", $"--Site:Url={Url}", $"--Site:HideFromSearch={HideFromSearch}", .. Details,
-                "--Email:Host=127.0.0.1", $"--Email:Port={Mailbox.Port}", "--Email:Security=None", "--Email:From=website@grownd.test",
+                "--Email:Host=127.0.0.1", $"--Email:Port={Mailbox.Port}", "--Email:Security=None", "--Email:From=website@grownd.test", $"--Admins:TwoStepRequired={TwoStepRequired}",
             ],
             builder =>
             {
-                builder.Logging.ClearProviders();
+                builder.Logging.ClearProviders().AddProvider(Log);
                 builder.Services.AddSingleton<TimeProvider>(Clock);
+                builder.Services.AddSingleton<IStartupFilter, PageThatBreaks>();
                 foreach (var job in builder.Services.Where(s => s.ImplementationType == typeof(AlertWorker) || s.ImplementationType == typeof(OldEnquiryCleaner)).ToList())
                     builder.Services.Remove(job);
+                Change(builder.Services);
             });
         await App.StartAsync();
         Address = new Uri(App.Urls.Single());
@@ -100,24 +109,36 @@ public class TestSite : IAsyncLifetime
 
     public Visitor NewVisitor() => new(this);
 
-    /// <summary>Sends the public form with everything filled in. Give other answers to change some of them.</summary>
-    public async Task<string> SendEnquiryAsync(params (string Name, string Value)[] otherAnswers)
+    /// <summary>Sends the form for parents with everything filled in. Give other answers to change some of them.</summary>
+    public Task<string> SendEnquiryAsync(params (string Name, string Value)[] otherAnswers) => SendAsync("/enquire", Answers(otherAnswers));
+
+    /// <summary>The same with the form for schools.</summary>
+    public Task<string> SendSchoolEnquiryAsync(params (string Name, string Value)[] otherAnswers) => SendAsync("/enquire/schools", SchoolAnswers(otherAnswers));
+
+    private async Task<string> SendAsync(string form, (string Name, string Value)[] answers)
     {
         using var visitor = NewVisitor();
-        var page = await visitor.SendAsync("/enquire", "/enquire", Answers(otherAnswers));
+        var page = await visitor.SendAsync(form, form, answers);
         return page.Reference ?? throw new InvalidOperationException($"The enquiry was not accepted: {page.Text}");
     }
 
-    public static (string Name, string Value)[] Answers(params (string Name, string Value)[] otherAnswers)
+    public static (string Name, string Value)[] Answers(params (string Name, string Value)[] otherAnswers) => Replace(new()
     {
-        var answers = new Dictionary<string, string>
-        {
-            ["Experience"] = "birthday-parties", ["Name"] = "Robin Example", ["Email"] = "robin@visitor.example", ["Phone"] = "020 7946 0123", ["Ages"] = "6 to 8",
-            ["GroupSize"] = "15", ["When"] = "March", ["Area"] = "SE15", ["Message"] = "A party about volcanoes, please.",
-        };
+        ["Experience"] = "stem-workshops", ["Name"] = "Robin Example", ["Email"] = "robin@visitor.example", ["Phone"] = "020 7946 0123", ["Ages"] = "6 to 8",
+        ["GroupSize"] = "15", ["When"] = "March", ["Area"] = "SE15", ["Message"] = "Something with volcanoes, please.",
+    }, otherAnswers);
+
+    public static (string Name, string Value)[] SchoolAnswers(params (string Name, string Value)[] otherAnswers) => Replace(new()
+    {
+        ["Experience"] = "schools", ["Name"] = "Pat Teacher", ["Organisation"] = "Riverside School", ["Email"] = "pat@school.example", ["Phone"] = "020 7946 0999",
+        ["GroupSize"] = "60", ["When"] = "Spring term", ["Message"] = "A day for two classes, please.",
+    }, otherAnswers);
+
+    private static (string, string)[] Replace(Dictionary<string, string> answers, (string Name, string Value)[] otherAnswers)
+    {
         foreach (var (name, value) in otherAnswers)
             answers[name] = value;
-        return answers.Select(a => (a.Key, a.Value)).ToArray();
+        return [.. answers.Select(a => (a.Key, a.Value))];
     }
 
     /// <summary>Adds an admin who has already chosen the password above.</summary>
@@ -126,7 +147,10 @@ public class TestSite : IAsyncLifetime
         var email = $"{Guid.NewGuid():N}@team.example";
         var admin = new AdminUser { Name = name, UserName = email, Email = email, EmailConfirmed = hasPassword, GetsAlerts = getsAlerts };
         await With<UserManager<AdminUser>>(async users =>
-            Assert.True((hasPassword ? await users.CreateAsync(admin, Password) : await users.CreateAsync(admin)).Succeeded));
+        {
+            Assert.True((hasPassword ? await users.CreateAsync(admin, Password) : await users.CreateAsync(admin)).Succeeded);
+            Assert.True((await users.AddToRoleAsync(admin, AdminUser.Role)).Succeeded);
+        });
         return admin;
     }
 
@@ -160,6 +184,30 @@ public class TestSite : IAsyncLifetime
             throw new InvalidOperationException("The tests need a MySQL server. See README.md.");
         return new MySqlConnectionStringBuilder(server) { Database = $"grownd_test_{Guid.NewGuid():N}" }.ConnectionString;
     }
+}
+
+/// <summary>Everything that the website writes to its log.</summary>
+public sealed class TestLog : ILoggerProvider, ILogger
+{
+    private readonly ConcurrentQueue<string> _lines = new();
+
+    public string Text => string.Join('\n', _lines);
+
+    public ILogger CreateLogger(string category) => this;
+    public bool IsEnabled(LogLevel level) => true;
+    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+    public void Log<TState>(LogLevel level, EventId id, TState state, Exception? error, Func<TState, Exception?, string> words) => _lines.Enqueue($"{level}: {words(state, error)} {error}");
+    public void Dispose() { }
+}
+
+/// <summary>Adds /breaks, a page that always fails, to see what a visitor gets when something unexpected happens.</summary>
+public class PageThatBreaks : IStartupFilter
+{
+    public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> website) => app =>
+    {
+        website(app);
+        app.Map("/breaks", page => page.Run(_ => throw new InvalidOperationException("A technical detail")));
+    };
 }
 
 public class TestClock : TimeProvider

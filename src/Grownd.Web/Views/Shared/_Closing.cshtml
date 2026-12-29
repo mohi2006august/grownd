@@ -1,5 +1,5 @@
 @* The last word on a page, with objects floating around it. *@
-@model (string Heading, string? Text, string Button, string Url)
+@model (string Heading, string? Text)
 <section class="closing">
     <partial name="_Prop" model='("planet", "at-1")' />
     <partial name="_Prop" model='("tubes", "at-2")' />
@@ -13,6 +13,6 @@
         {
             <p class="lead">@Model.Text</p>
         }
-        <p><a class="button large" href="@Model.Url">@Model.Button</a></p>
+        <p class="actions"><a class="button large" href="/enquire">Get in Touch</a> <a class="button large quiet" href="/enquire/schools">Partner With GROWND</a></p>
     </div>
 </section>

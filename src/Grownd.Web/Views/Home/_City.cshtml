@@ -2,7 +2,8 @@
 @* The miniature city behind the headline. Decorative: the headline and captions say everything it shows.
    Every picture is drawn beforehand by tools/render-stills, and home.js slides, scales and fades them.
    Planes run from back to front. Nearer planes move further as the camera travels, which gives the scene its depth.
-   Anything marked idle has an endless little movement of its own, which stops while it can't be seen. *@
+   Anything marked idle has an endless little movement of its own, which stops while it can't be seen.
+   The pictures are lazy so that the styles, the headline and the skyline behind it come first. Otherwise a slow connection has to carry everything at once. *@
 @functions {
     // Each picture's width, height and ground point (measured from its top left), in scene units. tools/render-stills prints these.
     static readonly Dictionary<string, (double W, double H, double X, double Y)> Art = new()
@@ -26,8 +27,8 @@
     }
 
     // A picture, with the ones laid over it after dark: the same thing with its lamps off, then a clear one holding only the light. Those load later.
-    static IHtmlContent Picture(string art, bool lights = true) => new HtmlString(
-        $"<img src=\"/img/city/{art}.webp\" alt=\"\"><img class=\"dark\" data-src=\"/img/city/{art}-dark.webp\" alt=\"\">" + (lights ? $"<img class=\"lights\" data-src=\"/img/city/{art}-lights.webp\" alt=\"\">" : ""));
+    static IHtmlContent Picture(string art, bool lights = true, bool first = false) => new HtmlString(
+        $"<img src=\"/img/city/{art}.webp\" alt=\"\"{(first ? "" : " loading='lazy'")}><img class=\"dark\" data-src=\"/img/city/{art}-dark.webp\" alt=\"\">" + (lights ? $"<img class=\"lights\" data-src=\"/img/city/{art}-lights.webp\" alt=\"\">" : ""));
 }
 @{
     var pods = new[] { "teal", "lime", "periwinkle", "aqua" };
@@ -42,14 +43,14 @@
     <div class="moon" data-moon><canvas></canvas></div>
 
     <div class="plane" data-depth="0.3">
-        <div class="mark cloud idle" style="@At("cloud-a", 4.4, 11.9, 1.2)"><img src="~/img/city/cloud-a.webp" alt=""></div>
-        <div class="mark cloud slow idle" style="@At("cloud-b", 11.2, 11.2, 0.9)"><img src="~/img/city/cloud-b.webp" alt=""></div>
-        <div class="mark cloud slow idle" style="@At("cloud-b", -11.6, 12.6, 0.8)"><img src="~/img/city/cloud-b.webp" alt=""></div>
+        <div class="mark cloud idle" style="@At("cloud-a", 4.4, 11.9, 1.2)"><img src="~/img/city/cloud-a.webp" alt="" loading="lazy"></div>
+        <div class="mark cloud slow idle" style="@At("cloud-b", 11.2, 11.2, 0.9)"><img src="~/img/city/cloud-b.webp" alt="" loading="lazy"></div>
+        <div class="mark cloud slow idle" style="@At("cloud-b", -11.6, 12.6, 0.8)"><img src="~/img/city/cloud-b.webp" alt="" loading="lazy"></div>
         @foreach (var (art, x, y, size) in bursts)
         {
             <canvas class="mark burst" data-burst="@art" style="@At("burst-" + art, x, y, size)"></canvas>
         }
-        <div class="mark strip" style="@At("far", 0, 3.25)">@Picture("far")</div>
+        <div class="mark strip" style="@At("far", 0, 3.25)">@Picture("far", first: true)</div>
     </div>
 
     <div class="plane" data-depth="0.72">
@@ -61,7 +62,7 @@
                 <div class="pods">
                     @for (var i = 0; i < 12; i++)
                     {
-                        <i class="pod" style="--a:@(i * 30)deg"><img class="cabin idle" src="~/img/city/pod-@(pods[i % 4]).webp" alt=""></i>
+                        <i class="pod" style="--a:@(i * 30)deg"><img class="cabin idle" src="~/img/city/pod-@(pods[i % 4]).webp" alt="" loading="lazy"></i>
                     }
                 </div>
             </div>

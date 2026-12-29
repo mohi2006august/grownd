@@ -1,0 +1,258 @@
+/* The team page: a flight from the hills into space that meets one person at each stop. Only this page loads it. The tokens and shared pieces are in site.css.
+   As it comes, it is a plain page with a row for each person. With .pinned the section is tall, its stage stays in place, and team.js flies through it by the scroll. */
+.team .site-header .wrap { background: var(--white); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.flight {
+  --m: clamp(50px, 7.4vw, 88px); /* one unit of a suit: a suit is 4.6 tall, and the window in its helmet 1.8 wide */
+  --u: max(5.4vw, 60px); /* one unit of the land */
+  --edge: max(20px, (100% - 1240px) / 2);
+  --spring: linear(0, 0.091 3%, 0.3 6%, 0.547 9%, 0.775 12%, 1 16%, 1.118 20%, 1.148 24%, 1.123 28%, 1.076 32%, 1.03 36%, 0.988 42%, 0.978 48%, 0.986 54%, 0.996 60%, 1.003 68%, 1.002 78%, 1 90%, 1);
+  position: relative; margin-top: -80px;
+}
+/* The whole stage listens for taps, so without this a phone would flash all of it. */
+.flight { -webkit-tap-highlight-color: transparent; }
+.flight .stage { min-height: 0; background: linear-gradient(#b9dcec, #e3f3f7 62%, #d5ecea); }
+.flight .lead { color: var(--navy); }
+
+/* ---------- solid things ---------- */
+/* An astronaut, or a window with a photo: pictures at different depths in one 3D space, around the middle of the thing. Nothing between .tilt and a picture may clip, fade or filter, because that would press the space flat. */
+.figure { position: absolute; left: 50%; top: 52%; width: 0; height: 0; perspective: calc(14 * var(--m)); perspective-origin: 0 0; pointer-events: none; -webkit-user-select: none; user-select: none; }
+.tilt, .flip, .float { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
+.layer, .face-window, .portrait, .lift, .glow, .wind { --k: calc(1 - var(--z, 0) / 14); position: absolute; max-width: none; transform: translateZ(calc(var(--z, 0) * var(--m))) scale(var(--k)); } /* --k undoes what depth does to a size, so that everything lines up when seen from the front */
+.layer {
+  left: calc((var(--ax) * var(--k) - var(--px)) * var(--m)); top: calc((var(--ay) * var(--k) * -1 - var(--py)) * var(--m)); width: calc(var(--w) * var(--m)); height: calc(var(--h) * var(--m));
+  transform-origin: calc(var(--px) * var(--m)) calc(var(--py) * var(--m));
+}
+.figure :is(.layer, .portrait, .orbiter img) { pointer-events: auto; cursor: pointer; }
+.float { animation: float 2.7s ease-in-out infinite alternate; }
+.maker .float { animation-duration: 2.1s; } .dreamer .astronaut .float { animation: tumble 5.4s ease-in-out infinite alternate; }
+.world .float { animation: hover 3.6s ease-in-out infinite alternate; }
+@keyframes float { from { transform: translateY(calc(0.1 * var(--m))) rotate(-1.7deg); } to { transform: translateY(calc(-0.12 * var(--m))) rotate(1.9deg); } }
+@keyframes tumble { from { transform: translateY(calc(0.14 * var(--m))) rotate(-6deg); } to { transform: translateY(calc(-0.16 * var(--m))) rotate(5deg); } }
+@keyframes hover { from { transform: translateY(calc(0.05 * var(--m))) rotateZ(-1.2deg) rotateY(-3deg); } to { transform: translateY(calc(-0.06 * var(--m))) rotateZ(1.2deg) rotateY(3deg); } }
+
+/* ---------- the photo ---------- */
+/* It fills the window. If its background is transparent, team.js adds .leaning: then only the lower half of the rim is in front, and the head leans out over the upper half. */
+.portrait { left: calc(-2.24 * var(--m)); top: calc(-2.24 * var(--m)); width: calc(4.48 * var(--m)); height: calc(4.48 * var(--m)); overflow: hidden; border-radius: 50%; }
+.portrait::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 calc(0.1 * var(--m)) calc(0.32 * var(--m)) rgb(16 47 70 / 0.42); }
+.photo { position: absolute; left: -4%; top: -4%; width: 108%; height: 108%; max-width: none; object-fit: cover; object-position: 50% 30%; }
+/* As the photo arrives, a glint runs over the glass. */
+.portrait::before { content: ""; position: absolute; z-index: 1; inset: -10% -50%; background: linear-gradient(105deg, transparent 43%, rgb(255 255 255 / 0.6) 50%, transparent 57%); translate: -60% 0; }
+.pinned .open .portrait::before { translate: 60% 0; transition: translate 1.2s ease-out 420ms; }
+.leaning { top: calc(-3.2 * var(--m)); height: calc(5.44 * var(--m)); border-radius: 0 0 calc(2.24 * var(--m)) calc(2.24 * var(--m)); }
+.leaning::before, .leaning::after { display: none; }
+.leaning .photo { left: 0; top: auto; bottom: calc(-0.3 * var(--m)); width: 100%; height: calc(5.4 * var(--m)); object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 calc(0.05 * var(--m)) calc(0.12 * var(--m)) rgb(16 47 70 / 0.4)); }
+.rim { --hole: radial-gradient(circle at calc(var(--px) * var(--m)) calc(var(--py) * var(--m)), transparent calc(2.11 * var(--m)), #000000 calc(2.11 * var(--m) + 1px)); -webkit-mask-image: var(--hole); mask-image: var(--hole); pointer-events: none !important; }
+.leaning + .rim { clip-path: inset(calc(var(--py) * var(--m)) 0 0); }
+/* Things that circle around the window, in front and behind, and always face us. Two beads run along the rim, and pass behind a head that leans out. */
+.orbiter, .bead, .runner { position: absolute; width: calc(var(--d) * var(--m)); height: calc(var(--d) * var(--m)); }
+.orbiter img, .bead img, .runner img { width: 100%; max-width: none; }
+.orbiter { --d: 1.35; left: calc(-0.675 * var(--m)); top: calc(0.1 * var(--m)); animation: orbit 14s linear infinite; }
+.orbiter + .orbiter { animation-delay: -7s; }
+@keyframes orbit {
+  from { transform: rotateZ(-10deg) rotateX(74deg) rotateZ(0turn) translateX(calc(3 * var(--m))) rotateZ(0turn) rotateX(-74deg) rotateZ(10deg); }
+  to { transform: rotateZ(-10deg) rotateX(74deg) rotateZ(1turn) translateX(calc(3 * var(--m))) rotateZ(-1turn) rotateX(-74deg) rotateZ(10deg); }
+}
+.runner { --d: 0.42; left: calc(-0.21 * var(--m)); top: calc(-0.21 * var(--m)); animation: patrol 11s linear infinite; }
+.runner + .runner { animation-delay: -5.5s; }
+@keyframes patrol {
+  from { transform: translateZ(1.4px) rotateX(0.7deg) rotateZ(0turn) translateX(calc(2.36 * var(--m))) rotateZ(0turn); }
+  to { transform: translateZ(1.4px) rotateX(0.7deg) rotateZ(1turn) translateX(calc(2.36 * var(--m))) rotateZ(-1turn); }
+}
+
+/* ---------- an astronaut ---------- */
+.wave { --side: -1; animation: wave 4.4s ease-in-out infinite; }
+.maker .wave { --side: 1; }
+@keyframes wave { 0%, 50%, to { rotate: 0deg; } 58% { rotate: calc(var(--side) * -26deg); } 66% { rotate: calc(var(--side) * 9deg); } 74% { rotate: calc(var(--side) * -24deg); } 82% { rotate: calc(var(--side) * 8deg); } 91% { rotate: calc(var(--side) * -14deg); } }
+/* A friendly face behind the glass, and a visor that slides up into the helmet to say hello. */
+.face-window { --z: -0.14; --glow: #9ff3df; left: calc(-1.1 * var(--m)); top: calc(-2.17 * var(--m)); width: calc(2.3 * var(--m)); height: calc(2.3 * var(--m)); overflow: hidden; border-radius: 50%; background: radial-gradient(circle at 50% 36%, #22667f, #123d56 55%, #0a2335); }
+.maker .face-window { --glow: #b3dcff; } .dreamer .face-window { --glow: #dcf791; }
+.face { position: absolute; inset: 0; }
+.eye { position: absolute; left: 32%; top: 38%; width: 11%; height: 19%; border-radius: 99px; background: linear-gradient(#ffffff, var(--glow) 55%); box-shadow: 0 0 calc(0.2 * var(--m)) var(--glow); animation: blink 5.3s infinite; }
+.eye + .eye { left: 57%; }
+.mouth { position: absolute; left: 43%; top: 60%; width: 14%; height: 8%; border: solid var(--glow); border-width: 0 0 calc(0.055 * var(--m)); border-radius: 0 0 50% 50% / 0 0 100% 100%; }
+.maker .eye { top: 40%; height: 15%; animation-delay: -2s; } .maker .eye + .eye { animation-name: wink; } .maker .mouth { left: 41%; width: 18%; }
+.dreamer .eye { top: 35%; height: 17%; animation-delay: -3.6s; } .dreamer .mouth { left: 46.5%; top: 59%; width: 7%; height: 7.5%; border-width: calc(0.05 * var(--m)); border-radius: 50%; }
+/* Without a mouse to follow, they look around by themselves. */
+.glance .face { animation: glance 8s ease-in-out infinite; }
+@keyframes glance { 0%, 18%, 46%, 74%, to { translate: 0 0; } 23%, 40% { translate: 6% 1%; } 51%, 69% { translate: -6% -3%; } }
+@keyframes blink { 0%, 44%, 50%, 92%, to { scale: 1; } 47%, 96% { scale: 1.08 0.08; } }
+@keyframes wink { 0%, 44%, 50%, 74%, 88%, to { scale: 1; } 47%, 78%, 85% { scale: 1.12 0.1; } }
+.visor { position: absolute; left: 4%; top: 8.3%; width: 87.5%; max-width: none; translate: 0 -112%; transition: translate 560ms cubic-bezier(0.77, 0, 0.175, 1); }
+
+/* ---------- how they fly ---------- */
+.lift { left: calc(var(--ax) * var(--k) * var(--m)); top: calc(var(--ay) * var(--k) * -1 * var(--m)); width: 0; height: 0; animation: sway calc(2.1s + var(--turn) * 0.45s) ease-in-out calc(var(--turn) * -0.8s) infinite alternate; }
+.lift i { position: absolute; left: -1px; bottom: 0; width: 2px; background: rgb(16 47 70 / 0.55); transform-origin: 50% 100%; }
+.lift img { position: absolute; left: calc((var(--ox) - 0.697) * var(--m)); top: calc((var(--oy) * -1 - 0.852) * var(--m)); width: calc(1.394 * var(--m)); max-width: none; }
+@keyframes sway { from { rotate: -4.5deg; } to { rotate: 4deg; } }
+.ring { animation: hula 1.9s ease-in-out infinite alternate; }
+@keyframes hula { from { rotate: -5deg; translate: calc(-0.1 * var(--m)) calc(0.05 * var(--m)); } to { rotate: 5deg; translate: calc(0.1 * var(--m)) calc(-0.05 * var(--m)); } }
+.bead { --d: 0.44; left: calc(-0.22 * var(--m)); top: calc(0.63 * var(--m)); animation: run 4.6s linear infinite; }
+.bead + .bead { animation-delay: -2.3s; }
+@keyframes run {
+  from { transform: rotateZ(11.5deg) rotateX(70deg) rotateZ(0turn) translateX(calc(2.38 * var(--m))) rotateZ(0turn) rotateX(-70deg) rotateZ(-11.5deg); }
+  to { transform: rotateZ(11.5deg) rotateX(70deg) rotateZ(1turn) translateX(calc(2.38 * var(--m))) rotateZ(-1turn) rotateX(-70deg) rotateZ(-11.5deg); }
+}
+.propeller { --lean: 0deg; transform: translateZ(calc(var(--z) * var(--m))) scale(var(--k)) rotateZ(var(--lean)); animation: whirl 420ms linear infinite; }
+.propeller.askew { --lean: -40deg; animation-duration: 640ms; }
+@keyframes whirl { from { transform: translateZ(calc(var(--z) * var(--m))) scale(var(--k)) rotateZ(var(--lean)) rotateY(0turn); } to { transform: translateZ(calc(var(--z) * var(--m))) scale(var(--k)) rotateZ(var(--lean)) rotateY(1turn); } }
+.glow { --z: 0.4; left: calc(-0.95 * var(--m)); top: calc(-3.95 * var(--m)); width: calc(2.2 * var(--m)); height: calc(2.2 * var(--m)); border-radius: 50%; background: radial-gradient(circle, rgb(226 247 172 / 0.85), rgb(201 231 111 / 0.28) 45%, rgb(201 231 111 / 0) 70%); animation: pulse 1.8s ease-in-out infinite alternate; }
+@keyframes pulse { from { opacity: 0.45; scale: 0.86; } to { opacity: 1; scale: 1.08; } }
+.wind i { position: absolute; left: calc(-3.3 * var(--m)); top: calc(1.7 * var(--m)); width: calc(1.5 * var(--m)); height: calc(0.05 * var(--m)); border-radius: 99px; background: linear-gradient(90deg, rgb(255 255 255 / 0), #ffffff); animation: blow 1.1s linear infinite; }
+.wind i:nth-child(2) { left: calc(-3.9 * var(--m)); top: calc(2.2 * var(--m)); animation-delay: -0.4s; } .wind i:nth-child(3) { left: calc(-2.7 * var(--m)); top: calc(2.75 * var(--m)); animation-delay: -0.75s; }
+@keyframes blow { from { opacity: 0; transform: translateX(calc(1.6 * var(--m))); } 35% { opacity: 0.9; } to { opacity: 0; transform: translateX(calc(-1.4 * var(--m))) scaleX(0.7); } }
+
+/* ---------- what stands around them ---------- */
+.sky, .stars { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; will-change: opacity; }
+.dusk { background: linear-gradient(#8ea8de, #b3c5ee 52%, #e0e8fb); }
+.space, .member.dreamer, .reunion { background: radial-gradient(60% 55% at 62% 62%, rgb(31 104 120 / 0.95), rgb(31 104 120 / 0)), linear-gradient(#071b2e, #10364f 62%, #16505c); }
+.land img { position: absolute; left: calc(50% - 21 * var(--u)); bottom: 0; width: calc(44 * var(--u)); max-width: none; }
+.land .near { clip-path: inset(0 0 44.1%); } .land.front i { position: absolute; inset: auto 0 0; height: calc(0.45 * var(--u)); background: #2d8e8a; } /* below the hill the picture shows the underground, which belongs to the home page */
+.land .far { bottom: calc(1.5 * var(--u)); } .land .middle { bottom: calc(0.35 * var(--u)); } .land .near { bottom: calc(-1.35 * var(--u)); }
+.space b { position: absolute; right: 30%; top: 12%; width: 150px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #ffffff, rgb(255 255 255 / 0)); opacity: 0; rotate: -28deg; animation: shoot 7.5s linear infinite; }
+.space b + b { right: 4%; top: 30%; width: 110px; animation: shoot 11s linear 3.4s infinite; }
+@keyframes shoot { 0%, 80% { opacity: 0; transform: translateX(260px); } 84% { opacity: 0.95; } 92%, to { opacity: 0; transform: translateX(-420px); } }
+.sight { position: absolute; left: var(--across); top: 0; will-change: transform; animation: appear 900ms ease backwards; }
+@keyframes appear { from { opacity: 0; } }
+.sight img { width: calc(var(--size) * var(--m)); max-width: none; translate: -50% -50%; animation: sail 38s ease-in-out infinite alternate; }
+.sight:nth-child(even) img { animation-duration: 52s; animation-direction: alternate-reverse; }
+.rocket img { animation: none !important; rotate: -8.4deg; }
+.rocket::before { content: ""; position: absolute; left: calc(var(--size) * -0.22 * var(--m)); top: calc(var(--size) * 0.36 * var(--m)); width: calc(var(--size) * 0.38 * var(--m)); height: calc(4.6 * var(--m)); background: radial-gradient(50% 100% at 50% 0, #ffffff 8%, rgb(216 230 255 / 0.62) 38%, rgb(169 188 232 / 0)); transform-origin: 50% 0; animation: burn 130ms ease-in-out infinite alternate; }
+@keyframes burn { from { transform: scale(1, 0.94); } to { transform: scale(0.84, 1); } }
+.planet { --q: min(16svh, 17vw); position: absolute; left: calc(50% - 3.697 * var(--q)); top: calc(-4.193 * var(--q)); width: calc(7.592 * var(--q)); height: calc(7.885 * var(--q)); }
+.planet img { width: 100%; height: 100%; max-width: none; transform-origin: 48.7% 53.18%; animation: spin 110s linear infinite; }
+
+/* ---------- the words ---------- */
+.flight h1 { font-size: clamp(3rem, 1.2rem + 6.4vw, 7rem); line-height: 1.04; letter-spacing: -0.055em; }
+.greeting { position: relative; text-align: center; }
+.greeting .lead { margin-top: 0.7em; }
+.onward { margin-top: 1.1em; font: 500 1rem/1.2 var(--display); color: var(--navy); }
+.words h2, .reunion h2 { font-size: clamp(2.7rem, 1.4rem + 4.3vw, 5.4rem); line-height: 1.06; letter-spacing: -0.052em; }
+.words h2 { margin-top: 0.28em; }
+.words .lead { max-width: 17em; margin-top: 0.7em; font-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.65rem); line-height: 1.4; text-wrap: balance; }
+.spot { justify-self: start; width: fit-content; padding: 9px 18px; border-radius: 99px; background: rgb(255 255 255 / 0.9); color: var(--navy); font: 400 1rem/1.3 var(--display); }
+.spot b { margin-right: 0.35em; font-weight: 600; }
+.words .name { font-size: clamp(2.4rem, 1.2rem + 3.4vw, 4.5rem); }
+.title { margin-top: 0.45em; color: var(--navy); font: 500 1.2rem/1.3 var(--display); }
+.words .title + .lead { margin-top: 0.55em; }
+.member.dreamer :is(h2, .title, .lead), .reunion h2 { color: var(--white); }
+
+/* ---------- a plain page ---------- */
+.flight:not(.pinned) :is(.heaven, .sights, .streaks, .stops, .onward) { display: none; }
+.flight:not(.pinned) .welcome { position: relative; min-height: 620px; min-height: clamp(560px, 100svh, 760px); overflow: hidden; overflow: clip; }
+.flight:not(.pinned) .greeting { padding-block: 150px calc(4.9 * var(--u)); } /* room for the city below, however large the letters are */
+.flight:not(.pinned) .member { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; justify-items: center; gap: 32px; padding: 48px var(--edge); scroll-margin-top: 60px; }
+.flight:not(.pinned) .meeting { position: relative; width: calc(6.6 * var(--m)); height: calc(6.9 * var(--m)); }
+.flight:not(.pinned) .astronaut { transform: translateY(calc(0.55 * var(--m))) scale(0.88); }
+.flight:not(.pinned) .with-photo .astronaut { transform: translate(calc(2.2 * var(--m)), calc(1.5 * var(--m))) scale(0.42); }
+.flight:not(.pinned) .words { justify-self: stretch; }
+.flight:not(.pinned) .explorer { background: linear-gradient(#dff1f0, var(--ivory)); }
+.flight:not(.pinned) .maker { background: linear-gradient(var(--ivory), #dfe7fb); }
+.flight:not(.pinned) .maker .words { order: -1; }
+.flight:not(.pinned) .reunion { position: relative; min-height: 620px; padding-top: 64px; overflow: hidden; overflow: clip; text-align: center; background: linear-gradient(#16505c, #10364f 40%, #071b2e); }
+.flight:not(.pinned) .planet { --q: min(17vw, 128px); top: calc(620px - 3.4 * var(--q)); }
+
+/* ---------- the flight ---------- */
+.flight.pinned { --m: min(12.4svh, 7.6vw); --u: max(5.2vw, 8.4svh); height: 700vh; }
+.flight.pinned .stage { height: 100svh; min-height: 500px; }
+.pinned :is(.welcome, .member, .reunion) { position: static; background: none; }
+.pinned .greeting { position: absolute; z-index: 6; inset: 0; bottom: auto; padding-top: clamp(112px, 17svh, 190px); will-change: transform, opacity; }
+.pinned .onward span { display: inline-block; animation: nod 1.7s ease-in-out infinite alternate; }
+.pinned .onward span::after { content: ""; display: block; width: 12px; height: 12px; margin: 8px auto 0; border: solid; border-width: 0 3px 3px 0; border-radius: 2px; rotate: 45deg; }
+@keyframes nod { from { transform: translateY(-3px); } to { transform: translateY(5px); } }
+.pinned .land { position: absolute; z-index: 1; inset: 0; will-change: transform; pointer-events: none; }
+.pinned .land.front { z-index: 4; }
+.pinned .figure { z-index: 3; top: 50%; will-change: transform; }
+.pinned .tilt { will-change: transform; }
+.pinned .sight { z-index: 2; } .pinned .sight.front { z-index: 5; }
+.pinned .planet { z-index: 2; top: 0; margin-top: calc(-4.193 * var(--q)); will-change: transform; }
+.height { position: absolute; left: 0; right: 0; top: 50%; margin: 0; translate: 0 -52%; color: var(--white); font: 600 min(46svh, 27vw)/1 var(--display); letter-spacing: -0.06em; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; opacity: 0; will-change: opacity; }
+.stars { animation: twinkle 3.2s ease-in-out infinite alternate; } .stars.late { animation-delay: -3.2s; }
+
+.pinned .words { position: absolute; z-index: 6; inset: 0 auto 0 max(var(--edge), 5vw); display: grid; align-content: center; width: min(44%, 540px); padding-top: 40px; pointer-events: none; }
+.pinned .maker .words { inset: 0 max(var(--edge), 5vw) 0 auto; width: min(38%, 480px); }
+.pinned .words > * { opacity: 0; translate: 0 22px; transition: opacity 180ms ease, translate 180ms ease; }
+.pinned .words.here > * { opacity: 1; translate: none; transition: opacity 380ms ease, translate 720ms var(--ease-out); }
+.pinned .words.here > .spot { transition-delay: 60ms; } .pinned .words.here > .lead { transition-delay: 300ms; } .pinned .words.here > .title { transition-delay: 220ms; }
+.pinned .words > h2 { translate: none; }
+.letter { display: inline-block; }
+.pinned .letter { translate: 0 0.55em; rotate: 14deg; transition: translate 160ms ease, rotate 160ms ease; }
+.pinned .here .letter { translate: none; rotate: none; transition: translate 780ms var(--spring), rotate 780ms var(--spring); transition-delay: calc(80ms + var(--i) * 24ms); }
+.pinned .reunion .wrap { position: absolute; z-index: 6; inset: 0; bottom: auto; padding-top: clamp(104px, 14svh, 150px); text-align: center; opacity: 0; will-change: transform, opacity; pointer-events: none; }
+
+/* They wait behind the hill until their pictures are here, then pop up one after another. Whatever is not needed on the ground is fetched after that. */
+.pinned .astronaut:not(.up) .flip { visibility: hidden; animation: turn-up 1ms 6s forwards; }
+.pinned .up .flip { animation: pop 1150ms var(--spring) backwards; }
+.pinned .maker .up .flip { animation-delay: 140ms; } .pinned .dreamer .up .flip { animation-delay: 250ms; }
+@keyframes pop { from { transform: translateY(calc(5.6 * var(--m))) rotate(-9deg); } }
+.pinned:not(.ready) :is(.ride, .sight, .planet, .world) { display: none; }
+.ride { transition: scale 760ms var(--spring), opacity 260ms ease; }
+.pinned .astronaut:not(.flying) .ride { scale: 0.25; opacity: 0; }
+.pinned .astronaut:not(.open) .visor { translate: none; transition-duration: 380ms; }
+/* As the visor goes up, the face comes closer to the glass. A photo opens like the iris of a camera, and someone without a background pops up from below. */
+.face { transition: scale 1s var(--spring) 180ms; }
+.pinned .astronaut:not(.open) .face { scale: 0.72; transition: scale 300ms ease; }
+.pinned .photo { clip-path: circle(75% at 50% 48%); transition: clip-path 800ms cubic-bezier(0.77, 0, 0.175, 1), scale 1.3s var(--ease-out); }
+.pinned .leaning .photo { clip-path: none; transition: translate 1s var(--spring), scale 1s var(--spring); }
+.pinned .world:not(.open) .photo { clip-path: circle(0 at 50% 48%); scale: 1.3; transition: none; }
+.pinned .world:not(.open) .leaning .photo { clip-path: none; translate: 0 104%; scale: 0.94; }
+
+.streaks { position: absolute; z-index: 5; inset: 0; opacity: 0; pointer-events: none; }
+.streaks i { position: absolute; left: 6%; top: 0; width: 3px; height: 34svh; border-radius: 3px; background: linear-gradient(rgb(255 255 255 / 0), #ffffff, rgb(255 255 255 / 0)); will-change: transform; }
+.streaks i:nth-child(2) { left: 19%; } .streaks i:nth-child(3) { left: 33%; } .streaks i:nth-child(4) { left: 52%; } .streaks i:nth-child(5) { left: 66%; } .streaks i:nth-child(6) { left: 81%; } .streaks i:nth-child(7) { left: 94%; }
+.spark { position: absolute; left: 0; top: 0; width: calc(0.34 * var(--m)); max-width: none; margin: calc(-0.17 * var(--m)); pointer-events: none; }
+
+.stops { position: absolute; z-index: 7; left: 50%; bottom: 22px; display: flex; gap: 6px; padding: 5px; border-radius: 99px; background: rgb(255 255 255 / 0.92); box-shadow: 0 14px 34px -16px rgb(16 47 70 / 0.5); translate: -50% 0; }
+.stops nav { display: flex; gap: 4px; }
+.stops a { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 18px 0 14px; border-radius: 99px; color: var(--navy); font: 500 1rem/1.2 var(--display); text-decoration: none; transition: background-color 200ms ease, transform 160ms var(--ease-out); }
+.stops a::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--teal); box-shadow: inset 0 2px 3px rgb(255 255 255 / 0.5); }
+.stops .maker::before { background: #8fa6dd; } .stops .dreamer::before { background: #b5d752; }
+.stops a:active { transform: scale(0.97); }
+.stops [aria-current] { background: var(--sage); }
+.stops .pause { position: static; box-shadow: none; }
+
+.stops { transition: opacity 200ms ease; }
+.stops.away:not(:focus-within) { opacity: 0; pointer-events: none; }
+
+/* What nobody can see does not need to move, and the pause button stops everything. */
+.flight :is(.gone, .past) .idle, .flight .gone.rocket::before, .flight:is(.is-away, .is-held) .idle, .flight:is(.is-away, .is-held) .rocket::before, .is-held .figure * { animation-play-state: paused !important; }
+.flight .gone { visibility: hidden; }
+
+@media (hover: hover) and (pointer: fine) { .stops a:hover { background: var(--sage); } }
+@media (max-width: 859px) {
+  .flight.pinned { --line: 59.5svh; --m: min((var(--line) - 100px) / 5.67, 15.6vw); --u: max(9.5vw, 7svh); } /* a window fills the space between the menu and the words, which begin at this line */
+  .pinned .words, .pinned .maker .words { inset: var(--line) 20px auto; width: auto; padding-top: 0; align-content: start; }
+  .pinned .words h2 { margin-top: 0.22em; font-size: clamp(2.4rem, 11vw, 4.6rem); }
+  .pinned .words .title { margin-top: 0.25em; font-size: 1.1rem; }
+  .words .lead, .words .title + .lead { max-width: 23em; margin-top: 0.4em; font-size: clamp(1.125rem, 1rem + 0.6vw, 1.4rem); line-height: 1.36; }
+  .height { top: 34%; font-size: min(26svh, 26vw); }
+  .pinned .land .far { bottom: calc(2.7 * var(--u)); } .pinned .land .middle { bottom: calc(1.4 * var(--u)); } .pinned .land .near { bottom: calc(-0.5 * var(--u)); } .pinned .land.front i { height: calc(1.3 * var(--u)); }
+  .land img { left: calc(50% - 7.5 * var(--u)); width: calc(15 * var(--u)); } .land .near { clip-path: none; margin-bottom: calc(1.787 * var(--u)); } /* the cut for phones is 15 units wide and ends at the hill */
+  .planet { --q: min(12svh, 21vw); }
+  .flight .stops { bottom: 10px; }
+  .flight:not(.pinned) .planet { --q: min(21vw, 110px); }
+}
+@media (max-width: 859px) and (max-height: 600px) { /* the smallest phones */
+  .pinned .spot { padding: 6px 14px; font-size: 0.9375rem; }
+  .pinned .words h2 { margin-top: 0.18em; font-size: 2.1rem; }
+  .pinned .words .title { margin-top: 0.15em; font-size: 1rem; }
+  .pinned .words .lead { margin-top: 0.3em; font-size: 1.0625rem; line-height: 1.32; }
+}
+@media (min-width: 600px) and (max-width: 859px) and (min-height: 900px) { /* a tablet held upright */
+  .flight.pinned { --line: 67svh; }
+  .pinned .words, .pinned .maker .words { inset-inline: 40px; }
+  .pinned .words .lead { font-size: 1.6rem; }
+}
+@media (max-width: 700px) {
+  .flight:not(.pinned) .member { grid-template-columns: minmax(0, 1fr); gap: 8px; padding-block: 32px 48px; }
+  .flight:not(.pinned) .maker .words { order: 0; }
+  .stops a { gap: 7px; padding: 0 11px 0 9px; } .stops a::before { width: 10px; height: 10px; }
+}
+@media (max-width: 385px) { .stops, .stops nav { gap: 2px; } .stops a { gap: 5px; padding: 0 8px 0 7px; font-size: 0.9375rem; } }
+@media (prefers-reduced-motion: reduce) {
+  .flight * { animation: none !important; }
+  /* Whatever circles rests at the rim. */
+  .orbiter { transform: translate(calc(-2.75 * var(--m)), calc(1.2 * var(--m))); } .orbiter + .orbiter { transform: translate(calc(2.6 * var(--m)), calc(-1.9 * var(--m))); }
+  .runner { transform: translate(calc(-1.18 * var(--m)), calc(2.04 * var(--m))); } .runner + .runner { transform: translate(calc(2.22 * var(--m)), calc(-0.81 * var(--m))); }
+  .bead { transform: translate(calc(-2.1 * var(--m)), calc(-0.25 * var(--m))); } .bead + .bead { transform: translate(calc(1.5 * var(--m)), calc(0.95 * var(--m))); }
+}
+@media (forced-colors: active) { .face-window, .portrait { forced-color-adjust: none; } .stops [aria-current] { outline: 2px solid Highlight; outline-offset: -2px; } .spot { border: 1px solid; } }

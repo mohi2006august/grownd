@@ -22,7 +22,7 @@ namespace Grownd.Web.Data.Migrations
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
 
-            modelBuilder.Entity("Grownd.Web.Modules.Accounts.AdminUser", b =>
+            modelBuilder.Entity("Grownd.Web.Features.Accounts.AdminUser", b =>
                 {
                     b.Property<string>("Id")
                         .HasColumnType("varchar(255)");
@@ -97,7 +97,7 @@ namespace Grownd.Web.Data.Migrations
                     b.ToTable("Admins", (string)null);
                 });
 
-            modelBuilder.Entity("Grownd.Web.Modules.Enquiries.Enquiry", b =>
+            modelBuilder.Entity("Grownd.Web.Features.Enquiries.Enquiry", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -160,6 +160,13 @@ namespace Grownd.Web.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("varchar(20)");
 
+                    b.Property<Guid?>("SubmissionId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
                     b.Property<string>("When")
                         .HasMaxLength(100)
                         .HasColumnType("varchar(100)");
@@ -168,15 +175,22 @@ namespace Grownd.Web.Data.Migrations
 
                     b.HasIndex("DeleteOn");
 
+                    b.HasIndex("Experience");
+
                     b.HasIndex("ReceivedAt");
 
                     b.HasIndex("Reference")
                         .IsUnique();
 
+                    b.HasIndex("SubmissionId")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "ReceivedAt");
+
                     b.ToTable("Enquiries");
                 });
 
-            modelBuilder.Entity("Grownd.Web.Modules.Enquiries.StatusChange", b =>
+            modelBuilder.Entity("Grownd.Web.Features.Enquiries.StatusChange", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -214,10 +228,31 @@ namespace Grownd.Web.Data.Migrations
 
                     b.HasIndex("EnquiryId");
 
-                    b.ToTable("StatusChanges");
+                    b.ToTable("EnquiryStatusHistory", (string)null);
                 });
 
-            modelBuilder.Entity("Grownd.Web.Modules.Notifications.EmailAlert", b =>
+            modelBuilder.Entity("Grownd.Web.Features.Experiences.Service", b =>
+                {
+                    b.Property<string>("Slug")
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.HasKey("Slug");
+
+                    b.ToTable("Services");
+                });
+
+            modelBuilder.Entity("Grownd.Web.Features.Notifications.EmailAlert", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -257,7 +292,67 @@ namespace Grownd.Web.Data.Migrations
 
                     b.HasIndex("State", "NextTryAt");
 
-                    b.ToTable("EmailAlerts");
+                    b.ToTable("EmailOutbox", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(256)
+                        .HasColumnType("varchar(256)");
+
+                    b.Property<string>("NormalizedName")
+                        .HasMaxLength(256)
+                        .HasColumnType("varchar(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("RoleNameIndex");
+
+                    b.ToTable("Roles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = "administrator",
+                            ConcurrencyStamp = "1",
+                            Name = "Administrator",
+                            NormalizedName = "ADMINISTRATOR"
+                        });
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ClaimType")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("ClaimValue")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("RoleId")
+                        .IsRequired()
+                        .HasColumnType("varchar(255)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoleId");
+
+                    b.ToTable("RoleClaims", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
@@ -307,6 +402,21 @@ namespace Grownd.Web.Data.Migrations
                     b.ToTable("AdminLogins", (string)null);
                 });
 
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<string>", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("RoleId")
+                        .HasColumnType("varchar(255)");
+
+                    b.HasKey("UserId", "RoleId");
+
+                    b.HasIndex("RoleId");
+
+                    b.ToTable("AdminRoles", (string)null);
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<string>", b =>
                 {
                     b.Property<string>("UserId")
@@ -326,15 +436,26 @@ namespace Grownd.Web.Data.Migrations
                     b.ToTable("AdminTokens", (string)null);
                 });
 
-            modelBuilder.Entity("Grownd.Web.Modules.Enquiries.StatusChange", b =>
+            modelBuilder.Entity("Grownd.Web.Features.Enquiries.Enquiry", b =>
                 {
-                    b.HasOne("Grownd.Web.Modules.Accounts.AdminUser", "ChangedBy")
+                    b.HasOne("Grownd.Web.Features.Experiences.Service", "Service")
+                        .WithMany()
+                        .HasForeignKey("Experience")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Service");
+                });
+
+            modelBuilder.Entity("Grownd.Web.Features.Enquiries.StatusChange", b =>
+                {
+                    b.HasOne("Grownd.Web.Features.Accounts.AdminUser", "ChangedBy")
                         .WithMany()
                         .HasForeignKey("ChangedById")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Grownd.Web.Modules.Enquiries.Enquiry", null)
+                    b.HasOne("Grownd.Web.Features.Enquiries.Enquiry", null)
                         .WithMany("History")
                         .HasForeignKey("EnquiryId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -343,9 +464,9 @@ namespace Grownd.Web.Data.Migrations
                     b.Navigation("ChangedBy");
                 });
 
-            modelBuilder.Entity("Grownd.Web.Modules.Notifications.EmailAlert", b =>
+            modelBuilder.Entity("Grownd.Web.Features.Notifications.EmailAlert", b =>
                 {
-                    b.HasOne("Grownd.Web.Modules.Enquiries.Enquiry", "Enquiry")
+                    b.HasOne("Grownd.Web.Features.Enquiries.Enquiry", "Enquiry")
                         .WithMany("Alerts")
                         .HasForeignKey("EnquiryId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -354,9 +475,18 @@ namespace Grownd.Web.Data.Migrations
                     b.Navigation("Enquiry");
                 });
 
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
                 {
-                    b.HasOne("Grownd.Web.Modules.Accounts.AdminUser", null)
+                    b.HasOne("Grownd.Web.Features.Accounts.AdminUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -365,7 +495,22 @@ namespace Grownd.Web.Data.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<string>", b =>
                 {
-                    b.HasOne("Grownd.Web.Modules.Accounts.AdminUser", null)
+                    b.HasOne("Grownd.Web.Features.Accounts.AdminUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<string>", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Grownd.Web.Features.Accounts.AdminUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -374,14 +519,14 @@ namespace Grownd.Web.Data.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<string>", b =>
                 {
-                    b.HasOne("Grownd.Web.Modules.Accounts.AdminUser", null)
+                    b.HasOne("Grownd.Web.Features.Accounts.AdminUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Grownd.Web.Modules.Enquiries.Enquiry", b =>
+            modelBuilder.Entity("Grownd.Web.Features.Enquiries.Enquiry", b =>
                 {
                     b.Navigation("Alerts");
 

@@ -21,3 +21,22 @@
         <button class="button" type="submit">Save new password</button>
     </form>
 </section>
+
+<section class="box">
+    @if (Model.TwoFactorEnabled)
+    {
+        <h2>Set up another phone</h2>
+        <p>For a new phone, or when your spare codes are used up. Your old phone and old spare codes stop working.</p>
+        <form method="post" action="/admin/account/new-phone" class="stack" novalidate>
+            @Html.AntiForgeryToken()
+            <partial name="_Input" model='("Password", "Your password", "password", "current-password", (string?)null, (string?)null)' />
+            <button class="button" type="submit">Set up another phone</button>
+        </form>
+    }
+    else
+    {
+        <h2>Add a second step</h2>
+        <p>Then your password alone isn’t enough to sign in: you also type a code from your phone.</p>
+        <p><a class="button quiet" href="/admin/two-step">Set up my phone</a></p>
+    }
+</section>

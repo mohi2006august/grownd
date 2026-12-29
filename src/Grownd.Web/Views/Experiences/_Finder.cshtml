@@ -1,0 +1,48 @@
+@* "Find an Experience": the confirmed activities, and a filter for everything that they differ in. *@
+@model (IReadOnlyList<Activity> Activities, ActivityFilter Filter)
+@{
+    var (all, picked) = Model;
+    var found = all.Where(picked.Fits).ToList();
+    var ages = Enumerable.Range(all.Min(a => a.FromAge), all.Max(a => a.ToAge) - all.Min(a => a.FromAge) + 1);
+    static IEnumerable<(string, string)> Words(IEnumerable<string> words) => words.Distinct().Order().Select(word => (word, word));
+    var filters = new (string Name, string Label, string? Picked, IEnumerable<(string Value, string Text)> Options)[]
+    {
+        ("age", "Child’s age", picked.Age?.ToString(), ages.Select(age => ($"{age}", $"{age}"))),
+        ("type", "Experience type", picked.Type, ExperienceCatalogue.All.Where(e => all.Any(a => a.Experience == e.Slug)).Select(e => (e.Slug, e.Name))),
+        ("category", "Category", picked.Category, Words(all.Select(a => a.Category))),
+        ("location", "Location", picked.Location, Words(all.Select(a => a.Location))),
+    };
+}
+<section class="wrap band" id="find">
+    <h2 class="big">Find an Experience</h2>
+    <form class="finder" method="get" action="/experiences#find">
+        @foreach (var (name, label, value, options) in filters.Where(f => f.Options.Count() > 1))
+        {
+            <label>@label
+                <select name="@name">
+                    <option value="">Any</option>
+                    @foreach (var option in options)
+                    {
+                        <option value="@option.Value" selected="@(option.Value == value)">@option.Text</option>
+                    }
+                </select>
+            </label>
+        }
+        <button class="button large" type="submit">Show experiences</button>
+    </form>
+    <p class="found" role="status">@(found.Count switch { 0 => "Nothing fits all of that yet. Try fewer filters, or tell us what you’re looking for.", 1 => "1 experience", var count => $"{count} experiences" })</p>
+    <ul class="activities">
+        @foreach (var a in found)
+        {
+            <li>
+                <img src="@Url.Content($"~{a.Photo}")" alt="@a.PhotoAlt" width="1200" height="900" loading="lazy">
+                <div>
+                    <h3>@a.Name</h3>
+                    <p>@a.Summary</p>
+                    <ul class="facts"><li>Ages @a.FromAge to @a.ToAge</li><li>@a.Category</li><li>@a.Duration</li></ul>
+                    <a class="button" href="/activities/@a.Slug">Explore This Experience<span class="visually-hidden">: @a.Name</span></a>
+                </div>
+            </li>
+        }
+    </ul>
+</section>

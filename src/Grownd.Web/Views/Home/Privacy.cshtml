@@ -1,7 +1,9 @@
+@inject Microsoft.Extensions.Options.IOptions<AdminOptions> Admins
 @inject Microsoft.Extensions.Options.IOptions<EnquiryOptions> Enquiries
 @inject Microsoft.Extensions.Options.IOptions<SiteOptions> Site
 @{
     ViewData["Title"] = "Privacy";
+    ViewData["Description"] = "What GROWND stores when you send an enquiry, what it is used for, who can see it, how long we keep it, and how to have it corrected or deleted.";
     var months = Enquiries.Value.KeepCompletedForMonths;
     var (company, email, phone) = (Site.Value.CompanyDetails, Site.Value.ContactEmail, Site.Value.ContactPhone);
 }
@@ -21,7 +23,7 @@
     }
 
     <h2>What we ask for</h2>
-    <p>Your name, email address and message. Without these we can’t answer you. If you like, you can also give a phone number, your school or organisation, the ages and number of children, an area and a rough date.</p>
+    <p>Your name, email address and phone number, and what you would like to ask about. Parents also tell us their child’s age range and a location or postcode. Schools and organisations tell us their name. We need these to answer you. If you like, you can add a rough date, the number of children and a message.</p>
     <p>We don’t ask for children’s names, dates of birth or medical details on this website. Please leave them out of your message.</p>
 
     <h2>Why we use it</h2>
@@ -30,9 +32,9 @@
 
     <h2>Who sees it</h2>
     <dl class="details">
-        <div><dt>The GROWND team</dt><dd>Everyone who reads enquiries signs in with an account of their own.</dd></div>
+        <div><dt>The GROWND team</dt><dd>Everyone who reads enquiries signs in with an account of their own@(Admins.Value.TwoStepRequired ? ", with a password and a code from their phone" : null).</dd></div>
         <div><dt>Amazon Web Services</dt><dd>It runs the server that holds this website and its enquiries. The server is in London.</dd></div>
-        <div><dt>Brevo</dt><dd>It emails our team when an enquiry arrives. The email has your name, what you asked about, and the ages, number of children and date you gave us. Your contact details and your message are not in it. Brevo keeps its data in the European Union, which UK law accepts as a safe place for it.</dd></div>
+        <div><dt>Brevo</dt><dd>It emails our team when an enquiry arrives. The email has your name, your school or organisation, what you asked about, and the age range, number of children and date you gave us. Your contact details and your message are not in it. Brevo keeps its data in the European Union, which UK law accepts as a safe place for it.</dd></div>
     </dl>
     <p>Amazon and Brevo may only use this information to do that work for us. We don’t give it to anyone else, unless the law says we must.</p>
 
@@ -40,9 +42,10 @@
     <p>We delete an enquiry @(months == 1 ? "one month" : $"{months} months") after we have finished dealing with it. You can ask us to delete it sooner. The copies in our backups are gone about two weeks later.</p>
     <p>Emails that we exchange with you stay in our mailbox until we no longer need them.</p>
 
-    <h2>Cookies and spam</h2>
+    <h2>Cookies, spam and faults</h2>
     <p>This website uses one essential cookie, which protects the enquiry form from misuse. There are no advertising or analytics cookies.</p>
     <p>To stop spam, the website counts how many enquiries come from the same internet connection. It forgets this after about ten minutes.</p>
+    <p>If the website breaks while you are using it, our server notes the time, the page and the address of your internet connection, so that we can find the fault. It keeps these notes for about two months.</p>
 
     <h2>Your rights</h2>
     <p>You can ask us for a copy of the information we have about you, and ask us to correct it, delete it or stop using it. This is free, and we answer within a month.</p>

@@ -1,3 +1,4 @@
+using Grownd.Web.Features.Experiences;
 using Microsoft.EntityFrameworkCore;
 
 namespace Grownd.Web.Data;
@@ -19,7 +20,9 @@ public class DatabaseUpdater(IServiceScopeFactory scopes, ILogger<DatabaseUpdate
             try
             {
                 await using var scope = scopes.CreateAsyncScope();
-                await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync(stop);
+                var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                await db.Database.MigrateAsync(stop);
+                await Service.CopyFromCatalogueAsync(db, stop);
                 _ready.SetResult();
             }
             catch (Exception e) when (!stop.IsCancellationRequested)
