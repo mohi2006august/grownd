@@ -68,6 +68,16 @@ public class EnquiryFormTests(TestSite site) : IClassFixture<TestSite>
     }
 
     [Fact]
+    public async Task Takes_no_answer_to_a_question_that_the_form_does_not_ask()
+    {
+        var parent = await site.FindAsync(await site.SendEnquiryAsync(("Organisation", "Riverside School"), ("Status", "Completed"), ("DeleteOn", "2027-01-01"), ("Message", "From a parent")));
+        Assert.Equal((null, EnquiryStatus.New, null), (parent!.Organisation, parent.Status, parent.DeleteOn));
+
+        var school = await site.FindAsync(await site.SendSchoolEnquiryAsync(("Ages", "6 to 8"), ("Area", "SE15"), ("Message", "From a school")));
+        Assert.Equal((null, null), (school!.Ages, school.Area));
+    }
+
+    [Fact]
     public async Task Refuses_a_choice_that_the_form_does_not_offer()
     {
         using var visitor = site.NewVisitor();

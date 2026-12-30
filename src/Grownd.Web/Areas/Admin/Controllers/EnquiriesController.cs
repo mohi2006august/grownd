@@ -1,31 +1,44 @@
+using System.Security.Cryptography;
 using Grownd.Web.Areas.Admin.Models;
 using Grownd.Web.Data;
 using Grownd.Web.Features.Accounts;
 using Grownd.Web.Features.Enquiries;
 using Grownd.Web.Features.Experiences;
 using Grownd.Web.Features.Notifications;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace Grownd.Web.Areas.Admin.Controllers;
 
-public record EnquiryList(List<Enquiry> Enquiries, int Total, int Page, int Pages, string? Search, EnquiryStatus? Status, string? About, List<Service> Services);
+/// <summary>The enquiries that match, one page of them at a time. <paramref name="Find"/> is what they looked for, locked for a web address.</summary>
+public record EnquiryList(List<Enquiry> Enquiries, int Total, int Page, int Pages, string? Search, string? Find, EnquiryStatus? Status, string? About, List<Service> Services);
 
 /// <summary>Finding enquiries, reading one, and moving it along.</summary>
-public class EnquiriesController(AppDbContext db, EnquiryService enquiries, AlertService alerts, UserManager<AdminUser> users) : AdminController
+public class EnquiriesController(AppDbContext db, EnquiryService enquiries, AlertService alerts, UserManager<AdminUser> users, DashboardLog record, IDataProtectionProvider protection) : AdminController
 {
     private const int PageSize = 25;
+    private readonly IDataProtector _words = protection.CreateProtector("search words");
+
+    /// <summary>What someone looks for is often a name. It goes on to the list locked, so that no name stays in the web address or in the browser's history.</summary>
+    [HttpPost("/admin/enquiries/search")]
+    public IActionResult Search(string? search, EnquiryStatus? status, string? about)
+    {
+        var words = search?.Trim();
+        return RedirectToAction(nameof(Index), new { find = string.IsNullOrEmpty(words) ? null : _words.Protect(words[..Math.Min(words.Length, 200)]), status, about });
+    }
 
     [HttpGet("/admin/enquiries")]
-    public async Task<IActionResult> Index(string? search, EnquiryStatus? status, string? about, int page = 1)
+    public async Task<IActionResult> Index(string? find, EnquiryStatus? status, string? about, int page = 1)
     {
+        var words = Unlock(find);
         var found = db.Enquiries.AsNoTracking();
         if (status is not null)
             found = found.Where(e => e.Status == status);
         if (!string.IsNullOrEmpty(about))
             found = found.Where(e => e.Experience == about);
-        if (search?.Trim() is { Length: > 0 } words)
+        if (words is not null)
             found = found.Where(e => e.Name.Contains(words) || e.Email.Contains(words) || e.Reference.Contains(words) || e.Organisation!.Contains(words) || e.Phone!.Contains(words) || e.Message.Contains(words));
 
         var total = await found.CountAsync();
@@ -36,14 +49,14 @@ public class EnquiriesController(AppDbContext db, EnquiryService enquiries, Aler
         // To choose from: what GROWND offers now, and whatever else people have asked about before.
         var offered = ExperienceCatalogue.Choices.Select(choice => choice.Slug).ToList();
         var services = await db.Services.AsNoTracking().Where(s => offered.Contains(s.Slug) || db.Enquiries.Any(e => e.Experience == s.Slug)).OrderBy(s => s.Name).ToListAsync();
-        return View(new EnquiryList(list, total, page, pages, search?.Trim(), status, about, services));
+        return View(new EnquiryList(list, total, page, pages, words, words is null ? null : find, status, about, services));
     }
 
     [HttpGet("/admin/enquiries/{reference}")]
     public async Task<IActionResult> Details(string reference) => await FindAsync(reference) is { } enquiry ? View(enquiry) : NotFound();
 
     [HttpPost("/admin/enquiries/{reference}")]
-    public async Task<IActionResult> Details(string reference, UpdateEnquiryForm form)
+    public async Task<IActionResult> Details([FromRoute] string reference, UpdateEnquiryForm form)
     {
         if (await FindAsync(reference) is not { } enquiry)
             return NotFound();
@@ -71,7 +84,7 @@ public class EnquiriesController(AppDbContext db, EnquiryService enquiries, Aler
     }
 
     [HttpPost("/admin/enquiries/{reference}/send-again")]
-    public async Task<IActionResult> SendAgain(string reference)
+    public async Task<IActionResult> SendAgain([FromRoute] string reference)
     {
         if (await FindAsync(reference) is not { } enquiry)
             return NotFound();
@@ -85,14 +98,21 @@ public class EnquiriesController(AppDbContext db, EnquiryService enquiries, Aler
     public async Task<IActionResult> Delete(string reference) => await FindAsync(reference) is { } enquiry ? View(enquiry) : NotFound();
 
     [HttpPost("/admin/enquiries/{reference}/delete")]
-    public async Task<IActionResult> DeleteNow(string reference)
+    public async Task<IActionResult> DeleteNow([FromRoute] string reference)
     {
         if (await FindAsync(reference) is not { } enquiry)
             return NotFound();
 
         await enquiries.DeleteAsync(enquiry);
+        record.Write($"{User.Identity!.Name} deleted the enquiry {enquiry.Reference}");
         Say($"The enquiry from {enquiry.Name} has been deleted.");
         return RedirectToAction(nameof(Index));
+    }
+
+    private string? Unlock(string? find)
+    {
+        try { return string.IsNullOrEmpty(find) ? null : _words.Unprotect(find); }
+        catch (CryptographicException) { return null; }
     }
 
     private Task<Enquiry?> FindAsync(string reference) =>

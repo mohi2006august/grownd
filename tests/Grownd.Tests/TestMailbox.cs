@@ -12,6 +12,7 @@ public sealed class TestMailbox : IDisposable
 {
     private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
     private volatile bool _open = true;
+    private volatile string? _refused;
 
     public TestMailbox()
     {
@@ -32,6 +33,9 @@ public sealed class TestMailbox : IDisposable
 
     public void Close() => _open = false;
     public void Open() => _open = true;
+
+    /// <summary>Answers the way Amazon does for someone who has not confirmed their address yet.</summary>
+    public void Refuse(string to) => _refused = to;
 
     public async Task<ReceivedEmail> WaitForAsync(string to)
     {
@@ -61,7 +65,13 @@ public sealed class TestMailbox : IDisposable
                     await copy.WriteLineAsync(text.StartsWith("..") ? text[1..] : text);
                 raw.Position = 0;
                 var message = await MimeMessage.LoadAsync(raw);
-                Received.Enqueue(new(message.To.Mailboxes.Single().Address, message.Subject!, message.TextBody!));
+                var to = message.To.Mailboxes.Single().Address;
+                if (to == _refused)
+                {
+                    await writer.WriteLineAsync($"554 Message rejected: Email address is not verified. The following identities failed the check in region EU-WEST-2: {to}");
+                    continue;
+                }
+                Received.Enqueue(new(to, message.Subject!, message.TextBody!));
             }
             await writer.WriteLineAsync(line == "QUIT" ? "221 bye" : "250 fine");
             if (line == "QUIT")

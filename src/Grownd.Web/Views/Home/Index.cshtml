@@ -15,7 +15,7 @@
 }
 <section class="story" data-story>
     @* .pinned makes the section tall. It has to be there before the page is first drawn, or a visitor who reloads or comes back lands in the wrong place. *@
-    <script>matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData || document.currentScript.parentElement.classList.add('pinned');</script>
+    @PageScripts.Tag(PageScripts.City)
     <div class="stage">
         <partial name="_City" />
         <div class="wrap opening" data-scene>
@@ -114,5 +114,5 @@
 <partial name="_Closing" model='("What would they love to find out?", "Tell us, and we’ll help you plan it.")' />
 
 @section Scripts {
-    <script src="~/js/home.js" type="module" asp-append-version="true" onerror="document.querySelector('[data-story]').classList.remove('pinned')"></script>
+    <script src="~/js/home.js" type="module" asp-append-version="true"></script>
 }

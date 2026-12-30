@@ -1,4 +1,5 @@
 @model Enquiry
+@inject Microsoft.Extensions.Options.IOptions<EnquiryOptions> Options
 @{
     ViewData["Title"] = $"Enquiry from {Model.Name}";
     // The first three are on only one of the two forms, so they are left out when they are empty.
@@ -65,7 +66,7 @@
             </form>
             <p class="small">
                 @if (Model.DeleteOn is { } day) { <text>This enquiry will be deleted by itself on @LondonTime.Show(day).</text> }
-                else { <text>Completed enquiries are deleted by themselves after a while. The date appears here when you mark this one completed.</text> }
+                else { <text>Mark it completed when you are done. Then the date on which it is deleted appears here. Without that, it is deleted when nobody has changed it for @Options.Value.KeepOpenForMonths months.</text> }
             </p>
         </section>
 
@@ -73,7 +74,7 @@
             <h2>Alert email</h2>
             @if (Model.Alerts.Count == 0)
             {
-                <p>Nobody was set to receive alerts when this enquiry arrived.</p>
+                <p>No email went out about this one. Either nobody was set to receive alerts, or there had been too many that day.</p>
             }
             <ul class="alerts">
                 @foreach (var alert in Model.Alerts)

@@ -30,6 +30,7 @@ public class TestSite : IAsyncLifetime
     public TestClock Clock { get; } = new();
     public TestMailbox Mailbox { get; } = new();
     public TestLog Log { get; } = new();
+    public CountingHasher Hasher { get; } = new();
     public WebApplication App { get; private set; } = null!;
     public Uri Address { get; private set; } = null!;
 
@@ -40,8 +41,8 @@ public class TestSite : IAsyncLifetime
     protected virtual bool HideFromSearch => false;
     protected virtual bool TwoStepRequired => false;
 
-    /// <summary>The tests in a class send more in an hour than the real website expects.</summary>
-    protected virtual string[] Limits => ["--Enquiries:BusyHour=1000"];
+    /// <summary>The tests in a class send more in an hour than the real website expects, and to more admins.</summary>
+    protected virtual string[] Limits => ["--Enquiries:BusyHour=1000", "--Email:AlertsPerDay=1000"];
 
     /// <summary>Swaps a part of the website for a pretend one.</summary>
     protected virtual void Change(IServiceCollection services) { }
@@ -65,6 +66,7 @@ public class TestSite : IAsyncLifetime
             {
                 builder.Logging.ClearProviders().AddProvider(Log);
                 builder.Services.AddSingleton<TimeProvider>(Clock);
+                builder.Services.AddSingleton<IPasswordHasher<AdminUser>>(Hasher);
                 builder.Services.AddSingleton<IStartupFilter, PageThatBreaks>();
                 foreach (var job in builder.Services.Where(s => s.ImplementationType == typeof(AlertWorker) || s.ImplementationType == typeof(OldEnquiryCleaner)).ToList())
                     builder.Services.Remove(job);
@@ -102,8 +104,14 @@ public class TestSite : IAsyncLifetime
 
     public Task<int> CountEnquiriesAsync() => With<AppDbContext, int>(db => db.Enquiries.CountAsync());
 
-    /// <summary>Does what the background job does every ten seconds.</summary>
-    public Task SendDueAlertsAsync() => With<AlertService>(alerts => alerts.SendDueAsync());
+    /// <summary>Does what the background job does every ten seconds, as often as it takes: it sends 20 at a time.</summary>
+    public Task SendDueAlertsAsync() => With<AppDbContext>(async db =>
+    {
+        var now = Clock.GetUtcNow().UtcDateTime;
+        do
+            await With<AlertService>(alerts => alerts.SendDueAsync());
+        while (await db.EmailAlerts.AnyAsync(alert => alert.State == AlertState.Pending && alert.NextTryAt <= now));
+    });
 
     /// <summary>Asks the website itself which pages it has, so a new page is tested without anyone having to think of it.</summary>
     public List<RouteEndpoint> Pages(bool inDashboard) => ((IEndpointRouteBuilder)App).DataSources.SelectMany(source => source.Endpoints).OfType<RouteEndpoint>()
@@ -203,6 +211,24 @@ public sealed class TestLog : ILoggerProvider, ILogger
     public void Dispose() { }
 }
 
+/// <summary>Scrambles and checks passwords like the real one, and counts how often. That is the slow part of signing in.</summary>
+public class CountingHasher : PasswordHasher<AdminUser>
+{
+    public int Count { get; private set; }
+
+    public override string HashPassword(AdminUser user, string password)
+    {
+        Count++;
+        return base.HashPassword(user, password);
+    }
+
+    public override PasswordVerificationResult VerifyHashedPassword(AdminUser user, string hashedPassword, string providedPassword)
+    {
+        Count++;
+        return base.VerifyHashedPassword(user, hashedPassword, providedPassword);
+    }
+}
+
 /// <summary>Adds /breaks, a page that always fails, to see what a visitor gets when something unexpected happens.</summary>
 public class PageThatBreaks : IStartupFilter
 {
@@ -213,11 +239,49 @@ public class PageThatBreaks : IStartupFilter
     };
 }
 
+/// <summary>A clock that stands still until a test moves it. Whatever waits for a certain time waits for that.</summary>
 public class TestClock : TimeProvider
 {
+    private readonly List<Alarm> _alarms = [];
     private DateTimeOffset _now = DateTimeOffset.UtcNow;
 
     public override DateTimeOffset GetUtcNow() => _now;
-    public void MoveOn(TimeSpan time) => _now += time;
-    public void MoveTo(DateTimeOffset time) => _now = time;
+    public void MoveOn(TimeSpan time) => MoveTo(_now + time);
+
+    public void MoveTo(DateTimeOffset time)
+    {
+        _now = time;
+        List<Alarm> due;
+        lock (_alarms)
+            due = _alarms.Where(alarm => alarm.At <= time).ToList();
+        due.ForEach(alarm => alarm.Ring());
+    }
+
+    public override ITimer CreateTimer(TimerCallback ring, object? state, TimeSpan dueTime, TimeSpan period)
+    {
+        var alarm = new Alarm(this, () => ring(state));
+        alarm.Change(dueTime, period);
+        return alarm;
+    }
+
+    /// <summary>Rings once. Nothing in the website needs one that repeats.</summary>
+    private sealed class Alarm(TestClock clock, Action ring) : ITimer
+    {
+        public DateTimeOffset At { get; private set; }
+
+        public bool Change(TimeSpan dueTime, TimeSpan period)
+        {
+            Dispose();
+            if (dueTime == Timeout.InfiniteTimeSpan)
+                return true;
+            At = clock._now + dueTime;
+            lock (clock._alarms)
+                clock._alarms.Add(this);
+            return true;
+        }
+
+        public void Ring() { Dispose(); ring(); }
+        public void Dispose() { lock (clock._alarms) clock._alarms.Remove(this); }
+        public ValueTask DisposeAsync() { Dispose(); return ValueTask.CompletedTask; }
+    }
 }

@@ -23,7 +23,7 @@
 }
 <section class="flight" data-flight>
     @* As on the home page: .pinned makes the section tall, and has to be there before the page is first drawn. Without it, this is a plain page with a row for each person. *@
-    <script>matchMedia('(prefers-reduced-motion: reduce), (max-height: 499px)').matches || navigator.connection?.saveData || !CSS.supports('height: 1svh') || document.currentScript.parentElement.classList.add('pinned');</script>
+    @PageScripts.Tag(PageScripts.Flight)
     <div class="stage">
         <div class="heaven" aria-hidden="true">
             <i class="sky dusk" data-dusk></i>
@@ -104,5 +104,5 @@
 </section>
 
 @section Scripts {
-    <script src="~/js/team.js" type="module" asp-append-version="true" onerror="document.querySelector('[data-flight]').classList.remove('pinned')"></script>
+    <script src="~/js/team.js" type="module" asp-append-version="true"></script>
 }

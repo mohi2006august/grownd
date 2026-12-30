@@ -54,6 +54,43 @@ public class AlertTests(TestSite site) : IClassFixture<TestSite>
     }
 
     [Fact]
+    public async Task Reaches_the_others_when_one_address_is_refused()
+    {
+        var refused = await site.AddAdminAsync();
+        var confirmed = await site.AddAdminAsync();
+        site.Mailbox.Refuse(refused.Email!);
+
+        var reference = await site.SendEnquiryAsync(("Message", "One of us has not confirmed their address yet"));
+        await site.SendDueAlertsAsync();
+
+        Assert.Single(site.Mailbox.Received, e => e.To == confirmed.Email && e.Subject.Contains(reference));
+        var late = (await site.FindAsync(reference))!.Alerts.Single(a => a.To == refused.Email);
+        Assert.Equal(AlertState.Pending, late.State);
+        Assert.Contains("Email address is not verified", late.LastError);
+        site.Mailbox.Refuse(""); // the other tests use the same mailbox
+    }
+
+    [Theory]
+    [InlineData("When", "Your sign-in ends today. Renew it at grownd-login.example/admin", true)]
+    [InlineData("When", "See https://192.0.2.1/", true)]
+    [InlineData("When", "Go to 192.0.2.1", true)]
+    [InlineData("Ages", "6 to 8, more at WWW.elsewhere.example", true)]
+    [InlineData("Name", "elsewhere。example", true)]  // some programs take this for a full stop
+    [InlineData("Name", "Robin\u200BExample", true)] // with a character that nobody can see
+    [InlineData("Name", "Dr. R. O’Neil-Smith", false)]
+    [InlineData("When", "On 6.5.2027, approx. 10 a.m.", false)]
+    public async Task Leaves_out_what_a_mail_program_could_turn_into_a_link(string question, string answer, bool leftOut)
+    {
+        var admin = await site.AddAdminAsync();
+        var reference = await site.SendEnquiryAsync((question, answer), ("Message", $"With {answer}"), ("Sum", "5"));
+        await site.SendDueAlertsAsync();
+
+        var email = site.Mailbox.Received.Single(e => e.To == admin.Email && e.Subject.Contains(reference));
+        Assert.Equal(!leftOut, email.Text.Contains(answer));
+        Assert.Equal(leftOut, email.Text.Contains("(look in the dashboard)"));
+    }
+
+    [Fact]
     public async Task A_test_email_arrives_or_shows_why_it_did_not()
     {
         Assert.Equal(0, await TestEmailCommand.RunAsync(site.App.Services, "someone@team.example"));

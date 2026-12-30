@@ -5,6 +5,7 @@ set -euo pipefail
 
 repository=${GROWND_REPOSITORY:-https://github.com/mohi2006august/grownd.git}
 address=${GROWND_ADDRESS:-} # blank: this server's own number, until there is a real web address
+own=/usr/local/src/grownd # the server's own copy of the code
 build=/var/lib/grownd-build
 
 packages() { apt-get -q -y -o DPkg::Lock::Timeout=600 "$@"; }
@@ -78,18 +79,19 @@ CREATE USER IF NOT EXISTS 'grownd'@'localhost' IDENTIFIED WITH auth_socket;
 GRANT ALL ON grownd.* TO 'grownd'@'localhost';
 END
 
-    rm -rf "$build/source" # so that running this again starts with the newest version
-    runuser -u grownd-build -- env HOME="$build" git clone --quiet "$repository" "$build/source"
+    # Only root can change this copy. The builder gets one of its own, so nothing that runs while the website is built can reach these scripts.
+    rm -rf "$own" # so that running this again starts with the newest version
+    git clone --quiet --depth 1 --branch main "$repository" "$own"
     install -d -m 700 /etc/grownd
-    [ -e /etc/grownd/settings ] || install -m 600 "$build/source/deploy/settings" /etc/grownd/settings
+    [ -e /etc/grownd/settings ] || install -m 600 "$own/deploy/settings" /etc/grownd/settings
     install -d -m 700 /var/backups/grownd # one copy of the database for each of the last seven nights
     echo '30 2 * * * root /usr/local/bin/grownd backup >/dev/null && find /var/backups/grownd -type f -mtime +6 -delete' >/etc/cron.d/grownd
 
     if [ -n "$address" ] || ! grep -q '^Site__Url=.' /etc/grownd/settings; then
         # shellcheck disable=SC2086 # several addresses may be given
-        bash "$build/source/deploy/grownd" address $address
+        bash "$own/deploy/grownd" address $address
     fi
-    bash "$build/source/deploy/grownd" update
+    GROWND_REPOSITORY=$repository bash "$own/deploy/grownd" update
     echo
     echo 'Next, make the first admin:  sudo grownd admin you@example.com "Your Name"'
 }

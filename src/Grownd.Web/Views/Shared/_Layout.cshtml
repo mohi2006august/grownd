@@ -16,7 +16,7 @@
     <meta name="description" content="@description">
     <meta name="theme-color" content="#DCEEF5">
     @* Folds the menu on a small screen before the page is first drawn. If site.js, which opens it, never arrives, the menu stays open. *@
-    <script>document.documentElement.classList.add('js')</script>
+    @PageScripts.Tag(PageScripts.Start)
     @if (Context.Response.StatusCode == 200)
     {
         @* What WhatsApp, Facebook and others show when someone shares the page. *@
@@ -114,7 +114,7 @@
             </div>
         </div>
     </footer>
-    <script src="~/js/site.js" asp-append-version="true" defer onerror="document.documentElement.classList.remove('js')"></script>
+    <script src="~/js/site.js" asp-append-version="true" defer></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -18,7 +18,7 @@ public sealed class ConnectionLimiter : IDisposable
                 new FixedWindowRateLimiterOptions { PermitLimit = key.Limit, Window = key.Time }));
 
     /// <summary>False when this connection has done it often enough. Without a time, that is within ten minutes.</summary>
-    public bool Allows(HttpContext context, string what, int limit, TimeSpan? time = null) => Allows(Connection(context.Connection.RemoteIpAddress), what, limit, time);
+    public bool Allows(HttpContext context, string what, int limit, TimeSpan? time = null) => Allows(Connection(context), what, limit, time);
 
     /// <summary>The same for something else than a connection, such as one admin's account.</summary>
     public bool Allows(string who, string what, int limit, TimeSpan? time = null)
@@ -27,12 +27,17 @@ public sealed class ConnectionLimiter : IDisposable
         return lease.IsAcquired;
     }
 
-    /// <summary>One home or office shares an IPv4 address, or the first half of an IPv6 address.</summary>
+    /// <summary>True when that was the last time for now, so that the log can say it once and not at every further try.</summary>
+    public bool IsUsedUp(string who, string what, int limit, TimeSpan? time = null) => _counts.GetStatistics((what, who, limit, time ?? TenMinutes)) is { CurrentAvailablePermits: 0 };
+
+    public static string Connection(HttpContext context) => Connection(context.Connection.RemoteIpAddress);
+
+    /// <summary>One home or office shares an IPv4 address, or the first 48 bits of an IPv6 address. Many homes get a whole range of those, and would otherwise count as hundreds.</summary>
     private static string Connection(IPAddress? address) => address switch
     {
         null => "unknown",
         { IsIPv4MappedToIPv6: true } => address.MapToIPv4().ToString(),
-        { AddressFamily: AddressFamily.InterNetworkV6 } => Convert.ToHexString(address.GetAddressBytes(), 0, 8),
+        { AddressFamily: AddressFamily.InterNetworkV6 } => Convert.ToHexString(address.GetAddressBytes(), 0, 6),
         _ => address.ToString(),
     };
 

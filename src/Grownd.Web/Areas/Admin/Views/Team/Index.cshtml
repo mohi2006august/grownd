@@ -27,7 +27,7 @@
                         <form method="post" action="/admin/team/@admin.Id/send-link">@Html.AntiForgeryToken()<button class="button quiet" type="submit" aria-label="Send @admin.Name a link to choose a password">Send a link</button></form>
                         @if (admin.TwoFactorEnabled)
                         {
-                            <form method="post" action="/admin/team/@admin.Id/new-phone">@Html.AntiForgeryToken()<button class="button quiet" type="submit" aria-label="New phone: let @admin.Name set up another one">New phone</button></form>
+                            <a class="button quiet" href="/admin/team/@admin.Id/new-phone" aria-label="New phone: let @admin.Name set up another one">New phone</a>
                         }
                     }
                     <form method="post" action="/admin/team/@admin.Id/switch">@Html.AntiForgeryToken()<input type="hidden" name="on" value="@(admin.IsActive ? "false" : "true")"><button class="button quiet" type="submit" aria-label="Switch @admin.Name @(admin.IsActive ? "off" : "on")">Switch @(admin.IsActive ? "off" : "on")</button></form>
@@ -39,12 +39,13 @@
 
 <section class="box">
     <h2>Add someone</h2>
-    <p>We email them a link to choose their own password.@(needsPhone ? " They also need a phone, for the code when they sign in." : null)</p>
+    <p>We email them a link to choose their own password.@(needsPhone ? " They also need a phone, for the code when they sign in." : null) Every admin gets an email about it.</p>
     <form method="post" class="stack" novalidate>
         @Html.AntiForgeryToken()
         <partial name="_Input" model='("Name", "Their name", "text", "off", (string?)null, Model.Name)' />
         <partial name="_Input" model='("Email", "Their email address", "email", "off", (string?)null, Model.Email)' />
         <label class="tick"><input type="checkbox" name="GetsAlerts" value="true" checked="@Model.GetsAlerts"><input type="hidden" name="GetsAlerts" value="false"> Email them about each new enquiry</label>
+        <partial name="_Input" model='("Password", "Your own password", "password", "current-password", "So that nobody else can do this on your computer.", (string?)null)' />
         <button class="button" type="submit">Add them</button>
     </form>
 </section>

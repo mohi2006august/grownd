@@ -11,14 +11,17 @@ public class EnquiryOptions
 {
     public int KeepCompletedForMonths { get; set; } = 12;
 
+    /// <summary>How long an enquiry is kept that nobody marks as completed, after the last change to it.</summary>
+    public int KeepOpenForMonths { get; set; } = 24;
+
     /// <summary>With this many enquiries in an hour, everyone gets the question that keeps robots out.</summary>
     public int BusyHour { get; set; } = 30;
 
     /// <summary>The most that one internet connection can send in a day. A school shares one, and so do many phones.</summary>
     public int MostPerConnection { get; set; } = 40;
 
-    /// <summary>The most that the website takes in a day, and with it the most alert emails that robots could ever cause.</summary>
-    public int MostPerDay { get; set; } = 300;
+    /// <summary>The most that the website takes in a day, so that robots can't fill the disk. It is far more than GROWND will ever get, because at this number the form closes for everyone.</summary>
+    public int MostPerDay { get; set; } = 5000;
 }
 
 /// <summary>Everything that changes an enquiry happens here: saving it, moving its status, and deleting it when its time is up.</summary>
@@ -121,11 +124,13 @@ public class EnquiryService(AppDbContext db, AlertService alerts, TimeProvider c
 
     public Task DeleteAsync(Enquiry enquiry) => db.Enquiries.Where(e => e.Id == enquiry.Id).ExecuteDeleteAsync();
 
-    /// <summary>Deletes every enquiry whose day has come, with its history and its alerts.</summary>
+    /// <summary>Deletes every enquiry whose day has come, with its history and its alerts. For an open one that is when nobody has touched it for a long time: otherwise a forgotten click would keep it for ever.</summary>
     public Task<int> DeleteOldAsync(CancellationToken stop = default)
     {
-        var today = LondonTime.DateOf(clock.GetUtcNow().UtcDateTime);
-        return db.Enquiries.Where(e => e.DeleteOn <= today).ExecuteDeleteAsync(stop);
+        var now = clock.GetUtcNow().UtcDateTime;
+        var today = LondonTime.DateOf(now);
+        var longAgo = now.AddMonths(-Math.Max(1, options.Value.KeepOpenForMonths)); // at least one, so that a typing mistake in the settings can't delete everything
+        return db.Enquiries.Where(e => e.DeleteOn <= today || (e.DeleteOn == null && e.ReceivedAt < longAgo && !e.History.Any(h => h.ChangedAt >= longAgo))).ExecuteDeleteAsync(stop);
     }
 
     /// <summary>No vowels, so it cannot spell a word, and nothing that is easily misread, such as 0 and O.</summary>

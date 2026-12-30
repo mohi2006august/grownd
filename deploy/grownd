@@ -3,14 +3,17 @@
 set -euo pipefail
 
 home=/opt/grownd            # a folder for each version of the website. "current" points at the one in use
+own=/usr/local/src/grownd   # the server's own copy of the code, straight from GitHub. Only root can change it
 build=/var/lib/grownd-build # where a new version is made, by a user who can reach nothing else
 settings=/etc/grownd/settings
 backups=/var/backups/grownd
+repository=${GROWND_REPOSITORY:-https://github.com/mohi2006august/grownd.git}
 
 help() {
     cat <<'END'
 sudo grownd status                     Is everything well?
 sudo grownd log                        What went wrong in the last 30 days. "log E-7K4M2QXB" finds the error with that number
+sudo grownd who                        Who signed in, changed the team or deleted an enquiry in the last 60 days
 sudo grownd update                     Get the newest version from GitHub. If it fails, the old one comes back
 sudo grownd back                       Go back to the version before this one
 sudo grownd admin EMAIL "NAME"         Add an admin, or let them choose a new password
@@ -41,11 +44,17 @@ log() {
     problems | grep -F -- "${1:-}" | tail -n 100 || echo "Nothing like that in the last 30 days."
 }
 
+# What DashboardLog.cs has written down: the time, and what happened.
+who() {
+    journalctl --quiet --unit grownd --since "60 days ago" --no-pager | grep -F 'DashboardLog[' | sed -E 's/^(\S+ +\S+ +\S+) .*DashboardLog\[[0-9]+\] /\1  /' | tail -n 200 || echo "Nobody has signed in in the last 60 days."
+}
+
 update() {
     local before copy new version
-    cd "$build/source"
-    as_builder git fetch --quiet origin main
-    version=$(as_builder git rev-parse --short=10 FETCH_HEAD)
+    cd /
+    [ -d "$own/.git" ] || git init --quiet "$own"
+    git -C "$own" fetch --quiet --depth 1 "$repository" main
+    version=$(git -C "$own" rev-parse --short=10 FETCH_HEAD)
     new=$home/$version
     before=$(readlink "$home/current" || true)
     if [ "$new" = "$before" ] && well; then
@@ -54,13 +63,19 @@ update() {
     fi
 
     echo "Building version $version. This takes a few minutes, and the website stays open."
-    as_builder git checkout --quiet --force --detach FETCH_HEAD
-    rm -rf "$build/out"
+    rm -rf "$build/source" "$build/out"
+    as_builder mkdir "$build/source"
+    git -C "$own" archive "$version" | as_builder tar -x -C "$build/source"
+    cd "$build/source"
     as_builder dotnet publish src/Grownd.Web --nologo --verbosity quiet --configuration Release --output "$build/out" \
         -p:UseAppHost=false -p:UseSharedCompilation=false || { echo "Version $version cannot be built, for the reason above. The website stays as it is."; exit 1; }
     rm -rf "$new"
     install -d "$new"
-    cp -r "$build/out/." deploy "$new"
+    cp -r "$build/out/." "$new"
+    # This folder never comes from the builder. The server runs it with full rights, and every package that the website uses can run code of its own
+    # while the website is built.
+    rm -rf "$new/deploy"
+    git -C "$own" archive "$version" deploy | tar -x -C "$new"
 
     if [ -n "$before" ]; then
         backup
@@ -235,6 +250,6 @@ problems() { journalctl --quiet --unit grownd --priority warning --since "30 day
 [ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
 umask 022
 case ${1:-} in
-    status | log | update | back | admin | email | settings | address | backup | restore | limit_traffic) "$@" ;;
+    status | log | who | update | back | admin | email | settings | address | backup | restore | limit_traffic) "$@" ;;
     *) help ;;
 esac

@@ -19,8 +19,9 @@ Site__ReplyTime=
 # Example Ltd, registered in England and Wales, number 01234567. Registered office: 1 Example Street, London SE1 1AA.
 Site__CompanyDetails=
 
-# The service that sends the emails. These are Brevo's: copy the login and the key from "SMTP & API". From is an address that Brevo has checked.
-Email__Host=smtp-relay.brevo.com
+# Amazon SES sends the emails. User and password are the "IAM SMTP credentials" from its SMTP settings, not your Amazon sign-in.
+# From is any address at your own domain, once Amazon has checked that the domain is yours. deploy/README.md has the steps.
+Email__Host=email-smtp.eu-west-2.amazonaws.com
 Email__Port=587
 Email__User=
 Email__Password=
@@ -29,8 +30,9 @@ Email__From=
 # Optional: one more address that gets every alert, such as a shared inbox.
 Email__AlertInbox=
 
-# How many months a completed enquiry is kept.
+# How many months a completed enquiry is kept, and how many one is kept that nobody completes, after the last change to it.
 Enquiries__KeepCompletedForMonths=12
+Enquiries__KeepOpenForMonths=24
 
 # With true, signing in to the dashboard always takes a password and a code from the admin's phone. With false, each admin can choose that.
 Admins__TwoStepRequired=true

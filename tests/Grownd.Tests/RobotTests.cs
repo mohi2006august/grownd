@@ -8,7 +8,7 @@ namespace Grownd.Tests;
 /// <summary>The website with room for very few enquiries, so that a flood takes only a handful.</summary>
 public class SmallSite : TestSite
 {
-    protected override string[] Limits => ["--Enquiries:BusyHour=2", "--Enquiries:MostPerConnection=3", "--Enquiries:MostPerDay=5"];
+    protected override string[] Limits => ["--Enquiries:BusyHour=2", "--Enquiries:MostPerConnection=3", "--Enquiries:MostPerDay=5", "--Email:AlertsPerDay=4"];
 }
 
 /// <summary>What happens when many robots at once find the form. Every test starts on a new day.</summary>
@@ -57,6 +57,27 @@ public class RobotTests(SmallSite site) : IClassFixture<SmallSite>
     }
 
     [Fact]
+    public async Task Goes_on_taking_enquiries_when_there_have_been_enough_emails_for_a_day()
+    {
+        site.Clock.MoveOn(TimeSpan.FromDays(2));
+        var (first, second) = (await site.AddAdminAsync(), await site.AddAdminAsync());
+        var references = new List<string>();
+        for (var i = 1; i <= 3; i++, site.Clock.MoveOn(TimeSpan.FromMinutes(1)))
+            references.Add(await site.SendEnquiryAsync(("Message", $"Number {i}"), ("Sum", "5")));
+        await site.SendDueAlertsAsync();
+
+        var emails = references.Select(reference => site.Mailbox.Received.Where(e => e.Subject.Contains(reference)).ToList()).ToList();
+        Assert.Equal([2, 2, 0], emails.Select(e => e.Count)); // four in a day are allowed here
+        Assert.All(emails[0], email => Assert.DoesNotContain("sends no emails about the next ones", email.Text));
+        Assert.All(emails[1], email => Assert.Contains("for now the website sends no emails about the next ones. The dashboard has them all.", email.Text));
+
+        site.Clock.MoveOn(TimeSpan.FromDays(1));
+        var nextDay = await site.SendEnquiryAsync(("Message", "The next day there are emails again"));
+        await site.SendDueAlertsAsync();
+        Assert.Equal(new HashSet<string> { first.Email!, second.Email! }, site.Mailbox.Received.Where(e => e.Subject.Contains(nextDay)).Select(e => e.To).ToHashSet());
+    }
+
+    [Fact]
     public async Task Slows_down_a_connection_that_comes_back_all_day()
     {
         site.Clock.MoveOn(TimeSpan.FromDays(2));
@@ -76,7 +97,8 @@ public class RobotTests(SmallSite site) : IClassFixture<SmallSite>
     [InlineData("192.0.2.1", "::ffff:192.0.2.1", false)]
     [InlineData("192.0.2.1", "192.0.2.2", true)]
     [InlineData("2001:db8:1:1::1", "2001:db8:1:1:ffff::2", false)] // one home has very many of these
-    [InlineData("2001:db8:1:1::1", "2001:db8:1:2::1", true)]
+    [InlineData("2001:db8:1:1::1", "2001:db8:1:ffff::1", false)]   // and many homes have a whole range of them
+    [InlineData("2001:db8:1:1::1", "2001:db8:2:1::1", true)]
     public void Counts_a_home_as_one_connection(string first, string second, bool separate)
     {
         using var limiter = new ConnectionLimiter();

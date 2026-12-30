@@ -22,11 +22,39 @@ public class EmailOptions
 
     /// <summary>Optional: a shared inbox that also gets every enquiry alert, besides the admins who have alerts switched on.</summary>
     public string AlertInbox { get; set; } = "";
+
+    /// <summary>The most alert emails in 24 hours, whatever robots do. A new Amazon account sends 200 in all, and some must be left for password links.</summary>
+    public int AlertsPerDay { get; set; } = 100;
 }
 
 /// <summary>Sends one plain text email over ordinary SMTP, so changing email provider only means changing the settings.</summary>
-public class EmailSender(IOptions<EmailOptions> options)
+public class EmailSender(IOptions<EmailOptions> options, TimeProvider clock, ILogger<EmailSender> log)
 {
+    private static readonly TimeSpan[] Waits = [TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(20), TimeSpan.FromMinutes(35)];
+
+    /// <summary>
+    /// For an email that no page waits for. If it can't be sent, it is tried again for an hour. An update of the website ends that,
+    /// so what must never be lost goes through the outbox instead (AlertService).
+    /// </summary>
+    public void SendInBackground(string to, string subject, string text) => _ = Task.Run(async () =>
+    {
+        for (var tries = 1; ; tries++)
+        {
+            try
+            {
+                await SendAsync(to, subject, text);
+                return;
+            }
+            catch (Exception e)
+            {
+                log.LogWarning(e, "The email “{Subject}” was not sent (try {Try} of {Tries}).", subject, tries, Waits.Length + 1);
+            }
+            if (tries > Waits.Length)
+                return;
+            await Task.Delay(Waits[tries - 1], clock);
+        }
+    });
+
     public async Task SendAsync(string to, string subject, string text, CancellationToken stop = default)
     {
         var settings = options.Value;

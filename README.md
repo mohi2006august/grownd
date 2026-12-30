@@ -44,12 +44,13 @@ They live in `src/Grownd.Web/appsettings.json`. Passwords never go in there: on 
 | `Site:ReplyTime` | How quickly GROWND usually replies, such as `within two working days`. Shown next to the forms and on the thank-you pages. Blank says nothing about it |
 | `Site:CompanyDetails` | The company's registered name and number, where it is registered, and its registered office, which the law wants on a company's website. Shown in the footer and on the privacy page |
 | `Site:HideFromSearch` | `true` asks Google and the others not to list the website yet. For before launch day |
-| `Enquiries:KeepCompletedForMonths` | How long a completed enquiry is kept before it is deleted. The privacy page shows the same number |
+| `Enquiries:KeepCompletedForMonths`, `KeepOpenForMonths` | How long an enquiry is kept after it was completed, and after the last change to one that nobody completes. Then it is deleted. The privacy page shows the same numbers |
 | `Enquiries:BusyHour`, `MostPerConnection`, `MostPerDay` | The limits against robots (see "Robots and wrong answers"). With that many enquiries in an hour, everyone gets a small question. The other two are the most that one internet connection and the whole website can send in a day |
 | `Admins:TwoStepRequired` | `true` means that every admin signs in with a password and a code from an app on their phone. `false` leaves that choice to each admin, which is how it is on your own computer (`appsettings.Development.json`) |
 | `Email:Host`, `Port`, `User`, `Password`, `From` | Any email service that offers SMTP. The connection is always encrypted. `dotnet run --project src/Grownd.Web -- email you@example.com` sends a test |
 | `Email:AlertInbox` | Optional: one more address that gets every alert, such as a shared inbox |
-| `KeysFolder` | On a server: a folder that survives updates. Without it, every update signs the admins out |
+| `Email:AlertsPerDay` | The most alert emails in 24 hours. Amazon sends 200 a day for a new account, and some of them must be left for password links |
+| `KeysFolder` | On a server: a folder that survives updates. Without it, every update signs the admins out, and they have to set up their phones again |
 
 ## Tests
 
@@ -64,16 +65,26 @@ GitHub runs them too, on every push (`.github/workflows/tests.yml`), and shows a
 1. Parents and schools each have a form of their own (`/enquire` and `/enquire/schools`). `EnquiriesController` checks it. `EnquiryService` saves the enquiry together with one pending alert for each admin, so either both are there or neither. A form that arrives twice, for example after a double click, is saved once.
 2. Every ten seconds, `AlertService` sends the alerts that are due. One that fails is tried again after 1, 5 and 30 minutes, then every four hours for three days.
 3. An admin moves the enquiry from New to Contacted to Completed. Every change is kept with a name and a time. If two admins have the same enquiry open, the second one to save is asked to look at the newer version first.
-4. A completed enquiry is deleted when its time is up, with its notes and alerts.
+4. A completed enquiry is deleted when its time is up, with its notes and alerts. So is one that nobody completes, once nobody has touched it for two years.
 
 ## Robots and wrong answers
 
 - The forms have a field that people cannot see. Whoever fills it in is a robot. It is told that all went well, and nothing is saved.
 - Someone who answers within three seconds, has no scripts or sends a link is asked what two plus three is. So is everyone else while 30 or more enquiries have come in within an hour.
-- One internet connection can send 10 enquiries in ten minutes and 40 in a day. The website takes 300 a day in all, which also limits the alert emails.
+- One internet connection can send 10 enquiries in ten minutes and 40 in a day. The website takes 5,000 a day in all, so that robots can't fill the disk.
+- It sends 100 alert emails in 24 hours at most. The last one says so. Every enquiry after that is in the dashboard as always, only without an email.
+- An answer that looks like a link stays out of the alert email, because a link in an email from GROWND's own address is easy to believe.
 - A name with digits is refused, and so is a phone number or an email address that cannot be right, such as one with a digit missing, 01234 567890, an expensive 09 number or gmial.com. The browser and the server check the same rules. Nobody can tell from the outside whether a number belongs to that person.
 
 Whatever the reason, the form comes back with every word still in it. None of this needs another company.
+
+## Signing in to the dashboard
+
+- **Password:** it needs 12 characters that are hard to guess. Common words, years and rows of keys count for little (`ObviousPasswords.cs`). After five wrong tries, that internet connection waits 15 minutes. The account itself is never paused for this, so a stranger can't keep an admin out.
+- **Phone code:** each one works once. Five wrong codes pause the account for 15 minutes, because whoever types them knows the password. A new password ends the pause.
+- **How long it lasts:** eight hours without use, and a week at most. Signing out, a new password and being switched off end it on every device at once.
+- **Changes to the team:** adding an admin and taking away someone's phone need the password again, and every admin gets an email about any change.
+- **Who did what:** the log has a line for every sign-in, every change to the team and every deleted enquiry (`DashboardLog.cs`).
 
 ## When something breaks
 
@@ -94,7 +105,8 @@ Everything below is inside `src/Grownd.Web/`, unless it starts with `tools/`.
 | Which phone numbers and email addresses can be right | `Features/Enquiries/ContactDetails.cs` |
 | What is saved, and when it is deleted | `Features/Enquiries/Enquiry.cs` and `EnquiryService.cs` |
 | The alert email, and when it is tried again | `Features/Notifications/AlertService.cs` and `EmailAlert.cs` |
-| The rules for passwords, phone codes and signing in | `Features/Accounts/AccountsSetup.cs` |
+| The rules for passwords, phone codes and signing in | `Features/Accounts/`, starting with `AccountsSetup.cs` |
+| Which scripts the browser may run | `Program.cs`, and `PageScripts.cs` for the few lines that are written into a page. An attribute such as `onclick` does nothing |
 | Dashboard pages | `Areas/Admin/`, with their look in `wwwroot/css/admin.css` |
 | Logo | `Views/Shared/_Logo.cshtml`, `wwwroot/img/favicon.svg`, `wwwroot/favicon.ico` and `wwwroot/img/apple-touch-icon.png` |
 | The picture shown when someone shares a link | `wwwroot/img/share.jpg`, 1200 × 630 |

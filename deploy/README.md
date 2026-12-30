@@ -56,21 +56,27 @@ The first name is the one that visitors see. The others lead to it. Caddy gets t
 
 ## Switch on the emails
 
-[Brevo](https://www.brevo.com) sends them. Its free plan has room for 300 a day. It wants to see the web address first and then switches on each new account by hand, so **begin at least three working days before launch**. Until it works no enquiry is lost: the website saves them all, and the dashboard shows which alerts are late.
+Amazon SES sends them. It is part of the Amazon account that the server is in, so there is no other account to open. Until it works no enquiry is lost: the website saves them all, and the dashboard shows which alerts are late.
 
-1. **Show that the web address is yours.** In Brevo, open the company name at the top right, then **Settings**, **Senders, domains, IPs**, **Domains**, **Add a domain**, and choose to do it yourself. Copy each record that Brevo shows to the place where the domain is managed. In Cloudflare, set them to **DNS only**. It can take up to two days until Brevo sees them.
-2. **Ask Brevo to switch on sending**, on the same day. Press the question mark, then **Support and tickets**, and say: which website it is for, that it sends transactional emails and no marketing, that they only go to GROWND's own team when an enquiry arrives, and that it will be fewer than 50 a day. The answer usually takes one or two working days.
-3. Open **SMTP & API** and make an **SMTP key**. An API key does not work here.
-4. On the server, run `sudo grownd settings`. `Email__User` is the login that Brevo shows next to the key, `Email__Password` is the key, and `Email__From` is any address at your own domain, such as `website@example.co.uk`.
-5. Send a test to yourself. If it fails, this shows Brevo's reason:
+Amazon keeps every new account in a "sandbox": 200 emails a day, and only to addresses that were confirmed first. That is enough here, because the website writes to GROWND's own team and to nobody else. It sends 100 alerts a day at most, so that some are always left for password links.
+
+Open the [SES console](https://eu-west-2.console.aws.amazon.com/ses/home?region=eu-west-2), which should say **Europe (London)**.
+
+1. **Show that the web address is yours.** Under **Identities**, choose **Create identity** and **Domain**, and type it without `www`. Amazon then shows three `CNAME` records. Copy them to the place where the domain is managed. In Cloudflare, set them to **DNS only**. Go on when the page says **Verified**.
+2. **Confirm everyone who gets emails from the website:** each admin, and the shared inbox if there is one. Addresses at your own domain are done with step 1. For any other, such as a Gmail address, choose **Create identity** and **Email address**. Amazon sends that person a link, which works for 24 hours. When someone joins later, do this before you add them on the **Team** page. Otherwise the email with their password link can't reach them.
+3. **Make a login for the website.** Under **SMTP settings**, choose **Create IAM credentials**, not the "Mail Manager" ones, which cost extra. Amazon shows the password only once.
+4. On the server, run `sudo grownd settings`. `Email__User` and `Email__Password` are that login. `Email__From` is any address at your own domain, such as `website@example.co.uk`.
+5. Send a test to yourself. If it fails, this shows Amazon's reason:
 
        sudo grownd email you@example.com
 
-| Brevo's reason | What to do |
+| Amazon's reason | What to do |
 |---|---|
-| The SMTP account is not yet activated | Step 2 is still waiting for an answer |
-| Authentication failed | Copy the login and the key once more, or make a new key |
-| Unauthorized IP address | In Brevo, open the company name, **Security**, **Authorized IPs**, and add the server's static IP |
+| Email address is not verified | The reason names it. Confirm the domain (step 1) or that person's address (step 2) |
+| Authentication Credentials Invalid | Copy the login once more, or make a new one. An Amazon password or access key does not work here |
+| Throttling failure | More than one email a second, or more than 200 in a day. The website tries again by itself |
+
+To write to people who have not confirmed their address, such as parents, GROWND would first have to ask for **production access** on the **Account dashboard**. Amazon gives a first answer within 96 hours.
 
 ## Launch day
 
@@ -85,16 +91,19 @@ The first name is the one that visitors see. The others lead to it. Caddy gets t
 - **Go back by hand:** `sudo grownd back` returns to the version before. If the newer version changed the tables, the command says so and asks for a copy from before the update, like this: `sudo grownd back FILE`. Enquiries that arrived after that copy are not lost: the command first makes one more copy, with them in it.
 - **Security updates** install themselves every day: Ubuntu, MySQL, .NET and Caddy. When one needs a restart, that happens at 04:30.
 - **Backups:** the database is copied every night at 02:30 and kept for seven days, on the server itself. Amazon's daily snapshots copy the whole server, for when the server itself is lost.
-- **Bring a copy back:** `sudo grownd restore FILE`. Without a file name it lists the copies.
+- **Bring a copy back:** `sudo grownd restore FILE`. Without a file name it lists the copies. On another server, every admin then sets up their phone again: run `sudo grownd admin` with their email address and name. The database only holds the phone keys locked, and the key to them stays on this server, in `/var/lib/grownd/keys`.
 - **Is all well?** `sudo grownd status`
 - **What went wrong?** `sudo grownd log` shows the problems of the last 30 days. When a visitor reports a number from an error page, `sudo grownd log E-7K4M2QXB` finds it. The logs are kept for two months. They hold no passwords and nothing that people wrote in an enquiry.
-- **Someone lost their phone:** they can sign in with a spare code and set up the new phone under **My account**. Without a spare code, another admin opens **Team** and presses **New phone** next to their name. If nobody can sign in, run `sudo grownd admin` again with their email address and name.
+- **Who did what?** `sudo grownd who` shows who signed in, changed the team or deleted an enquiry in the last 60 days, and from which internet connection. When someone guesses passwords, `sudo grownd log` shows a warning.
+- **Someone lost their phone:** they can sign in with a spare code and set up the new phone under **My account**. Without a spare code, another admin opens **Team**, presses **New phone** next to their name and types their own password. If nobody can sign in, run `sudo grownd admin` again with their email address and name.
 
 ### The bill stays the same
 
 The plan has a fixed price, with 3 TB of traffic a month in it. More traffic than that is the one thing robots could make you pay for. So the server never sends more than 2 TB in a month: 190 MB go out at full speed, and once they are used up, 6 megabits a second. That is still 6,000 first visits an hour. `sudo grownd status` shows whether this limit is on, and `limit_traffic` in the `grownd` command has the numbers.
 
-The forms have limits of their own (see "Robots and wrong answers" in the main README). If a campaign brings more than 300 real enquiries in a day, add the line `Enquiries__MostPerDay=1000` with `sudo grownd settings`.
+Emails are the only other thing that is counted: US$0.16 for 1,000. Amazon sends 200 a day at most, so they can't cost more than US$1 a month.
+
+The forms have limits of their own (see "Robots and wrong answers" in the main README). If a campaign brings so many real enquiries that the alert emails stop for the day, nothing is lost: the dashboard has them all. Once Amazon allows more than 200 emails a day, add a line such as `Email__AlertsPerDay=400` with `sudo grownd settings`.
 
 ### Once a month
 
@@ -110,5 +119,5 @@ A second server, set up in the same way, is a safe place to try each new version
 
 - Only Caddy is open to the internet. The website listens to Caddy alone, and MySQL has no network connection at all.
 - There is no database password. MySQL lets in the Linux user `grownd`, which only the website uses. That user can write in one folder, `/var/lib/grownd`.
-- New versions are built by another user, `grownd-build`, which can reach neither the database nor the settings.
-- The key of the email service is in `/etc/grownd/settings`, which only an administrator of the server can read.
+- New versions are built by another user, `grownd-build`, which can reach neither the database nor the settings. The packages that the website uses can run code of their own while it is built, so nothing from that user ever runs with full rights: the `grownd` command comes straight from GitHub, through a copy in `/usr/local/src/grownd` that only root can change.
+- The login for sending emails is in `/etc/grownd/settings`, which only an administrator of the server can read. It can do nothing else in the Amazon account.

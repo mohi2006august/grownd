@@ -53,6 +53,9 @@ public class AddAdminForm
     public string? Email { get; set; }
 
     public bool GetsAlerts { get; set; } = true;
+
+    /// <summary>The password of whoever adds them.</summary>
+    [Required(ErrorMessage = "Enter your own password")] public string? Password { get; set; }
 }
 
 public class UpdateEnquiryForm

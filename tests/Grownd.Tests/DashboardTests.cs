@@ -133,9 +133,9 @@ public class DashboardTests(TestSite site) : IClassFixture<TestSite>
         using var visitor = await site.SignInAsync(await site.AddAdminAsync());
         var reference = await site.SendEnquiryAsync(("Name", "<script>alert('name')</script>"), ("Message", "<img src=x onerror=alert(2)>"), ("Ages", "\"><script>alert(3)</script>"));
 
-        foreach (var path in new[] { "/admin", "/admin/enquiries?search=script", $"/admin/enquiries/{reference}", $"/admin/enquiries/{reference}/delete" })
+        var found = await visitor.SendAsync("/admin/enquiries", "/admin/enquiries/search", ("search", "<script>"));
+        foreach (var page in new[] { found, await visitor.OpenAsync("/admin"), await visitor.OpenAsync($"/admin/enquiries/{reference}"), await visitor.OpenAsync($"/admin/enquiries/{reference}/delete") })
         {
-            var page = await visitor.OpenAsync(path);
             Assert.Contains("<script>alert('name')</script>", page.Text);
             Assert.DoesNotContain("<script", page.Html);
             Assert.DoesNotContain("<img src=x", page.Html);
@@ -143,28 +143,47 @@ public class DashboardTests(TestSite site) : IClassFixture<TestSite>
     }
 
     [Theory]
-    [InlineData("search=findable")]
-    [InlineData("search=pat%40findme.example")]
-    [InlineData("search=7946 0999")]
-    [InlineData("search=Riverside")]
-    [InlineData("search=volcano")]
-    [InlineData("search=Riverside&status=New&about=schools")]
-    public async Task Finds_an_enquiry(string search)
+    [InlineData("findable")]
+    [InlineData("pat@findme.example")]
+    [InlineData("7946 0999")]
+    [InlineData("Riverside")]
+    [InlineData("volcano")]
+    [InlineData("Riverside", "New", "schools")]
+    public async Task Finds_an_enquiry_and_keeps_the_words_out_of_the_web_address(string words, string status = "", string about = "")
     {
         using var visitor = await site.SignInAsync(await site.AddAdminAsync());
         var reference = await site.SendSchoolEnquiryAsync(("Name", "Pat Findable"), ("Email", "pat@findme.example"), ("Message", "About volcanoes"));
         await site.SendEnquiryAsync(("Name", "Someone Else"), ("Message", "Rockets, please"));
 
-        Assert.All([await visitor.OpenAsync($"/admin/enquiries?{search}"), await visitor.OpenAsync($"/admin/enquiries?search={reference}")], page =>
+        Task<Page> SearchAsync(string search) => visitor.SendAsync("/admin/enquiries", "/admin/enquiries/search", ("search", search), ("status", status), ("about", about));
+        var found = await SearchAsync(words);
+        Assert.All([found, await visitor.OpenAsync(found.Path), await SearchAsync(reference)], page =>
         {
             Assert.Contains("Pat Findable", page.Text);
             Assert.DoesNotContain("Someone Else", page.Text);
         });
-        Assert.Contains("Nothing matches that search", (await visitor.OpenAsync($"/admin/enquiries?{search}zzz")).Text);
+        Assert.StartsWith("/admin/enquiries?find=", found.Path);
+        Assert.DoesNotContain(words.Split(' ')[0], Uri.UnescapeDataString(found.Path), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains($"value=\"{words}\"", found.Html); // still in the box
+        Assert.Contains("Nothing matches that search", (await SearchAsync(words + "zzz")).Text);
+        Assert.Contains("Someone Else", (await visitor.OpenAsync("/admin/enquiries?find=not-from-us")).Text); // like no search at all
     }
 
     [Fact]
-    public async Task Deletes_a_completed_enquiry_on_the_right_day_and_never_an_open_one()
+    public async Task Changes_only_the_enquiry_in_the_web_address()
+    {
+        using var visitor = await site.SignInAsync(await site.AddAdminAsync());
+        var (here, other) = (await site.SendEnquiryAsync(("Message", "In the address")), await site.SendEnquiryAsync(("Message", "Only in the form")));
+
+        await visitor.SendAsync($"/admin/enquiries/{here}", $"/admin/enquiries/{here}", ("Status", "Contacted"), ("reference", other));
+        await visitor.SendAsync($"/admin/enquiries/{here}/delete", $"/admin/enquiries/{here}/delete", ("reference", other));
+
+        Assert.Null(await site.FindAsync(here));
+        Assert.Equal(EnquiryStatus.New, (await site.FindAsync(other))!.Status);
+    }
+
+    [Fact]
+    public async Task Deletes_a_completed_enquiry_on_the_right_day_and_an_open_one_after_two_quiet_years()
     {
         site.Clock.MoveTo(new(2027, 7, 10, 23, 30, 0, TimeSpan.Zero)); // half past midnight on 11 July in London
         using var visitor = await site.SignInAsync(await site.AddAdminAsync());
@@ -186,6 +205,18 @@ public class DashboardTests(TestSite site) : IClassFixture<TestSite>
         Assert.Null(await site.FindAsync(completed));
         Assert.NotNull(await site.FindAsync(reopened));
         Assert.NotNull(await site.FindAsync(open));
+
+        // Someone writes a note about one of them. Two years after they arrived, only the other one goes.
+        using var later = await site.SignInAsync(await site.AddAdminAsync());
+        await later.SendAsync($"/admin/enquiries/{reopened}", $"/admin/enquiries/{reopened}", ("Status", "Contacted"), ("Note", "They will call back"));
+        site.Clock.MoveTo(new(2029, 7, 10, 23, 29, 0, TimeSpan.Zero));
+        await site.With<EnquiryService>(enquiries => enquiries.DeleteOldAsync());
+        Assert.NotNull(await site.FindAsync(open));
+
+        site.Clock.MoveOn(TimeSpan.FromMinutes(2));
+        await site.With<EnquiryService>(enquiries => enquiries.DeleteOldAsync());
+        Assert.Null(await site.FindAsync(open));
+        Assert.NotNull(await site.FindAsync(reopened));
     }
 
     [Fact]

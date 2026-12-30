@@ -2,11 +2,12 @@
 @{
     ViewData["Title"] = "Enquiries";
     var filtered = Model.Search is not null || Model.Status is not null || !string.IsNullOrEmpty(Model.About);
-    string PageUrl(int page) => Url.Action("Index", new { search = Model.Search, status = Model.Status, about = Model.About, page })!;
+    string PageUrl(int page) => Url.Action("Index", new { find = Model.Find, status = Model.Status, about = Model.About, page })!;
 }
 <h1>Enquiries</h1>
 
-<form method="get" class="filters" role="search">
+<form method="post" action="/admin/enquiries/search" class="filters" role="search">
+    @Html.AntiForgeryToken()
     <div class="field">
         <label for="search">Name, school, reference or any word</label>
         <input id="search" name="search" type="search" value="@Model.Search">

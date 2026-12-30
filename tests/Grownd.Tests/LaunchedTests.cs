@@ -1,5 +1,10 @@
 using System.Net;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.HttpsPolicy;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace Grownd.Tests;
@@ -25,13 +30,41 @@ public class LaunchedTests(TestSite site) : IClassFixture<TestSite>
         var privacy = (await visitor.OpenAsync("/privacy")).Text;
         Assert.DoesNotContain("Draft.", privacy);
         Assert.Contains("write to hello@grownd.test or call 020 7946 0000", privacy);
-        Assert.Contains("12 months after we have finished dealing with it", privacy);
+        Assert.Contains("12 months after we have finished dealing with it. If we lose touch before that, we delete it 24 months after we last worked on it.", privacy);
 
         var enquire = (await visitor.OpenAsync("/enquire")).Text;
         Assert.Contains("share ideas, usually within two working days.", enquire);
         Assert.Contains("Call us on 020 7946 0000 or write to hello@grownd.test", enquire);
         Assert.Contains("will be in touch using the contact details you’ve provided, usually within two working days.", (await visitor.OpenAsync("/enquire/thank-you")).Text);
         Assert.Contains("look forward to discussing potential opportunities. We usually reply within two working days.", (await visitor.OpenAsync("/enquire/schools/thank-you")).Text);
+    }
+
+    [Fact]
+    public async Task Lets_the_browser_run_our_own_scripts_and_nothing_else()
+    {
+        using var visitor = site.NewVisitor();
+        foreach (var path in PublicPages.In(site).Append("/no-such-page"))
+        {
+            var page = await visitor.OpenAsync(path);
+            var rules = page.Response.Headers.GetValues("Content-Security-Policy").Single();
+            Assert.Contains("object-src 'none'", rules);
+            Assert.DoesNotContain("'unsafe-", Regex.Match(rules, "script-src[^;]+").Value);
+
+            // Every script that is written into the page has its fingerprint in the rules, and there is none in an attribute.
+            foreach (Match script in Regex.Matches(page.Html, "<script>(.*?)</script>", RegexOptions.Singleline))
+                Assert.Contains($"'sha256-{Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(script.Groups[1].Value)))}'", rules);
+            Assert.DoesNotMatch("<[^>]+\\son[a-z]+=", page.Html);
+        }
+        Assert.Equal(TimeSpan.FromDays(365), site.App.Services.GetRequiredService<IOptions<HstsOptions>>().Value.MaxAge);
+    }
+
+    [Fact]
+    public async Task Refuses_a_form_in_another_alphabet_without_an_error()
+    {
+        using var robot = new HttpClient { BaseAddress = site.Address };
+        var form = new StringContent("Name=Robin") { Headers = { ContentType = new("application/x-www-form-urlencoded", "utf-7") } };
+        Assert.Equal(HttpStatusCode.UnsupportedMediaType, (await robot.PostAsync("/enquire", form)).StatusCode);
+        Assert.DoesNotContain("utf-7", site.Log.Text);
     }
 
     [Theory]
@@ -41,6 +74,18 @@ public class LaunchedTests(TestSite site) : IClassFixture<TestSite>
     {
         using var visitor = site.NewVisitor();
         Assert.Equal(expected, (await visitor.OpenAsync(guess)).Path);
+    }
+
+    [Theory]
+    [InlineData("/error/0")]
+    [InlineData("/error/204")]
+    [InlineData("/error/1000")]
+    public async Task Has_error_pages_for_real_errors_only(string path)
+    {
+        using var visitor = site.NewVisitor();
+        var page = await visitor.OpenAsync(path);
+        Assert.Equal(HttpStatusCode.NotFound, page.Status);
+        Assert.Contains("</html>", page.Html);
     }
 
     [Theory]
@@ -91,5 +136,31 @@ public class LaunchedTests(TestSite site) : IClassFixture<TestSite>
         Assert.Contains($"Error: {number}: GET /breaks failed. System.InvalidOperationException: A technical detail", site.Log.Text);
         Assert.Single(Regex.Matches(site.Log.Text, "A technical detail"));
         Assert.DoesNotContain("Robin", site.Log.Text);
+    }
+}
+
+/// <summary>The website with the settings of a real server, which only ever uses HTTPS.</summary>
+public class RealServerSite : TestSite
+{
+    protected override string[] Limits => ["--environment=Production", "--Enquiries:BusyHour=1000"];
+}
+
+public class RealServerTests(RealServerSite site) : IClassFixture<RealServerSite>
+{
+    [Fact]
+    public async Task Gives_every_cookie_a_name_that_browsers_only_take_over_https()
+    {
+        var admin = await site.AddAdminAsync();
+        using var browser = new HttpClient(new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false }) { BaseAddress = site.Address, DefaultRequestHeaders = { { "X-Forwarded-Proto", "https" } } };
+
+        var page = await browser.GetAsync("/admin/sign-in");
+        var form = page.Headers.GetValues("Set-Cookie").Single(cookie => cookie.StartsWith("__Host-grownd-form="));
+        Assert.EndsWith("; path=/; secure; samesite=strict; httponly", form);
+
+        var token = Regex.Match(await page.Content.ReadAsStringAsync(), "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+        var request = new HttpRequestMessage(HttpMethod.Post, "/admin/sign-in") { Headers = { { "Cookie", form.Split(';')[0] } } };
+        request.Content = new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = token, ["Email"] = admin.Email!, ["Password"] = TestSite.Password });
+        var signedIn = (await browser.SendAsync(request)).Headers.GetValues("Set-Cookie").Single(cookie => cookie.StartsWith("__Secure-.AspNetCore.Identity.Application="));
+        Assert.EndsWith("; path=/admin; secure; samesite=lax; httponly", signedIn);
     }
 }

@@ -37,7 +37,8 @@ public class HomeController(IOptions<SiteOptions> site, IReadOnlyList<Activity> 
         return Content($"<?xml version=\"1.0\" encoding=\"utf-8\"?>\n{list}\n", "application/xml");
     }
 
-    [Route("/error/{code:int}")]
+    /// <summary>Only for real errors. With any other number there is no proper answer, and Caddy would go on asking for one for 30 seconds.</summary>
+    [Route("/error/{code:range(400,599)}")]
     [IgnoreAntiforgeryToken] // a form that went wrong ends up here as well
     public IActionResult Error()
     {

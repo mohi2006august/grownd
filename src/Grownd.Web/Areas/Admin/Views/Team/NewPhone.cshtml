@@ -1,0 +1,13 @@
+@model AdminUser
+@{ ViewData["Title"] = "New phone"; }
+<h1>Let @Model.Name set up another phone?</h1>
+<p class="lead">Their old phone and spare codes stop working at once. Then their password alone is enough to set up another phone, so ask them to do it today.</p>
+<partial name="_Errors" />
+<form method="post" class="stack" novalidate>
+    @Html.AntiForgeryToken()
+    <partial name="_Input" model='("Password", "Your own password", "password", "current-password", (string?)null, (string?)null)' />
+    <div class="buttons">
+        <button class="button" type="submit">Forget the old phone</button>
+        <a class="button quiet" href="/admin/team">Keep it</a>
+    </div>
+</form>

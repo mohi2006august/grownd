@@ -7,6 +7,7 @@ using Grownd.Web.Features.Team;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Net.Http.Headers;
 
 namespace Grownd.Web;
 
@@ -35,7 +36,13 @@ public class Program
         var (services, settings) = (builder.Services, builder.Configuration);
         services.AddControllersWithViews(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()))
             .AddViewOptions(options => options.HtmlHelperOptions.ClientValidationEnabled = false);
-        services.AddAntiforgery(options => options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest); // on an HTTPS website, only ever sent over HTTPS
+        services.AddAntiforgery(options =>
+        {
+            options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest; // on an HTTPS website, only ever sent over HTTPS
+            if (builder.Environment.IsProduction())
+                options.Cookie.Name = "__Host-grownd-form"; // with this name the browser itself takes it from nobody but us, and only over HTTPS. Your own computer has none
+        });
+        services.AddHsts(options => options.MaxAge = TimeSpan.FromDays(365));
         services.AddRouting(options => options.LowercaseUrls = true);
         services.Configure<SiteOptions>(settings.GetSection("Site"));
         services.Configure<EnquiryOptions>(settings.GetSection("Enquiries"));
@@ -107,9 +114,11 @@ public class Program
             headers.XContentTypeOptions = "nosniff";
             headers.XFrameOptions = "SAMEORIGIN";
             headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+            // The browser runs our own scripts and nothing else, even if one ever slipped into a page.
+            headers.ContentSecurityPolicy = $"default-src 'self'; script-src 'self' {PageScripts.Fingerprints}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'; form-action 'self'; base-uri 'none'; object-src 'none'";
             if (IsAdmin(context.Request))
             {
-                // The dashboard shows what strangers typed. Even if a script ever slipped in, the browser would refuse to run it.
+                // The dashboard shows what strangers typed, so it has no scripts at all.
                 headers.ContentSecurityPolicy = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; form-action 'self'; base-uri 'none'; object-src 'none'";
                 headers["Referrer-Policy"] = "same-origin";
             }
@@ -120,6 +129,14 @@ public class Program
             return next();
         });
 
+        // Browsers send every form in UTF-8. On some of the other alphabets ASP.NET Core fails, and each time that fills a page of the log.
+        app.Use((context, next) =>
+        {
+            if (!MediaTypeHeaderValue.TryParse(context.Request.ContentType, out var type) || !type.Charset.HasValue || HeaderUtilities.RemoveQuotes(type.Charset).Equals("utf-8", StringComparison.OrdinalIgnoreCase))
+                return next();
+            context.Response.StatusCode = StatusCodes.Status415UnsupportedMediaType;
+            return Task.CompletedTask;
+        });
         app.UseStatusCodePagesWithReExecute("/error/{0}");
         if (isPreview)
             app.Map("/admin", admin => admin.Run(context => { context.Response.StatusCode = StatusCodes.Status404NotFound; return Task.CompletedTask; }));

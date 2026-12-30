@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 
 namespace Grownd.Web.Features.Enquiries;
@@ -112,6 +113,9 @@ public class ParentEnquiryForm : EnquiryForm
 
     [Display(Name = "Approximate number of children", Description = "A guess is fine")]
     public override string? GroupSize { get; set; }
+
+    [BindNever] // not on this form, so it isn't taken from one either
+    public override string? Organisation { get; set; }
 }
 
 /// <summary>"Bring GROWND to Your School"</summary>
@@ -138,4 +142,10 @@ public class SchoolEnquiryForm : EnquiryForm
 
     [Display(Name = "Preferred date or timeframe", Description = "A date, a term or “not sure yet”")]
     public override string? When { get; set; }
+
+    [BindNever] // these two are only on the form for parents
+    public override string? Ages { get; set; }
+
+    [BindNever]
+    public override string? Area { get; set; }
 }
