@@ -1,0 +1,69 @@
+@model Experience
+@{
+    ViewData["Title"] = Model.Name;
+    ViewData["Description"] = "Unique science experiences for community events, family activities and special occasions. Tell GROWND what you’re planning and we’ll share ideas.";
+    var occasions = new[]
+    {
+        ("stall", 691, 656, "lime", "Community events", "Opportunities for families, schools and communities to learn together."),
+        ("volcano", 812, 730, "mint", "Family activities", "Experiences that children can share with friends and family."),
+        ("present", 544, 748, "sky", "Special occasions", "A chance for everyone to explore, discover and have fun."),
+    };
+    // The same things that the form asks for.
+    var tickets = new[]
+    {
+        ("plane", "lime", "What’s the occasion?", "A community day, a family get-together, something to celebrate: tell us in your own words."),
+        ("chat", "periwinkle", "Who is coming?", "The ages of the children, and roughly how many. A guess is fine."),
+        ("planet", "sky", "When and where?", "A date or just a month, and the area it’s in."),
+        ("magnifier", "mint", "What makes them curious?", "Space, plants, building things: anything they already love is a good place to start."),
+    };
+}
+<section class="page-hero world tone-periwinkle">
+    <div class="wrap">
+        <div>
+            <p class="page-name"><a href="/experiences">Our Experiences</a></p>
+            <h1>@Model.Name</h1>
+            <p class="lead">Unique science experiences for community events, family activities and special occasions.</p>
+            <p class="actions"><a class="button large" href="#enquire">Get in Touch</a></p>
+        </div>
+        <div class="island">
+            <partial name="_Cloud" model='"behind"' />
+            <img src="~/img/worlds/fair.webp" width="1672" height="1175" alt="A little science fair on a floating island: a striped tent, a rocket, a flask that foams over, a stall with test tubes and three small astronauts" fetchpriority="high" style="view-transition-name: art-@Model.Slug">
+            <partial name="_Cloud" model='"before"' />
+        </div>
+    </div>
+</section>
+
+<section class="wrap band">
+    <h2 class="big">What are you planning?</h2>
+    <ul class="occasions">
+        @foreach (var (picture, width, height, tone, title, text) in occasions)
+        {
+            <li class="tone-@tone"><img src="/img/worlds/@(picture).webp" width="@width" height="@height" alt="" loading="lazy"><h3>@title</h3><p>@text</p></li>
+        }
+    </ul>
+</section>
+
+<section class="night evening">
+    <div class="wrap band">
+        <img src="~/img/worlds/fair-dark.webp" width="1672" height="1175" alt="The same fair after dark, with lamps glowing in the tent, along the path and on the strings of flags" loading="lazy">
+        <div>
+            <h2 class="big-words">We aim to make every event an opportunity to explore, discover and have fun.</h2>
+            <p>Tell us about yours, and we’ll talk through what could suit it.</p>
+            <p><a class="button light" href="#enquire">Get in Touch</a></p>
+        </div>
+    </div>
+</section>
+
+<section class="wrap band">
+    <h2 class="big">Four things to tell us</h2>
+    <p class="lead">Rough answers are fine, and “not sure yet” is one of them.</p>
+    <ul class="tickets">
+        @foreach (var (picture, tone, title, text) in tickets)
+        {
+            <li><div class="ticket"><span class="stub tone-@tone"><partial name="_Prop" model='(picture, "on-stub")' /></span><div><h3>@title</h3><p>@text</p></div></div></li>
+        }
+    </ul>
+    <p class="after">Wondering about safety? See <a href="/about#safety">the questions worth asking us</a>.</p>
+</section>
+
+<partial name="_Enquire" model="new ParentEnquiryForm { Experience = Model.Slug }" />

@@ -115,7 +115,7 @@ public class Program
             headers.XFrameOptions = "SAMEORIGIN";
             headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
             // The browser runs our own scripts and nothing else, even if one ever slipped into a page.
-            headers.ContentSecurityPolicy = $"default-src 'self'; script-src 'self' {PageScripts.Fingerprints}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'; form-action 'self'; base-uri 'none'; object-src 'none'";
+            headers.ContentSecurityPolicy = $"default-src 'self'; script-src 'self' {PageScripts.Fingerprint}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'; form-action 'self'; base-uri 'none'; object-src 'none'";
             if (IsAdmin(context.Request))
             {
                 // The dashboard shows what strangers typed, so it has no scripts at all.

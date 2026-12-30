@@ -4,8 +4,9 @@
     var description = ViewData["Description"] ?? "GROWND is a STEM experiences and learning company making science, technology and creativity exciting for children.";
     var path = Context.Request.Path.Value ?? "/";
     var address = Site.Value.Link(path.ToLowerInvariant(), Context.Request);
+    var menu = new[] { ("/experiences", "Our Experiences"), ("/experiences/science-events", "Events"), ("/experiences/schools", "Schools"), ("/about", "About GROWND"), ("/team", "Our Team") };
     // "page" is where someone is, "true" is the part of the website that it belongs to.
-    string? Here(string url) => path == url ? "page" : url == "/experiences" && path != "/experiences/schools" && (path.StartsWith("/experiences/") || path.StartsWith("/activities/")) || url == "/enquire" && path.StartsWith("/enquire/") ? "true" : null;
+    string? Here(string url) => path == url ? "page" : url == "/experiences" && !menu.Any(entry => entry.Item1 == path) && (path.StartsWith("/experiences/") || path.StartsWith("/activities/")) || url == "/enquire" && path.StartsWith("/enquire/") ? "true" : null;
 }
 <!doctype html>
 <html lang="en-GB">
@@ -38,7 +39,6 @@
     <link rel="preload" href="~/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="~/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
-    @await RenderSectionAsync("Head", required: false)
 </head>
 <body class="@ViewData["BodyClass"]">
     <a class="skip" href="#main">Skip to main content</a>
@@ -52,7 +52,7 @@
             </button>
             <nav id="site-nav" aria-label="Main">
                 <ul>
-                    @foreach (var (url, name) in new[] { ("/experiences", "Our Experiences"), ("/experiences/schools", "Schools"), ("/about", "About GROWND"), ("/team", "Our Team") })
+                    @foreach (var (url, name) in menu)
                     {
                         <li><a href="@url" aria-current="@Here(url)">@name</a></li>
                     }

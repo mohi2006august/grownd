@@ -23,7 +23,7 @@ html { scroll-padding-top: 96px; -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--ivory); color: var(--body); font: 400 clamp(1.0625rem, 0.96rem + 0.34vw, 1.25rem)/1.6 var(--text); overflow-x: clip; }
 img { display: block; max-width: 100%; height: auto; }
 [hidden] { display: none !important; }
-h1, h2, h3 { margin: 0; color: var(--navy); font-family: var(--display); font-weight: 600; text-wrap: balance; }
+h1, h2, h3 { margin: 0; color: var(--navy); font-family: var(--display); font-weight: 600; text-wrap: balance; overflow-wrap: break-word; }
 h1 { font-size: clamp(2.5rem, 1.3rem + 4.4vw, 5rem); font-weight: 500; line-height: 1.02; letter-spacing: -0.045em; }
 h2 { font-size: clamp(1.9rem, 1.35rem + 2vw, 3rem); font-weight: 500; line-height: 1.1; letter-spacing: -0.035em; }
 h2.big { max-width: 14em; font-size: clamp(2.25rem, 1.4rem + 3.2vw, 4.25rem); line-height: 1.04; letter-spacing: -0.05em; }
@@ -39,12 +39,12 @@ main:focus { outline: none; }
 
 .wrap { width: min(100% - 40px, 1240px); margin-inline: auto; }
 .band { padding-block: clamp(64px, 7.8vw, 120px); }
-.lists + .run > .band, .run + .band { padding-top: clamp(24px, 2.4vw, 36px); } /* neighbours on the same ground */
+.lists + .run > .band, .run + .band, .band:has(> :is(.tickets, .reasons)) + :is(.band, .run > .band), .band:has(> .reasons) + .run > .band { padding-top: clamp(24px, 2.4vw, 36px); } /* neighbours on the same ground */
 .lead { font-size: clamp(1.18rem, 1rem + 0.62vw, 1.5rem); line-height: 1.5; }
 .unbroken { white-space: nowrap; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.skip { position: absolute; left: 20px; top: -80px; z-index: 20; padding: 12px 20px; background: var(--navy); color: var(--white); border-radius: 0 0 16px 16px; }
-.skip:focus { top: 0; }
+.skip { position: absolute; left: 20px; top: 0; z-index: 20; padding: 12px 20px; background: var(--navy); color: var(--white); border-radius: 0 0 16px 16px; }
+.skip:not(:focus) { transform: translateY(-110%); } /* above the page, however large the letters are */
 
 .button {
   display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 24px; border: 0; border-radius: 99px;
@@ -72,139 +72,32 @@ main:focus { outline: none; }
 .site-header .logo { margin-top: -4px; padding-block: 9px; color: #112A44; }
 .site-header .logo svg { display: block; height: clamp(26px, 8vw, 32px); }
 .site-header nav ul { display: flex; align-items: center; gap: 4px; }
-.site-header nav a:not(.button) { display: block; padding: 11px 15px; border-radius: 99px; color: var(--navy); font: 500 1rem/1.4 var(--display); text-decoration: none; }
+.site-header nav a:not(.button) { display: block; padding: 11px clamp(9px, 1.05vw, 15px); border-radius: 99px; color: var(--navy); font: 500 1rem/1.4 var(--display); text-decoration: none; }
 .site-header nav a[aria-current]:not(.button) { background: var(--sage); }
 .site-header nav .button { margin-left: 8px; }
 .menu-button { display: none; }
 
-/* Home: the opening. A plain page by default; .pinned turns it into a scene you scroll through. */
-.story { position: relative; margin-top: -80px; }
-.stage { position: relative; min-height: 100svh; overflow: hidden; overflow: clip; background: radial-gradient(60% 60% at 71% 44%, #ffffff 0%, rgb(255 255 255 / 0) 70%), linear-gradient(#b9dcec, #e3f3f7 58%, #cfe8e0); }
-.pinned { height: 540vh; }
-.pinned .stage { position: sticky; top: 0; height: 100svh; min-height: 560px; }
-.opening { position: relative; display: grid; align-items: center; min-height: var(--scene, 100svh); padding-block: 96px 24svh; pointer-events: none; }
-.hero-text { max-width: min(640px, 47vw); pointer-events: auto; }
-.opening[inert] .hero-text { pointer-events: none; }
-.story h1 { font-size: clamp(2.7rem, min(1.1rem + 5.2vw, 11.4svh), 6.2rem); line-height: 1.08; letter-spacing: -0.055em; } /* any tighter and the dot of an i touches the tail of the y above it */
-.story h1 span { display: block; animation: rise 900ms var(--ease-out) backwards; }
-.story h1 span:nth-child(2) { animation-delay: 70ms; }
-.story h1 span:nth-child(3) { animation-delay: 150ms; }
+/* Home: the opening, one screen high. A film of the city lies behind the words, and only its sky is ever cut off. */
+.opening { position: relative; display: grid; align-items: center; min-height: 100svh; margin-top: -80px; padding-block: 6rem 24svh; background: linear-gradient(#b9dcec, #e3f3f7 58%, #cfe8e0); }
+.opening :is(picture, img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 100% 100%; }
+.opening video { pointer-events: none; }
+@media (min-aspect-ratio: 11/5) and (min-height: 500px) { .opening :is(img, video) { object-position: 100% calc(100% + 2.8vw); } } /* a very wide window shows less soil, so the moon stays below the menu */
+.opening .wrap { position: relative; }
+.opening h1 { max-width: min(640px, 47vw); font-size: clamp(2.7rem, min(1.1rem + 5.2vw, 11.4svh), 6.2rem); line-height: 1.08; letter-spacing: -0.055em; } /* any tighter and the dot of an i touches the tail of the y above it */
+.opening h1 span { display: block; animation: rise 900ms var(--ease-out) backwards; }
+.opening h1 span:nth-child(2) { animation-delay: 70ms; }
+.opening h1 span:nth-child(3) { animation-delay: 150ms; }
 @keyframes rise { from { transform: translateY(0.45em) rotate(1.5deg); } }
-.story .lead { max-width: 31em; margin-top: 1.1em; color: var(--navy); font-size: 1.2rem; }
+.opening .lead { max-width: min(31em, 640px, 47vw); margin-top: 1.1em; color: var(--navy); font-size: 1.2rem; }
+.opening :is(h1, .lead) { text-shadow: 0 0 4px rgb(5 26 44 / 0), 0 1px 16px rgb(5 26 44 / 0); transition: color 160ms ease, text-shadow 160ms ease; } /* slower, and the words are grey while the sky is */
+.opening.is-night :is(h1, .lead) { color: var(--white); text-shadow: 0 0 4px rgb(5 26 44 / 0.75), 0 1px 16px rgb(5 26 44 / 0.7); } /* the rocket passes behind them */
 .actions { display: flex; flex-wrap: wrap; gap: 12px; }
-.story .actions { margin-top: 30px; }
-.story .quiet { background: rgb(255 255 255 / 0.94); } /* the city shows behind it on short screens */
+.opening .actions { margin-top: 30px; }
+.opening .quiet { background: rgb(255 255 255 / 0.94); } /* the city shows behind it on short screens */
 .pause { position: absolute; right: 24px; bottom: 72px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgb(255 255 255 / 0.88); color: var(--navy); cursor: pointer; }
 .pause::before { content: ""; width: 13px; height: 14px; border-inline: 4px solid; }
 .pause[aria-pressed="true"]::before { width: 0; margin-left: 3px; border-block: 8px solid transparent; border-inline: 13px solid; border-right: 0; }
-
-/* The miniature city. --u is one scene unit: every picture is placed and sized in units, so the model scales as one piece.
-   --cx is the part of the scene that sits in the middle of the screen. */
-.city { --u: max(min(100vw / 24, 100svh / 14.5), 100vw / 35); --cx: 0; position: absolute; inset: 0 0 auto; height: var(--scene, 100svh); overflow: hidden; overflow: clip; pointer-events: none; -webkit-user-select: none; user-select: none; }
-.pinned .city { height: 100%; }
-.plane { position: absolute; left: calc(50% - var(--cx) * var(--u)); bottom: 0; transform-origin: calc(var(--cx) * var(--u)) 0; }
-.mark { position: absolute; left: calc((var(--x) - var(--ox) * var(--s)) * var(--u)); bottom: calc((var(--y) - (var(--h) - var(--oy)) * var(--s)) * var(--u)); width: calc(var(--w) * var(--s) * var(--u)); height: calc(var(--h) * var(--s) * var(--u)); transform-origin: calc(var(--ox) / var(--w) * 100%) calc(var(--oy) / var(--h) * 100%); }
-.mark :is(img, canvas), [data-flight], [data-hop] { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
-.city img:not([src]) { visibility: hidden; } /* still on its way: browsers draw a frame around those */
-.deep { position: absolute; inset: calc(100% - 1px) 0 auto; height: 100svh; background: #153145; }
-.deep.dark { top: calc(100% - 1.75 * var(--u)); background: linear-gradient(rgb(0 23 45 / 0), rgb(0 23 45 / 0.6) calc(0.3 * var(--u)), rgb(0 23 45 / 0.95) calc(0.75 * var(--u)), #00172d calc(1.3 * var(--u))); } /* also hides the pebbles, so nothing shows between the letters of the last caption */
-[data-tap] { pointer-events: auto; cursor: pointer; }
-
-/* Each building waits below the ground, comes up fast, then stretches and settles on its feet. */
-.mark[data-grow] { animation: grow 1300ms backwards; animation-delay: var(--wait, 0ms); }
-@keyframes grow {
-  from { transform: translateY(108%); animation-timing-function: cubic-bezier(0.16, 0.84, 0.36, 1); }
-  52% { transform: scale(0.95, 1.07); animation-timing-function: ease-in-out; }
-  72% { transform: scale(1.025, 0.965); animation-timing-function: ease-in-out; }
-  88% { transform: scale(0.992, 1.012); animation-timing-function: ease-in-out; }
-}
-/* Until home.js says that its pictures are here, or never does. content-visibility also keeps the browser from asking for them before their turn. */
-@media (scripting: enabled) { .city :is([data-grow], .bus):not(.up) { visibility: hidden; content-visibility: hidden; animation: turn-up 1ms 6s forwards; } }
-@keyframes turn-up { to { visibility: visible; content-visibility: visible; } }
-
-/* Dusk follows the scroll. The lights do not: they flicker on in a wave that spreads from the rocket. */
-.dark, .lights, .sky, .moon, .halo, .fuel, .flame, .flash, .burst { opacity: 0; }
-.lights { transition: opacity 260ms ease; }
-.is-lit .lights { opacity: 1; transition: opacity 760ms var(--after, 900ms); transition-timing-function: linear(0, 1 16%, 0.25 30%, 0.95 44%, 0.6 56%, 1 76%, 1); }
-.pod { transition: opacity 500ms ease; }
-.is-dusk .pod { opacity: 0.4; }
-.is-lit .pod { opacity: 1; transition-delay: var(--after); }
-
-/* What home.js moves or fades on every frame. Told in advance, the browser only updates those numbers instead of planning the whole scene again. */
-.plane, .sun { will-change: transform; }
-.moon, .actor { will-change: transform, opacity; }
-.sky, .dark, .halo, .cloud { will-change: opacity; }
-.sun { position: absolute; left: 62%; top: 17%; width: 9vmin; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 42% 38%, #ffffff 35%, #fbffe6 78%, #f1fbcf); box-shadow: 0 0 9vmin 4vmin rgb(255 255 255 / 0.75); }
-.moon { position: absolute; left: 14%; top: 13%; width: 15vmin; aspect-ratio: 1; }
-.moon canvas { position: absolute; left: -80%; top: -80%; width: 260%; height: 260%; }
-.sky, .stars { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-.stars { height: 75%; animation: twinkle 3.4s ease-in-out infinite alternate; }
-.stars.late { animation-delay: -3.4s; }
-@keyframes twinkle { from { opacity: 0.35; } }
-
-.wheel .turn { position: absolute; left: 49.97%; top: 5.47%; animation: spin 100s linear infinite; }
-.wheel .ring { --d: calc(3.55 * var(--s) * var(--u)); position: absolute; left: calc(var(--d) / -2); top: calc(var(--d) / -2); width: var(--d); height: var(--d); }
-.pod { --d: calc(0.435 * var(--s) * var(--u)); position: absolute; left: calc(var(--d) / -2); top: calc(var(--d) / -2); width: var(--d); height: var(--d); transform: rotate(var(--a)) translateY(calc(-1.62 * var(--s) * var(--u))) rotate(calc(-1 * var(--a))); }
-.mark .cabin { height: auto; animation: spin 100s linear infinite reverse; }
-@keyframes spin { to { transform: rotate(1turn); } }
-
-.dial, .dial b { position: absolute; }
-.mark .hands { left: 20%; top: 44%; width: 71%; height: 9.6%; }
-.dial b { left: calc(-0.02 * var(--s) * var(--u)); bottom: 0; width: calc(0.04 * var(--s) * var(--u)); height: calc(0.29 * var(--s) * var(--u)); border-radius: 9px; background: var(--navy); transform: rotate(60deg); transform-origin: 50% 100%; }
-.dial b[data-hour] { height: calc(0.19 * var(--s) * var(--u)); transform: rotate(305deg); }
-
-.cloud { animation: sail 46s ease-in-out infinite alternate; }
-.cloud.slow { animation-duration: 70s; animation-direction: alternate-reverse; }
-@keyframes sail { from { transform: translateX(-28%); } to { transform: translateX(34%); } }
-.balloon { animation: bob 7s ease-in-out infinite alternate; }
-@keyframes bob { from { transform: translateY(3%) rotate(-1.6deg); } to { transform: translateY(-5%) rotate(1.8deg); } }
-.boat { animation: row 38s ease-in-out infinite alternate; }
-@keyframes row { to { transform: translateX(480%); } }
-.bus { animation: ride 17s 1.5s linear infinite backwards; }
-@keyframes ride { from { opacity: 0; } 5%, 72% { opacity: 1; } 77%, to { opacity: 0; transform: translateX(715%); } }
-.fizz { position: absolute; width: calc(0.11 * var(--s) * var(--u)); aspect-ratio: 1; animation: fizz 4.2s ease-out infinite; } /* three bubbles */
-.fizz canvas { position: absolute; inset: -5% auto auto -50%; width: 230%; height: 345%; }
-.fizz.late { animation-delay: -2.3s; }
-@keyframes fizz { from { opacity: 0; transform: translate(-50%, 260%) scale(0.5); } 22% { opacity: 1; } to { opacity: 0; transform: translate(-10%, -620%) scale(1.15); } }
-
-/* The liquids. home.js places them, starting from the foot of the scene, and paints every canvas here once. */
-.actor { --s: 1.3; position: absolute; left: 0; bottom: 0; width: 0; height: 0; opacity: 0; }
-.blob { position: absolute; left: calc(-0.505 * var(--u)); top: calc(-0.505 * var(--u)); width: calc(1.01 * var(--u)); max-width: none; animation: wobble 1.9s ease-in-out infinite alternate; }
-.drop[data-lime] .blob { animation-duration: 2.3s; animation-direction: alternate-reverse; }
-@keyframes wobble { from { transform: translateY(5%) rotate(-7deg) scale(1.04, 0.96); } to { transform: translateY(-5%) rotate(7deg) scale(0.96, 1.04); } }
-.film { position: absolute; left: calc(-1.05 * var(--u)); top: calc(-0.75 * var(--u)); width: calc(2.1 * var(--u)); height: calc(1.5 * var(--u)); animation: jiggle 1.7s ease-in-out infinite alternate; }
-@keyframes jiggle { from { transform: translateY(1.5%) scale(1.016, 0.984); } to { transform: translateY(-1.5%) scale(0.984, 1.016); } }
-.drip canvas { position: absolute; left: calc(-0.15 * var(--u)); top: calc(-0.15 * var(--u)); width: calc(0.3 * var(--u)); height: calc(0.3 * var(--u)); }
-.halo { position: absolute; left: calc(-1.65 * var(--u)); top: calc(-1.65 * var(--u)); width: calc(3.3 * var(--u)); height: calc(3.3 * var(--u)); }
-
-/* The rocket: its fuel, flame, flash and smoke, and the fireworks that follow it. */
-[data-flight], [data-hop] { transform-origin: 45.6% 97.1%; }
-.mark .fuel { left: 40.2%; top: 40.5%; width: 70%; height: auto; aspect-ratio: 1; translate: -50% -50%; transition: opacity 320ms ease; }
-.is-fuelled .fuel { opacity: 1; }
-.flame { position: absolute; left: 28.2%; top: 86.5%; width: 34.8%; aspect-ratio: 103 / 245; transform-origin: 50% 12%; }
-.mark .flash { inset: auto auto calc(-3 * var(--u)) calc(-4.5 * var(--u)); width: calc(9 * var(--u)); height: calc(7 * var(--u)); }
-.mark .float { inset: 0 auto auto 0; width: calc(var(--d) * var(--s) * var(--u)); height: auto; translate: -50% -50%; opacity: 0; }
-/* Out of sight, on hold, or too slow to notice while the camera moves. (Named one by one: a * here would make the browser look at the whole city again.) */
-:is(.is-away, .is-held) .idle, .is-fuelled :is(.blob, .film, .mix .fizz), .story:not(.is-dusk) .stars, .is-moving :is(.turn, .cabin, .cloud, .boat) { animation-play-state: paused !important; }
-
-/* Not pinned (no scripts, less motion or data saver): the ground simply carries on below the scene, with the captions in it.
-   The city stands in the same grid row as the words. However large someone makes those, the row grows and the city stays below them. */
-.story:not(.pinned) .stage { display: grid; grid-template-columns: minmax(0, 1fr); }
-.story:not(.pinned) .city { grid-area: 1 / 1 / 2 / 2; height: auto; bottom: 0; }
-.captions { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 32px; padding: 40px max(20px, (100% - 1240px) / 2) 110px; background: #153145; }
-.captions h2 { font-size: clamp(1.7rem, 1.4rem + 0.5vw, 1.95rem); }
-.captions p { font-size: 1.2rem; }
-.story:not(.pinned) .captions :is(h2, p) { color: var(--white); }
-.story:not(.pinned) [data-scene] { opacity: 1 !important; transform: none !important; } /* also when the script lets go of the scene later on */
-.pinned .captions { position: absolute; inset: 0; display: block; width: min(100% - 40px, 1240px); margin-inline: auto; padding: 0; background: none; pointer-events: none; }
-.pinned :is(.opening, .captions > div) { will-change: transform, opacity; }
-.pinned .captions > div { position: absolute; top: 27%; width: min(43%, 530px); opacity: 0; }
-.pinned .captions > div:nth-child(2) { right: 0; }
-.pinned .captions > div:nth-child(3) { inset: auto 0 9%; width: auto; text-align: center; }
-.pinned .captions h2 { font-size: clamp(2.5rem, min(1.2rem + 4.7vw, 11svh), 5.6rem); line-height: 1.08; letter-spacing: -0.055em; }
-.pinned .captions p { margin-top: 0.8em; font-size: clamp(1.15rem, 1rem + 0.6vw, 1.5rem); color: var(--navy); }
-.pinned .captions > div:nth-child(3) :is(h2, p) { color: var(--white); }
-/* The next section slides over the scene like a sheet of paper. */
+/* The next section lies over its lower edge like a sheet of paper. */
 .sheet { position: relative; z-index: 1; margin-top: -48px; background: var(--ivory); border-radius: 48px 48px 0 0; scroll-margin-top: -40px; }
 
 /* Colour themes for panels and page heroes */
@@ -236,7 +129,7 @@ main:focus { outline: none; }
 .tone-navy .button { background: var(--mint); color: var(--navy); }
 /* The artwork rises above its card, and shrinks before it reaches the words. */
 .panel img { position: absolute; right: 5%; bottom: 6px; width: auto; max-width: none; height: min(calc(100% + 64px), 52vw, 560px); transition: transform 500ms var(--ease-out); }
-@media (min-width: 1141px) {
+@media (min-width: 71.32em) { /* 1141 pixels */
   .panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .panel:not(.pair) { grid-column: 1 / -1; }
   .pair { padding: 44px; overflow: clip; }
@@ -365,6 +258,84 @@ main:focus { outline: none; }
 .faq summary:focus-visible { border-radius: 26px; }
 .faq details p { max-width: 62ch; padding: 0 28px 26px; }
 
+/* Events and schools: a page with a little world of its own. Its island floats over the lower edge of the hero. */
+.page-hero.world { padding-bottom: 0; }
+.world .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1.42fr); gap: 32px; min-height: min(80svh, 740px); }
+.world .wrap > div:first-child { padding-block: 24px 56px; }
+.world .actions { margin-top: 28px; }
+.world .button { margin-top: 0; }
+.island { position: relative; align-self: end; margin: 0 max(-44px, min(-14px, 620px - 50vw)) -72px -36px; } /* never cut off by the edge of the window */
+.world .island > img { position: relative; width: 100%; max-height: none; filter: drop-shadow(0 34px 26px rgb(16 47 70 / 0.2)); }
+.island .prop img { width: 100%; max-height: none; }
+.cloud img { filter: none; }
+.behind { --size: 25%; --drift: 34px; left: 1%; top: 5%; }
+.before { --size: 23%; --drift: -40px; right: -2%; bottom: 7%; }
+.flying { --size: 17%; --drift: -30px; left: 30%; top: 0; }
+
+.occasions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 128px; }
+.occasions li { display: flex; flex-direction: column; padding: 0 36px 40px; border-radius: 40px; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 34px 60px -44px rgb(16 47 70 / 0.6); }
+.occasions img { align-self: center; width: auto; height: clamp(230px, 24.5vw, 312px); margin: -78px 0 28px; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 24px 18px rgb(16 47 70 / 0.16)); }
+.occasions h3 { font-size: clamp(1.6rem, 1.1rem + 1.1vw, 2.05rem); font-weight: 500; line-height: 1.12; letter-spacing: -0.035em; }
+
+/* The same fair after dark, below a few stars */
+.evening { position: relative; }
+.evening::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: radial-gradient(circle at 4% 12%, #fff 1.4px, transparent 2px), radial-gradient(circle at 11% 34%, #d9f1ff 1px, transparent 1.6px), radial-gradient(circle at 17% 7%, #fff 1.1px, transparent 1.7px), radial-gradient(circle at 39% 9%, #fff 1.6px, transparent 2.2px), radial-gradient(circle at 47% 24%, #d9f1ff 1.1px, transparent 1.7px),
+    radial-gradient(circle at 56% 11%, #fff 1.2px, transparent 1.8px), radial-gradient(circle at 63% 88%, #d9f1ff 1.2px, transparent 1.8px), radial-gradient(circle at 70% 6%, #fff 1.7px, transparent 2.3px), radial-gradient(circle at 79% 16%, #d9f1ff 1px, transparent 1.6px), radial-gradient(circle at 88% 9%, #fff 1.3px, transparent 1.9px),
+    radial-gradient(circle at 95% 27%, #fff 1.6px, transparent 2.2px), radial-gradient(circle at 92% 82%, #d9f1ff 1.2px, transparent 1.8px), radial-gradient(circle at 80% 92%, #fff 1.1px, transparent 1.7px), radial-gradient(circle at 3% 78%, #fff 1.2px, transparent 1.8px);
+}
+.evening .wrap { position: relative; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 32px 56px; align-items: center; }
+.evening img { justify-self: end; width: 112%; max-width: none; }
+.evening .button { margin-top: 14px; }
+
+/* Four tickets. The stub is torn off along the dotted line. */
+.tickets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin-top: 44px; }
+.tickets li { filter: drop-shadow(0 16px 18px rgb(16 47 70 / 0.1)); }
+.ticket { --stub: 158px; display: grid; grid-template-columns: var(--stub) minmax(0, 1fr); height: 100%; overflow: clip; background: var(--white); border-radius: 30px; -webkit-mask: radial-gradient(circle 13px at var(--stub) 0, transparent 96%, #000) 0 0 / 100% 51% no-repeat, radial-gradient(circle 13px at var(--stub) 100%, transparent 96%, #000) 0 100% / 100% 51% no-repeat; mask: radial-gradient(circle 13px at var(--stub) 0, transparent 96%, #000) 0 0 / 100% 51% no-repeat, radial-gradient(circle 13px at var(--stub) 100%, transparent 96%, #000) 0 100% / 100% 51% no-repeat; }
+.stub { position: relative; display: grid; place-items: center; }
+.stub::after { content: ""; position: absolute; right: -2px; top: 22px; bottom: 22px; border-right: 4px dotted rgb(16 47 70 / 0.24); }
+.on-stub { --size: 128px; --drift: 0px; position: relative; }
+.ticket > div { padding: 32px 34px 34px 36px; }
+.ticket h3 { font-size: 1.5rem; font-weight: 500; letter-spacing: -0.03em; }
+.after { margin-top: 36px; }
+
+/* What a school gets: one large card and three small ones around it */
+.reasons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; margin-top: 52px; }
+.reasons > div { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 296px; padding: 32px; border-radius: 40px; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 34px 60px -44px rgb(16 47 70 / 0.6); }
+.reasons h3 { font-size: 1.55rem; font-weight: 500; line-height: 1.16; letter-spacing: -0.03em; }
+.reasons > :first-child { grid-area: span 2 / span 2; justify-content: space-between; gap: 28px; padding: clamp(32px, 3.6vw, 48px); padding-bottom: 0; overflow: clip; }
+.reasons > :first-child img { align-self: flex-end; width: min(100%, 430px); margin: 0 -10px -46px 0; }
+.reasons > :last-child { grid-column: span 2; flex-direction: row-reverse; align-items: flex-end; gap: 24px; }
+.reasons > :last-child > div { flex: 1; }
+.in-corner { --size: 118px; --drift: -10px; position: relative; flex: none; align-self: flex-end; margin: -12px -12px auto 0; }
+.reasons > :last-child .in-corner { --size: clamp(130px, 14vw, 190px); align-self: center; margin: 0; }
+
+/* A page of an exercise book */
+.notebook { --margin: 78px; position: relative; padding: 18px 48px 26px 110px; background: linear-gradient(90deg, transparent var(--margin), var(--periwinkle) var(--margin) calc(var(--margin) + 2px), transparent 0), var(--white); border-radius: 18px 32px 32px 18px; box-shadow: 0 2px 4px rgb(16 47 70 / 0.05), 0 40px 70px -34px rgb(16 47 70 / 0.4); }
+.on-notebook { --size: 176px; --drift: -10px; right: -46px; top: -122px; }
+.notebook ol { counter-reset: check; }
+.notebook li { position: relative; padding: 22px 0; background: none; border-radius: 0; box-shadow: none; counter-increment: check; }
+.notebook li + li { border-top: 2px solid var(--sky); }
+.notebook li::before { content: counter(check) / ""; position: absolute; left: -91px; top: 18px; display: grid; place-items: center; width: 40px; height: 40px; background: var(--lime); border-radius: 50%; color: var(--navy); font: 600 1.15rem/1 var(--display); }
+.notebook h3 { max-width: 13em; font-size: 1.4rem; }
+.notebook p { margin-top: 0.3em; }
+
+/* Our team: a plain header, and a card for each person that lies over its lower edge */
+.page-hero.meet { padding-bottom: clamp(190px, 17vw, 236px); text-align: center; }
+.meet .wrap { display: block; min-height: 0; padding-top: 44px; }
+.meet .lead { max-width: 33em; margin-inline: auto; text-wrap: balance; }
+.crew { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: clamp(-180px, -12.5vw, -140px); }
+.member { display: flex; flex-direction: column; overflow: clip; background: var(--white); border-radius: 36px; box-shadow: 0 2px 4px rgb(16 47 70 / 0.05), 0 40px 70px -40px rgb(16 47 70 / 0.5); }
+.portrait { flex: none; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.member > div { padding: 30px 34px 38px; }
+.member h2 { font-size: clamp(1.6rem, 1.1rem + 1.1vw, 2.05rem); }
+.member .role { margin-top: 0.4em; color: var(--teal-deep); font: 500 1.05rem/1.4 var(--display); }
+.invite { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 24px 64px; align-items: center; padding: clamp(36px, 5vw, 72px); border-radius: 40px; }
+.invite .lead { text-wrap: balance; }
+.invite .actions { margin-top: 24px; }
+.invite .quiet { background: var(--white); }
+
 /* Enquiry */
 .enquire { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); gap: 40px 72px; align-items: start; }
 .enquire.as-page { padding-block: 72px 96px; }
@@ -447,16 +418,24 @@ textarea { resize: vertical; }
   .footer-body nav a:hover { text-decoration-color: currentColor; }
 }
 
-@media (max-width: 980px) {
+/* 980 pixels wide. In em, so the menu folds and the columns stand below each other in a wider window too, for whoever has set larger letters in the browser. */
+@media (max-width: 61.25em) {
   .js .menu-button { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 20px; border: 0; border-radius: 99px; background: var(--sage); color: var(--navy); font: 500 1rem var(--display); cursor: pointer; }
   .menu-button svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
   .js .site-header { height: 80px; } /* so an open menu lies over the page instead of pushing it down */
+  :root:not(.js) .site-header { position: relative; } /* without scripts the menu is always open, so it scrolls away with the page */
   .site-header .wrap { flex-wrap: wrap; }
-  .site-header nav { width: 100%; }
+  .site-header nav { width: calc(100% + 22px); margin-left: -22px; padding-left: 22px; } /* room for the mark around an entry, which reaches further left than its words */
   .js .site-header nav:not(.open) { display: none; }
+  .js .site-header nav.open { max-height: calc(100svh - 88px); overflow-y: auto; } /* every entry can be reached on a low screen, and with large letters */
   .site-header nav ul { flex-direction: column; align-items: stretch; padding: 12px 18px 14px 0; }
   .site-header nav a:not(.button) { padding: 13px 16px; margin-left: -16px; font-size: 1.15rem; }
   .site-header nav .button { margin: 10px 0 0; }
+  @media (max-height: 460px) { /* a phone on its side: the entries stand next to each other */
+    .site-header nav ul { flex-flow: row wrap; padding-top: 6px; margin-left: -16px; }
+    .site-header nav a:not(.button) { margin-left: 0; }
+    .site-header nav .button { margin: 0 0 0 16px; }
+  }
   .closing .prop { --size: 130px; }
   .at-5, .at-6 { display: none; }
   .at-1 { left: 2%; top: 3%; } .at-3 { right: 2%; top: 2%; } .at-2 { left: 4%; bottom: 2%; } .at-4 { right: 6%; bottom: 3%; }
@@ -476,46 +455,83 @@ textarea { resize: vertical; }
   .ideas ul { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
   .ideas li:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .enquire-intro img { display: none; }
+  .split > div:first-child:not(:has(.beside)) { min-height: 0; padding-right: 0; }
+  /* The words, and the island below them in its full width. */
+  .world .wrap { grid-template-columns: minmax(0, 1fr); gap: 0; min-height: 0; }
+  .world .wrap > div:first-child { padding-block: 24px 12px; }
+  .island { margin: 0 -14px -44px; }
+  /* Each card is a row, with its picture on the left. */
+  .occasions { grid-template-columns: minmax(0, 1fr); gap: 76px; margin-top: 108px; }
+  .occasions li { display: grid; grid-template-columns: 264px minmax(0, 1fr); column-gap: 40px; padding: 0 40px 30px; }
+  .occasions img { grid-row: 1 / 3; width: 100%; height: 262px; margin: -46px 0 0; }
+  .occasions h3 { align-self: end; }
+  .evening .wrap { grid-template-columns: minmax(0, 1fr); }
+  .evening::before { bottom: auto; height: 55vw; } /* the stars stay around the island, not between the words */
+  .evening img { justify-self: center; width: calc(100% + 24px); }
+  .tickets { grid-template-columns: minmax(0, 1fr); }
+  .reasons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .reasons > :first-child { grid-area: auto / span 2; flex-direction: row; }
+  .reasons > :is(:first-child, :last-child) { min-height: 0; }
+  .reasons > :first-child :is(p, img) { flex: 1; }
+  .reasons > :first-child img { margin: 0 -12px -64px 0; }
+  .split:has(.notebook) { gap: 72px; }
+  /* Our team: a row for each person. */
+  .crew { grid-template-columns: minmax(0, 1fr); }
+  .member { flex-direction: row; }
+  .member > div { flex: 1; align-self: center; padding: 28px 40px; }
+  .portrait { width: 280px; height: auto; min-height: 280px; }
+  .invite { grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 859px) and (min-height: 500px), (max-width: 559px) {
-  .story { --scene: max(100svh, 780px); }
-  .city { --u: min(100vw / 11, var(--scene) / 24); --cx: 6.2; }
-  .opening { align-items: start; padding-block: 102px 0; }
-  .story:not(.pinned) .opening { padding-bottom: calc(10 * min(100vw / 11, var(--scene) / 24)); } /* room for the city, in its own units */
-  .hero-text { max-width: 620px; }
-  .story h1 { font-size: clamp(2.4rem, 10.8vw, 4.6rem); }
-  .story .lead { margin-top: 0.9em; font-size: clamp(1rem, 0.9rem + 0.6vw, 1.15rem); line-height: 1.45; }
-  .story .actions { margin-top: 20px; }
+/* An upright screen: the words, and the city below them. Its rows grow together, so the city keeps clear of the words however large someone makes those. */
+@media (max-width: 559px), (max-aspect-ratio: 17/20) {
+  .opening { grid-template-rows: 1fr 0.64fr; padding-block: 0; }
+  .opening :is(img, video) { object-position: min(0px, 82.5% + 17.5vw) 100%; } /* a narrow screen ends just right of the rocket, 82.5% across the film */
+  .opening .wrap { padding-block: 6.1rem 12px; }
+  .opening h1 { max-width: none; font-size: clamp(2.4rem, min(10.8vw, 7svh), 6.4rem); }
+  .opening .lead { max-width: 31em; margin-top: 0.9em; font-size: clamp(1rem, 0.9rem + 0.6vw, 1.3rem); line-height: 1.45; }
+  .opening .actions { margin-top: 20px; }
   .pause { right: 16px; bottom: 60px; }
-  /* A tall screen has its sky between the words and the city. */
-  .sun { left: 82%; top: 17.5%; }
-  .moon { left: auto; right: 5%; top: max(27%, 258px); width: 19vmin; } /* always clear of the caption */
-  .balloon { display: none; }
-  .burst { translate: calc(-1.3 * var(--u)) calc(-2.3 * var(--u)); }
-  .pinned .stage { height: var(--scene); }
-  .pinned .captions > div:nth-child(n) { inset: 116px 0 auto; width: auto; text-align: left; }
+  .opening .pause { right: auto; left: 16px; } /* the rocket stands on the right */
 }
-/* A phone on its side: the wide scene, with smaller words so the buttons still fit. */
-@media (max-height: 499px) and (min-width: 560px) {
-  .pinned .stage { min-height: 330px; }
-  .opening { padding-block: 84px 8px; }
-  .hero-text { max-width: 50vw; }
-  .story h1 { font-size: 2.1rem; }
-  .story h1 span { display: inline; }
-  .story .lead { margin-top: 0.6em; font-size: 1rem; line-height: 1.45; }
-  .story .actions { flex-wrap: nowrap; gap: 8px; margin-top: 14px; }
-  .story .actions .button { flex: none; padding-inline: 18px; font-size: 0.95rem; }
-  .pinned .captions h2 { font-size: 2.3rem; }
-  .pinned .captions > div:nth-child(3) { bottom: 6%; }
-  .sun { top: 26%; }
-  .moon { left: 25%; top: 26%; }
-  .pause { right: 16px; bottom: 16px; }
+/* A small or low window: everything a little smaller, so the opening still fits on one screen. */
+@media (min-width: 560px) and (min-aspect-ratio: 17/20) and (max-width: 959px), (min-width: 560px) and (min-aspect-ratio: 17/20) and (max-height: 719px) {
+  .opening { padding-block: 5.5rem 14svh; }
+  .opening h1 { font-size: max(2.7rem, min(1.1rem + 5.2vw, 10.8svh)); }
+  .opening .lead { margin-top: 0.8em; font-size: 1.05rem; line-height: 1.45; }
+  .opening .actions { gap: 8px; margin-top: 18px; }
+  .opening .actions .button { min-height: 48px; padding-inline: 22px; font-size: 1rem; }
+}
+/* In a small one, and on a phone on its side, the headline has two lines: the words end above the clock tower or beside it. */
+@media (min-width: 560px) and (min-aspect-ratio: 17/20) and (max-width: 959px), (min-width: 560px) and (max-height: 499px) {
+  .opening { align-items: start; padding-top: max(5.75rem, 14svh); }
+  .opening h1 { max-width: 9em; font-size: max(2.1rem, min(8.2vw, 7.6svh)); }
+  .opening h1 span { display: inline; }
+  .opening .lead { max-width: 31em; }
+}
+/* Where there is room for it, rows that grow together again. */
+@media (min-width: 560px) and (min-aspect-ratio: 17/20) and (max-width: 959px) and (min-height: 620px) {
+  .opening { grid-template-rows: 1fr 0.8fr; padding-block: 0; }
+  .opening .wrap { padding-top: max(5.75rem, 14svh); }
+}
+@media (min-width: 560px) and (max-height: 499px) {
+  .opening { align-items: center; padding-block: 5.25rem 60px; }
+  .opening .lead { max-width: 50vw; margin-top: 0.6em; font-size: 1rem; }
+  .opening .actions { flex-wrap: nowrap; margin-top: 14px; }
+  .opening .actions .button { flex: none; padding-inline: 18px; font-size: 0.95rem; }
+  .pause { right: 16px; bottom: 60px; }
+}
+/* An upright phone or a small upright window: the same, so the city and the edge of the next section are on the first screen too. */
+@media (max-width: 559px), (max-aspect-ratio: 17/20) and (max-height: 799px) {
+  .opening .wrap { padding-block: 5.6rem 8px; }
+  .opening h1 { font-size: clamp(2.3rem, min(10.8vw, 5.9svh), 3.2rem); }
+  .opening .lead { margin-top: 0.7em; font-size: 1rem; }
+  .opening .actions { gap: 8px; margin-top: 16px; }
+  .opening .actions .button { min-height: 50px; padding-inline: 22px; font-size: 1rem; }
 }
 @media (max-width: 480px) {
-  .story .actions { gap: 8px; }
-  .story .actions .button { flex: 1 1 auto; padding-inline: 6px; font-size: 0.95rem; white-space: nowrap; }
+  .opening .actions .button { flex: 1 1 auto; padding-inline: 6px; font-size: 0.95rem; text-align: center; }
 }
-@media (max-width: 700px) {
+@media (max-width: 43.75em) { /* 700 pixels */
   :root { --radius: 26px; }
   .panels { gap: 24px; margin-top: 44px; }
   .panel { flex-direction: column; min-height: 0; padding: 32px 28px 16px; border-radius: 32px; }
@@ -547,6 +563,35 @@ textarea { resize: vertical; }
   .sheet-of-paper { padding: 34px 24px 24px; }
   .sheet-of-paper h3 { padding-right: 70px; }
   .on-paper { --size: 104px; }
+  .world .wrap > div:first-child { padding-block: 0; }
+  .island { margin: 26px -14px -34px; }
+  .occasions { gap: 84px; margin-top: 104px; }
+  .occasions li { display: flex; padding: 0 28px 32px; border-radius: 32px; }
+  .occasions img { align-self: center; width: auto; height: 236px; margin: -62px 0 20px; }
+  .occasions h3 { align-self: auto; }
+  .ticket { --stub: 104px; border-radius: 26px; }
+  .ticket > div { padding: 24px 22px 26px 26px; }
+  .ticket h3 { font-size: 1.3rem; }
+  .on-stub { --size: 86px; }
+  .reasons { grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 40px; }
+  .reasons > :nth-child(n) { grid-area: auto; min-height: 0; padding: 28px; border-radius: 32px; }
+  .reasons > :first-child { flex-direction: column; padding-bottom: 0; }
+  .reasons > :first-child :is(p, img) { flex: none; }
+  .reasons > :first-child img { margin: 0 -10px -46px 0; }
+  .reasons > :not(:first-child) { margin-top: 24px; }
+  .reasons h3 { padding-right: 88px; }
+  .reasons > :nth-child(n) .in-corner { --size: 104px; position: absolute; right: 8px; top: -44px; margin: 0; }
+  .notebook { --margin: 54px; padding: 8px 22px 14px 74px; }
+  .notebook li::before { left: -64px; width: 34px; height: 34px; }
+  .split:has(.notebook) { gap: 92px; }
+  .on-notebook { --size: 116px; right: -12px; top: -84px; }
+  .page-hero.meet { padding-bottom: 170px; }
+  .meet .wrap { padding-top: 12px; }
+  .crew { margin-top: -140px; }
+  .member { flex-direction: column; border-radius: 32px; }
+  .member > div { align-self: auto; padding: 24px 28px 32px; }
+  .portrait { width: 100%; min-height: 0; }
+  .invite { border-radius: 32px; }
   .page-hero .wrap, .footer-body .wrap { grid-template-columns: minmax(0, 1fr); }
   .page-hero { padding-bottom: 24px; border-radius: 0 0 36px 36px; }
   .page-hero img { max-height: 320px; }
@@ -564,7 +609,7 @@ textarea { resize: vertical; }
   .site-header .wrap { view-transition-name: header; } /* not on the parent: that would stop the blur seeing the page */
   ::view-transition-group(*) { animation-duration: 520ms; animation-timing-function: var(--ease-out); }
   @supports (animation-timeline: view()) {
-    h2.big, .panel, .trust, .ideas li, .tiles > *, .activities > li, .split .details div, .form-card, .sprout svg {
+    h2.big, .panel, .trust, .ideas li, .tiles > *, .occasions li, .tickets li, .reasons > div, .activities > li, .split .details div, .form-card, .sprout svg {
       animation: arrive linear backwards; animation-timeline: view(); animation-range: entry 0% entry 60%;
     }
     .panel { animation-name: arrive-soft; }
@@ -574,12 +619,18 @@ textarea { resize: vertical; }
     .sprout svg:nth-child(even) { animation-range: entry 20% cover 44%; }
     /* Depth: near things travel further than far ones. */
     .prop { animation: drift linear both; animation-timeline: view(); }
-    .panel img { animation: settle linear both; animation-timeline: view(); }
-    .page-hero img { animation: leave linear both; animation-timeline: scroll(); animation-range: 0 90vh; }
-    .sheet-of-paper { animation: deal linear backwards; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+    .panel img, .evening img { animation: settle linear both; animation-timeline: view(); }
+    .page-hero:not(.world) img { animation: leave linear both; animation-timeline: scroll(); animation-range: 0 90vh; }
+    .sheet-of-paper, .notebook { animation: deal linear backwards; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+    .notebook li { animation: none; } /* they come with their page */
+    /* An island floats a little nearer than the page, and its clouds glide past. */
+    .island { animation: lift linear both; animation-timeline: scroll(); animation-range: 0 90vh; }
+    .cloud { animation-name: glide; }
     @keyframes drift { from { translate: 0 calc(var(--drift, 0px) * -1); rotate: 7deg; } to { translate: 0 var(--drift, 0px); rotate: -7deg; } }
     @keyframes settle { from { translate: 0 34px; } to { translate: 0 var(--rise, -22px); } }
     @keyframes leave { to { translate: 0 90px; scale: 0.92; } }
+    @keyframes lift { to { translate: 0 -34px; } }
+    @keyframes glide { from { translate: calc(var(--drift) * -1) 0; } to { translate: var(--drift) 0; } }
     @keyframes deal { from { translate: 60px 90px; rotate: 9deg; } }
     @keyframes arrive { from { opacity: 0.2; translate: 0 56px; } }
     @keyframes arrive-soft { from { opacity: 0.3; translate: 0 90px; scale: 0.96; } }
@@ -587,7 +638,7 @@ textarea { resize: vertical; }
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .story h1 span, .city * { animation: none !important; }
+  .opening h1 span { animation: none !important; }
   *, *::before, *::after { transition-duration: 1ms !important; }
 }
 /* Windows contrast themes replace every colour. Whatever is chosen then needs the system's own highlight, and the header solid ground. */

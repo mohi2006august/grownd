@@ -19,7 +19,21 @@ public class ExperienceTests(PreviewSite site) : IClassFixture<PreviewSite>
         var (home, overview, own) = (await visitor.OpenAsync("/"), await visitor.OpenAsync("/experiences"), await visitor.OpenAsync($"/experiences/{slug}"));
 
         Assert.All([home, overview], page => Assert.Contains($"{experience.Name} {experience.Summary} {experience.Link}", page.Text));
-        Assert.Contains("Ask us about themes, age groups and dates.", own.Text);
+        Assert.Contains($"<h1>{experience.Name}</h1>", own.Html);
+        Assert.Contains("href=\"#enquire\"", own.Html);
+    }
+
+    [Theory]
+    [InlineData("stem-workshops", "Ask us about themes, age groups and dates.", "Our Experiences", "true")]
+    [InlineData("science-events", "What are you planning?", "Events", "page")]
+    [InlineData("schools", "Science your students can take part in", "Schools", "page")]
+    public async Task Has_words_of_its_own_and_one_mark_in_the_menu(string slug, string words, string entry, string mark)
+    {
+        using var visitor = site.NewVisitor();
+        var page = await visitor.OpenAsync($"/experiences/{slug}");
+        Assert.Contains(words, page.Text);
+        var menu = Regex.Match(page.Html, "<nav.*?</nav>", RegexOptions.Singleline).Value;
+        Assert.Equal([(entry, mark)], Regex.Matches(menu, "aria-current=\"(\\w+)\">([^<]+)<").Select(match => (match.Groups[2].Value, match.Groups[1].Value)));
     }
 
     [Fact]

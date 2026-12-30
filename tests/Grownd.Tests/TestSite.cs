@@ -61,6 +61,7 @@ public class TestSite : IAsyncLifetime
                 "--environment=Testing", "--applicationName=Grownd.Web", $"--contentRoot={WebsiteFolder}", "--urls=http://127.0.0.1:0", "--ForwardedHeaders_Enabled=true",
                 $"--ConnectionStrings:Grownd={ConnectionString}", $"--Site:Url={Url}", $"--Site:HideFromSearch={HideFromSearch}", .. Details, .. Limits,
                 "--Email:Host=127.0.0.1", $"--Email:Port={Mailbox.Port}", "--Email:Security=None", "--Email:From=website@grownd.test", $"--Admins:TwoStepRequired={TwoStepRequired}",
+                "--ReloadStaticAssetsAtRuntime=false", // hand out files the way the server does, instead of reading each one again for whoever is changing it
             ],
             builder =>
             {

@@ -27,6 +27,9 @@ public record Experience
 
     /// <summary>Whether the form for parents offers it. The form for schools offers everything.</summary>
     public bool ForParents { get; init; } = true;
+
+    /// <summary>Its page in Views/Experiences. "Details" fits any experience; another name is a page made for this one alone.</summary>
+    public string Page { get; init; } = "Details";
 }
 
 /// <summary>A heading with a line below it, for the lists on the pages.</summary>

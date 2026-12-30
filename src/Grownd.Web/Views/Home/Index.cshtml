@@ -1,5 +1,7 @@
 @{
     ViewData["BodyClass"] = "home";
+    // Upright screens have the words above the city, and a film of their own. site.css asks the same question.
+    const string tall = "(max-width: 559px), (max-aspect-ratio: 17/20)";
     var reasons = new[]
     {
         ("magnifier", "Learning through experience", "We encourage children to explore concepts through practical activities and experimentation."),
@@ -10,31 +12,25 @@
         ("ship", "Memorable experiences", "We want children to leave with exciting memories, new discoveries and questions they want to explore."),
     };
 }
-@section Head {
-    <link rel="modulepreload" href="~/js/motion.js">
-}
-<section class="story" data-story>
-    @* .pinned makes the section tall. It has to be there before the page is first drawn, or a visitor who reloads or comes back lands in the wrong place. *@
-    @PageScripts.Tag(PageScripts.City)
-    <div class="stage">
-        <partial name="_City" />
-        <div class="wrap opening" data-scene>
-            <div class="hero-text">
-                <h1><span>Where</span> <span>curiosity</span> <span>comes to life.</span></h1>
-                <p class="lead">Discover a world of science, creativity and technology with GROWND. Through hands-on STEM experiences and interactive learning, we turn education into something children can’t wait to explore.</p>
-                <p class="actions">
-                    <a class="button large" href="/experiences">Explore Our Experiences</a>
-                    <a class="button large quiet" href="/enquire">Get in Touch</a>
-                </p>
-            </div>
-        </div>
-        <button type="button" class="pause" data-pause aria-label="Pause motion" title="Pause motion" aria-pressed="false" hidden></button>
-        <div class="captions">
-            <div data-scene><h2>It starts with a question.</h2><p>What happens if we mix these two?</p></div>
-            <div data-scene><h2>Then they get stuck in.</h2><p>Pour it, build it, get it wrong, try again.</p></div>
-            <div data-scene><h2>And something lights up.</h2><p>That’s the part they remember.</p></div>
-        </div>
+<section class="opening">
+    @* A film of the city, without sound. The picture is its first moment: it is there at once, and it stays for people who want less motion or save data. home.js shows and plays the film. *@
+    <picture>
+        <source media="@tall" srcset="/video/city-tall.webp" width="1080" height="1440">
+        <img src="/video/city.webp" width="1920" height="1440" alt="" fetchpriority="high">
+    </picture>
+    <video muted loop playsinline preload="none" disablepictureinpicture disableremoteplayback aria-hidden="true" hidden>
+        <source media="@tall" src="/video/city-tall.mp4" type="video/mp4">
+        <source src="/video/city.mp4" type="video/mp4">
+    </video>
+    <div class="wrap">
+        <h1><span>Where</span> <span>curiosity</span> <span>comes to life.</span></h1>
+        <p class="lead">Discover a world of science, creativity and technology with GROWND. Through hands-on STEM experiences and interactive learning, we turn education into something children can’t wait to explore.</p>
+        <p class="actions">
+            <a class="button large" href="/experiences">Explore Our Experiences</a>
+            <a class="button large quiet" href="/enquire">Get in Touch</a>
+        </p>
     </div>
+    <button type="button" class="pause" aria-label="Pause motion" title="Pause motion" aria-pressed="false" hidden></button>
 </section>
 
 <section class="sheet">

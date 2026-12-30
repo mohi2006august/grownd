@@ -2,107 +2,50 @@
 @{
     ViewData["Title"] = "Our Team";
     ViewData["Description"] = "Meet the three curious people behind GROWND, a STEM experiences and learning company for children.";
-    ViewData["BodyClass"] = "team";
-    // Where the flight meets each of the three, and what they wear. The suits are drawn by tools/render-stills/crew.js.
-    var stops = new[] { ("explorer", "2 km up", "among the clouds"), ("maker", "11 km up", "where planes fly"), ("dreamer", "400 km up", "near the space station") };
-    // Where they take off, from back to front: (picture, how near, its size, the size of its cut for phones).
-    var ground = new[] { ("far", 0.45, (3960, 342), (1350, 342)), ("middle", 0.8, (4620, 353), (1575, 353)), ("near", 1.25, (4972, 458), (1695, 256)) };
-    // What they pass on the way: (picture, how far across the screen, how high up in screens, how near, how wide in units). The rocket overtakes us, so its nearness is below zero.
-    const string cloud = "crew/cloud";
-    var sights = new[]
-    {
-        (cloud, 0.07, 0.46, 0.5, 2.0), (cloud, 0.94, 0.3, 0.45, 2.5), (cloud, 0.1, 1.22, 0.6, 2.5), (cloud, 0.9, 0.98, 0.55, 2.2), (cloud, 0.52, 1.42, 0.5, 1.9), (cloud, 0.34, 0.72, 0.6, 1.8),
-        (cloud, 0.02, 1.02, 1.25, 4.7), (cloud, 0.98, 1.36, 1.2, 4.2), (cloud, 0.2, 0.52, 1.7, 7.5), (cloud, 0.86, 0.6, 1.9, 8.5), (cloud, 0.55, 1.68, 1.8, 9.0), (cloud, 0.1, 1.62, 1.6, 6.5),
-        (cloud, 0.06, 1.9, 1.05, 6.0), (cloud, 0.36, 1.84, 0.95, 5.2), (cloud, 0.68, 1.88, 1.0, 5.8), (cloud, 0.97, 1.86, 1.05, 6.2),
-        ("props/ship", 0.7, 2.96, -1.5, 1.9), ("city/moon", 0.13, 4.0, 0.8, 1.5), ("props/planet", 0.4, 4.05, 0.85, 1.5),
-    };
+    // Until there is a photo of someone, a little astronaut stands in (tools/render-stills/crew.js).
+    var standIns = new[] { ("explorer", "mint"), ("maker", "periwinkle"), ("dreamer", "sky") };
 }
-@section Head {
-    <link rel="stylesheet" href="~/css/team.css" asp-append-version="true">
-    <link rel="modulepreload" href="~/js/motion.js">
-}
-<section class="flight" data-flight>
-    @* As on the home page: .pinned makes the section tall, and has to be there before the page is first drawn. Without it, this is a plain page with a row for each person. *@
-    @PageScripts.Tag(PageScripts.Flight)
-    <div class="stage">
-        <div class="heaven" aria-hidden="true">
-            <i class="sky dusk" data-dusk></i>
-            <i class="sky space" data-space><b class="idle"></b><b class="idle"></b></i>
-            <canvas class="stars idle" data-stars></canvas>
-            <canvas class="stars late idle" data-stars></canvas>
-            <p class="height" data-height></p>
-        </div>
-
-        <div class="welcome">
-            @foreach (var (strip, near, (width, height), (cutWidth, cutHeight)) in ground)
-            {
-                <div class="land @(near > 1 ? "front" : null)" data-land="@(FormattableString.Invariant($"{near}"))" aria-hidden="true">
-                    <picture>
-                        <source media="(max-width: 859px)" srcset="/img/city/@(strip)-narrow.webp" width="@cutWidth" height="@cutHeight">
-                        <img class="@strip" src="/img/city/@(strip).webp" width="@width" height="@height" alt="">
-                    </picture>
-                    <i></i>
-                </div>
-            }
-            <div class="wrap greeting" data-scene>
-                <h1>Meet the crew.</h1>
-                <p class="lead">Three curious people behind GROWND.</p>
-                <p class="onward"><span class="idle">Scroll to take off</span></p>
-            </div>
-        </div>
-
-        <div class="sights" aria-hidden="true">
-            @foreach (var (picture, across, up, near, size) in sights)
-            {
-                <span class="sight @(near > 1.1 ? "front" : near < 0 ? "rocket" : null)" data-sight="@(FormattableString.Invariant($"{up} {near} {size}"))" style="@(FormattableString.Invariant($"--across:{across * 100}%;--size:{size}"))"><img class="idle" src="/img/@(picture).webp" alt="" loading="lazy"></span>
-            }
-        </div>
-
-        @foreach (var (person, (suit, height, place)) in Model.Zip(stops))
-        {
-            <article class="member @suit @(person.Photo is null ? null : "with-photo")" id="@suit" data-member="@suit">
-                <div class="meeting">
-                    <partial name="_PhotoWindow" model="(person, suit)" />
-                    <partial name="_Astronaut" model="suit" />
-                </div>
-                <div class="words" data-words>
-                    <p class="spot"><b>@height</b> @place</p>
-                    @if (person.Name is { } name)
-                    {
-                        <h2 class="name">@name</h2>
-                        <p class="title">@person.Title@(person.Role is { } role ? $" · {role}" : null)</p>
-                    }
-                    else
-                    {
-                        <h2>@person.Title</h2>
-                    }
-                    <p class="lead">@person.Text</p>
-                </div>
-            </article>
-        }
-
-        <div class="reunion">
-            <div class="planet" data-planet aria-hidden="true"><img class="idle" src="~/img/crew/planet.webp" alt="" loading="lazy"></div>
-            <div class="wrap" data-scene><h2>Big ideas start with curiosity.</h2></div>
-        </div>
-
-        <div class="streaks" data-streaks aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-        <div class="stops" data-stops>
-            <nav aria-label="The crew">
-                @foreach (var (person, (suit, _, _)) in Model.Zip(stops))
-                {
-                    <a class="@suit" href="#@suit" data-stop>@(person.Name?.Split(' ')[0] ?? person.Title.Replace("The ", ""))</a>
-                }
-            </nav>
-            <button type="button" class="pause" data-pause aria-label="Pause motion" title="Pause motion" aria-pressed="false"></button>
-        </div>
+<section class="page-hero meet tone-sage">
+    <div class="wrap">
+        <p class="page-name">Our Team</p>
+        <h1>Meet the team</h1>
+        <p class="lead">Three curious people with one simple idea: children learn best when they are curious, involved and having fun.</p>
     </div>
 </section>
 
-<section class="sheet">
-    <partial name="_Closing" model='("Come and explore with us.", "Tell us what your children love, and we’ll help you plan it.")' />
+<section class="wrap">
+    <ul class="crew">
+        @foreach (var (i, person) in Model.Index())
+        {
+            var (standIn, tone) = standIns[i % standIns.Length];
+            <li class="member">
+                @if (person.Photo is { } photo)
+                {
+                    <img class="portrait" src="@photo" width="1000" height="1000" alt="@person.Name">
+                }
+                else
+                {
+                    <img class="portrait tone-@tone" src="/img/team/@(standIn).webp" width="921" height="921" alt="">
+                }
+                <div>
+                    <h2>@(person.Name ?? person.Title)</h2>
+                    @if (person.Name is not null)
+                    {
+                        <p class="role">@(person.Role is { } role ? $"{role} · " : null)@person.Title</p>
+                    }
+                    <p>@person.Text</p>
+                </div>
+            </li>
+        }
+    </ul>
 </section>
 
-@section Scripts {
-    <script src="~/js/team.js" type="module" asp-append-version="true"></script>
-}
+<section class="wrap band">
+    <div class="invite tone-navy">
+        <h2>Big ideas start with curiosity.</h2>
+        <div>
+            <p class="lead">Tell us what your children love, and we’ll help you plan it.</p>
+            <p class="actions"><a class="button large" href="/enquire">Get in Touch</a> <a class="button large quiet" href="/experiences">Explore Our Experiences</a></p>
+        </div>
+    </div>
+</section>

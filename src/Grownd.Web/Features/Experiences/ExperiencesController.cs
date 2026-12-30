@@ -10,7 +10,7 @@ public class ExperiencesController(IReadOnlyList<Activity> activities) : Control
     public IActionResult Index(ActivityFilter filter) => View((activities, filter));
 
     [HttpGet("/experiences/{slug}")]
-    public IActionResult Details(string slug) => ExperienceCatalogue.Find(slug) is { } experience ? View(experience) : NotFound();
+    public IActionResult Details(string slug) => ExperienceCatalogue.Find(slug) is { } experience ? View(experience.Page, experience) : NotFound();
 
     [HttpGet("/activities/{slug}")]
     public IActionResult ShowActivity(string slug) => activities.FirstOrDefault(a => a.Slug == slug.ToLowerInvariant()) is { } activity ? View("Activity", activity) : NotFound();

@@ -30,7 +30,7 @@ for (const [name, { make, looks = ['day'], quality = 0.82, frames = 1, columns =
   status.textContent = `Drawing ${name}`;
   try {
     // The lit picture goes first: its glow reaches furthest, and the others must share its frame.
-    let frame = options.frame, crop = frames === 1, facing;
+    let frame = options.frame, crop = options.crop ?? frames === 1, facing;
     const take = async (look, lamps = 1, at = 0) => { facing = await studio.shoot(make(look, at), { ...options, frame, crop, look, lamps, passes: Number(q.get('passes') ?? 96), scale: options.scale * Number(q.get('size') ?? 1) }); frame = facing.frame; crop = false; return facing.canvas; };
     const done = [];
     if (looks.includes('lights')) { const bright = await take('night'), dark = await take('night', 0); done.push(['-lights', 'night', difference(bright, dark)], ['-dark', 'night', dark]); }

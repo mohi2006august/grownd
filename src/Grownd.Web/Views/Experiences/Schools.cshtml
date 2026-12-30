@@ -1,0 +1,72 @@
+@model Experience
+@{
+    ViewData["Title"] = Model.Name;
+    ViewData["Description"] = Model.Summary;
+    var reasons = new[]
+    {
+        ("magnifier", "lime", "Curiosity and problem-solving", "Activities designed to encourage both."),
+        ("molecule", "periwinkle", "Different areas of STEM", "Opportunities to explore science, technology, engineering and creativity."),
+        ("sprout", "sky", "Different ways to learn", "Exciting and approachable for children with different interests and learning styles."),
+    };
+    var checks = new[]
+    {
+        new Detail("Year group and topic", "What your students are working on, and what the session should support."),
+        new Detail("Your rules for visitors", "What you ask of every provider who comes into school."),
+        new Detail("Safeguarding", "Who leads the session, the checks they have had, and the risk assessment."),
+        new Detail("Space and staffing", "Where it takes place, how long we need to set up, and who is in the room."),
+        new Detail("Price, dates and numbers", "All of it clear before you decide."),
+    };
+}
+<section class="page-hero world tone-mint">
+    <div class="wrap">
+        <div>
+            <p class="page-name"><a href="/experiences">Our Experiences</a></p>
+            <h1>@Model.Name</h1>
+            <p class="lead">@Model.Summary</p>
+            <p class="actions"><a class="button large" href="#enquire">Discuss a Partnership</a></p>
+        </div>
+        <div class="island">
+            <partial name="_Cloud" model='"behind"' />
+            <img src="~/img/worlds/school.webp" width="1567" height="1143" alt="A little school on a floating island, with a microscope as tall as the roof in its yard, a bus, a hopscotch and three small astronauts" fetchpriority="high" style="view-transition-name: art-@Model.Slug">
+            <partial name="_Cloud" model='"before"' />
+            <partial name="_Prop" model='("plane", "flying")' />
+        </div>
+    </div>
+</section>
+
+<section class="wrap band">
+    <h2 class="big">Science your students can take part in</h2>
+    <div class="reasons">
+        <div class="tone-navy">
+            <p class="big-words">Learning through doing rather than just listening.</p>
+            <img src="~/img/worlds/board.webp" width="819" height="890" alt="" loading="lazy">
+        </div>
+        @foreach (var (picture, tone, title, text) in reasons)
+        {
+            <div class="tone-@tone"><partial name="_Prop" model='(picture, "in-corner")' /><div><h3>@title</h3><p>@text</p></div></div>
+        }
+    </div>
+</section>
+
+<partial name="_Approach" />
+
+<section class="ideas">
+    <div class="wrap band split">
+        <div>
+            <h2>Before you say yes, we go through this together</h2>
+            <p class="lead">You know what a visit to your school needs. So do ask us the hard questions.</p>
+            <p><a href="/about#safety">See the safety questions worth asking</a></p>
+        </div>
+        <div class="notebook">
+            <partial name="_Prop" model='("pencils", "on-notebook")' />
+            <ol>
+                @foreach (var check in checks)
+                {
+                    <li><h3>@check.Title</h3><p>@check.Text</p></li>
+                }
+            </ol>
+        </div>
+    </div>
+</section>
+
+<partial name="_Enquire" model="new SchoolEnquiryForm { Experience = Model.Slug }" />

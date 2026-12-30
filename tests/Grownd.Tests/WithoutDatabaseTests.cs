@@ -28,6 +28,18 @@ public class PreviewTests(PreviewSite site) : IClassFixture<PreviewSite>
     public Task Opens_every_public_page() => PublicPages.OpenAllAsync(site);
 
     [Fact]
+    public async Task Asks_only_for_files_that_exist()
+    {
+        using var visitor = site.NewVisitor();
+        var files = new HashSet<string>();
+        foreach (var path in PublicPages.In(site).Append("/css/site.css"))
+            files.UnionWith(Regex.Matches((await visitor.OpenAsync(path)).Html, "[\"(](?:\\.\\.)?(/(?:img|video|css|js|fonts)/[^\"?)]+)").Select(match => match.Groups[1].Value));
+        Assert.True(files.Count >= 40, $"Only {files.Count} files were found.");
+        foreach (var file in files)
+            Assert.Equal((file, HttpStatusCode.OK), (file, (await visitor.AskForHeadersAsync(file)).Status));
+    }
+
+    [Fact]
     public async Task Lists_pages_that_exist_for_search_engines_and_a_picture_for_shared_links()
     {
         using var visitor = site.NewVisitor();

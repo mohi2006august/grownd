@@ -1,8 +1,9 @@
-// Every picture the site uses: what to draw, how big, and in which light.
+// Every picture the site uses: what to draw, how big, and in which light. The landmarks, and most of what moves, are in the film at the top of the home page. Of the city, the site itself shows only the ground and the moon.
 // scale = pixels per unit (one unit is about 100 pixels on a laptop, so 200 is sharp on most screens).
 import * as city from './city.js';
 import * as hills from './hills.js';
 import * as crew from './crew.js';
+import * as worlds from './worlds.js';
 import { c } from './kit.js';
 
 // looks: `day`; `dark`, after dusk with every lamp off; `lights`, a clear layer holding only what the lamps add; `night`, dark with the lamps on.
@@ -12,7 +13,7 @@ export const pictures = {
   'city/far': { make: hills.far, scale: 90, looks: dusk, tilt: 4, frame: [-18, -0.9, 26, 2.9] },
   'city/middle': { make: hills.middle, scale: 105, looks: shade, tilt: 13, frame: [-18, -1.35, 26, 2.3] },
   'city/near': { make: hills.near, scale: 113, looks: shade, tilt: 13, frame: [-18, -2.3, 26, 2.6] },
-  // The same ground for phones, which see only its middle: [left, top, right, bottom] of the cut, as shares of the whole picture. The team page uses it, without what lies below the hill.
+  // The same ground for phones, which see only its middle: [left, top, right, bottom] of the cut, as shares of the whole picture.
   'city/far-narrow': { make: hills.far, scale: 90, tilt: 4, frame: [-18, -0.9, 26, 2.9], cut: [0.30682, 0, 0.64773, 1] },
   'city/middle-narrow': { make: hills.middle, scale: 105, tilt: 13, frame: [-18, -1.35, 26, 2.3], cut: [0.30682, 0, 0.64773, 1] },
   'city/near-narrow': { make: hills.near, scale: 113, tilt: 13, frame: [-18, -2.3, 26, 2.6], cut: [0.30682, 0, 0.64773, 0.559] },
@@ -44,24 +45,15 @@ export const pictures = {
   'city/flame': { make: city.flame, scale: 160 },
   'city/burst-lime': { make: () => city.burst(c.lime, c.mint), scale: 130, tilt: 0, looks: ['night'] },
   'city/burst-aqua': { make: () => city.burst(c.aqua, c.periwinkle), scale: 130, tilt: 0, looks: ['night'] },
-  // The crew on the team page, in layers that fit together.
-  ...Object.fromEntries(['explorer', 'maker', 'dreamer'].flatMap((who) => [
-    [`crew/${who}-wave`, { make: () => crew.wave(who), scale: 190, tilt: 3 }],
-    [`crew/${who}-body`, { make: () => crew.body(who), scale: 190, tilt: 3 }],
-    [`crew/${who}-helmet`, { make: () => crew.helmet(who), scale: 190, tilt: 3 }],
-    [`crew/${who}-window`, { make: () => crew.photoWindow(who), scale: 200, tilt: 0 }],
-  ])),
-  'crew/shine': { make: crew.shine, scale: 140, tilt: 3 },
-  'crew/visor': { make: crew.visor, scale: 140, tilt: 3 },
-  'crew/propeller': { make: crew.propeller, scale: 190, tilt: 12 },
-  'crew/balloon-lime': { make: () => crew.balloon(c.lime), scale: 150, tilt: 3 },
-  'crew/balloon-aqua': { make: () => crew.balloon(c.aqua), scale: 150, tilt: 3 },
-  'crew/balloon-periwinkle': { make: () => crew.balloon(c.periwinkle), scale: 150, tilt: 3 },
-  'crew/paper-plane': { make: crew.paperPlane, scale: 170, tilt: 3 },
-  'crew/ring-back': { make: () => crew.ring(false), scale: 180, tilt: 3 },
-  'crew/ring-front': { make: () => crew.ring(true), scale: 180, tilt: 3 },
-  'crew/moon-lime': { make: () => crew.moon(c.lime), scale: 170, tilt: 3 },
-  'crew/moon-aqua': { make: () => crew.moon(c.aqua), scale: 170, tilt: 3 },
-  'crew/planet': { make: crew.planet, scale: 130, tilt: 89.9 },
-  'crew/cloud': { make: () => city.cloud(2), scale: 330 },
+  // The two islands, and what goes with them.
+  'worlds/fair': { make: worlds.fair, scale: 190, tilt: 24, looks: shade },
+  'worlds/school': { make: worlds.schoolyard, scale: 190, tilt: 24 },
+  'worlds/stall': { make: worlds.counter, scale: 300, tilt: 14 },
+  'worlds/volcano': { make: worlds.volcano, scale: 240, tilt: 14 },
+  'worlds/present': { make: worlds.present, scale: 240, tilt: 14 },
+  'worlds/cloud': { make: () => city.cloud(1), scale: 150, tilt: 6 },
+  'worlds/board': { make: worlds.board, scale: 280, tilt: 8 },
+  'props/pencils': { make: worlds.pencils, scale: 188, tilt: 0, frame: [-1.55, -1.42, 1.43, 1.56], crop: false },
+  // The crew. Each stands in for someone on the team page until there is a photo of them.
+  ...Object.fromEntries(['explorer', 'maker', 'dreamer'].map((who) => [`team/${who}`, { make: () => crew.figure(who), scale: 188, tilt: 3, frame: [-2.45, -1.5, 2.45, 3.4], crop: false }])),
 };

@@ -20,13 +20,13 @@ public static class ExperienceCatalogue
         },
         new()
         {
-            Slug = "science-events", Name = "Special Science Events", Tone = "periwinkle",
+            Slug = "science-events", Name = "Special Science Events", Tone = "periwinkle", Page = "Events",
             Summary = "Unique science experiences for community events, family activities and special occasions. We aim to make every event an opportunity to explore, discover and have fun.",
             Image = "events", ImageAlt = "A flask of aqua liquid foaming over between two balloons",
         },
         new()
         {
-            Slug = "schools", Name = "School Programmes", Tone = "mint", Link = "Bring GROWND to Your School", ForParents = false,
+            Slug = "schools", Name = "School Programmes", Tone = "mint", Link = "Bring GROWND to Your School", ForParents = false, Page = "Schools",
             Summary = "Opportunities for schools and educational organisations to bring engaging STEM experiences into their learning environments.",
             Image = "schools", ImageAlt = "A white microscope on a teal base with a lime specimen on its stage", ImageWidth = 1400,
         },

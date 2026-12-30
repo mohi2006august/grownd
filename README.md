@@ -100,32 +100,31 @@ Everything below is inside `src/Grownd.Web/`, unless it starts with `tools/`.
 | Single activities, for "Find an Experience" | `Features/Experiences/Activity.cs` |
 | Questions and answers | `Views/Experiences/Index.cshtml` |
 | Home, About and Privacy text | `Views/Home/` |
-| The team: names, roles, photos and a few words | `Features/Team/TeamMember.cs`, with the photos in `wwwroot/img/team` |
+| The page of an experience | `Views/Experiences/`: `Events.cshtml` for Special Science Events, `Schools.cshtml` for School Programmes and `Details.cshtml` for the rest. `Page` in the catalogue says which one it is |
+| The team: names, roles, photos and a few words | `Features/Team/TeamMember.cs`, with the photos in `wwwroot/img/team`. The page is `Views/Home/Team.cshtml` |
 | Enquiry form fields and error messages | `Features/Enquiries/EnquiryForm.cs`, and their order in `Views/Shared/_EnquiryForm.cshtml` |
 | Which phone numbers and email addresses can be right | `Features/Enquiries/ContactDetails.cs` |
 | What is saved, and when it is deleted | `Features/Enquiries/Enquiry.cs` and `EnquiryService.cs` |
 | The alert email, and when it is tried again | `Features/Notifications/AlertService.cs` and `EmailAlert.cs` |
 | The rules for passwords, phone codes and signing in | `Features/Accounts/`, starting with `AccountsSetup.cs` |
-| Which scripts the browser may run | `Program.cs`, and `PageScripts.cs` for the few lines that are written into a page. An attribute such as `onclick` does nothing |
+| Which scripts the browser may run | `Program.cs`, and `PageScripts.cs` for the line that is written into every page. An attribute such as `onclick` does nothing |
 | Dashboard pages | `Areas/Admin/`, with their look in `wwwroot/css/admin.css` |
 | Logo | `Views/Shared/_Logo.cshtml`, `wwwroot/img/favicon.svg`, `wwwroot/favicon.ico` and `wwwroot/img/apple-touch-icon.png` |
 | The picture shown when someone shares a link | `wwwroot/img/share.jpg`, 1200 × 630 |
 | Colours, type and layout | `wwwroot/css/site.css` (tokens at the top) |
-| The opening city: where things stand | `Views/Home/_City.cshtml` |
-| The opening city: camera and story | `wwwroot/js/home.js` (tables near the top) |
-| The opening city: the pictures | `tools/render-stills/city.js`, then run `node tools/render-stills/server.js` and open http://localhost:5199/city.html?save |
-| The team page: the flight | `wwwroot/js/team.js` (tables near the top), and what it passes in `Views/Home/Team.cshtml` |
-| The team page: the pictures | `tools/render-stills/crew.js`, then open http://localhost:5199/city.html?only=crew&save with the server above running |
+| The film at the top of the home page | `wwwroot/video/`: `city` for wide screens and `city-tall` for upright ones, each with its first moment as a picture. `Views/Home/Index.cshtml` shows it and `wwwroot/js/home.js` plays it. It was filmed from the city that scrolled there until commit 15d14bd, with pictures from `city.js` and `hills.js` in `tools/render-stills/` |
+| The islands on the events page and the school page, and the pictures on their cards | `tools/render-stills/worlds.js`, then run `node tools/render-stills/server.js` and open http://localhost:5199/city.html?only=worlds&save |
+| The astronauts on the team page | `tools/render-stills/crew.js`, then open http://localhost:5199/city.html?only=team&save with the server above running |
 | 3D objects on the other pages | `tools/render-stills/objects.js`, then open http://localhost:5199 with the server above running |
 | Small floating objects | `tools/render-stills/props.js`, then open http://localhost:5199/?only=props with the server above running. Pages place them with `Views/Shared/_Prop.cshtml` |
 
 An entry in `ExperienceCatalogue` is a page, a card on the home page and on Our Experiences, and a choice in the forms. The website copies the names to the `Services` table each time it starts, and keeps the names of old ones for the enquiries that came in about them.
 
-Only put in what GROWND offers now. Anything that is still being planned stays off the website until GROWND has confirmed it. Themes, age groups and dates are not fixed yet, so every experience page asks people to get in touch about them (`Views/Experiences/Details.cshtml`).
+Only put in what GROWND offers now. Anything that is still being planned stays off the website until GROWND has confirmed it. Themes, age groups and dates are not fixed yet, so the page of every experience asks people to get in touch about them.
 
 "Find an Experience", with its filters for age, type, category and location, appears on Our Experiences as soon as the list in `Activity.cs` has its first activity. Each activity gets a page of its own. Add one only when GROWND has confirmed its age group, duration and location.
 
-The team page introduces three people. Someone whose line in `TeamMember.cs` has no photo yet is stood in for by a little astronaut. Use real photos only, and only with that person's permission: square, about 1000 pixels wide, with the face in the middle.
+The team page introduces three people. Someone whose line in `TeamMember.cs` has no photo yet is stood in for by a little astronaut. Use real photos only, and only with that person's permission: square, about 1000 pixels wide, with the face in the middle. Up to about 100 words fit beside each photo, and the three cards look best when their texts are of a similar length.
 
 To change what the database keeps, change the class, then write a migration. The site applies it the next time it starts.
 

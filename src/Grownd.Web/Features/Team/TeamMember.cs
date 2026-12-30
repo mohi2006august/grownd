@@ -3,10 +3,10 @@ namespace Grownd.Web.Features.Team;
 /// <summary>One person on the team page.</summary>
 public record TeamMember
 {
-    /// <summary>What this person is to the crew, such as "The Explorer".</summary>
+    /// <summary>What this person is to the team, such as "The Explorer".</summary>
     public required string Title { get; init; }
 
-    /// <summary>One or two short sentences.</summary>
+    /// <summary>One or two sentences, or a biography of up to about 100 words. The three cards look best when all are of a similar length.</summary>
     public required string Text { get; init; }
 
     /// <summary>The person's own name. Without one, the title is the headline.</summary>
@@ -16,14 +16,14 @@ public record TeamMember
     public string? Role { get; init; }
 
     /// <summary>
-    /// A real photo, used with permission. Without one, their little astronaut stands in the window.
-    /// Square, about 1000 pixels wide, with the face in the middle. If its background is transparent, the head leans out over the rim.
+    /// A real photo, used with permission. Without one, a little astronaut stands in for them.
+    /// Square, about 1000 pixels wide, with the face in the middle.
     /// </summary>
     public string? Photo { get; init; }
 }
 
 /// <summary>
-/// The three people on the team page, in the order in which the flight meets them. Each has a suit and a way to fly (Views/Home/Team.cshtml).
+/// The three people on the team page, from left to right.
 /// To add a real person, put the photo in wwwroot/img/team and fill in their line:
 /// new() { Title = "The Explorer", Name = "First Last", Role = "Founder", Photo = "/img/team/first.jpg", Text = "…" },
 /// </summary>

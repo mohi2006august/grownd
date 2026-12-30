@@ -15,12 +15,12 @@ public class TeamTests(PreviewSite site) : IClassFixture<PreviewSite>
         using var visitor = site.NewVisitor();
         var page = await visitor.OpenAsync("/team");
         Assert.Equal(3, Crew.All.Count);
-        Assert.Equal(3, Regex.Count(page.Html, "<article class=\"member "));
+        Assert.Equal(3, Regex.Count(page.Html, "<li class=\"member\">"));
         Assert.All(Crew.All, person =>
         {
             Assert.Contains($" {person.Name ?? person.Title} ", page.Text);
             Assert.Contains(person.Text, page.Text);
-            Assert.InRange(person.Text.Length, 1, 160); // more does not fit beside the photo on a phone
+            Assert.InRange(person.Text.Length, 1, 900); // more is too long to read beside a photo
         });
         foreach (var photo in Crew.All.Select(person => person.Photo).OfType<string>())
         {
@@ -53,23 +53,20 @@ public class SiteWithPhotos : PreviewSite
 public class TeamPhotoTests(SiteWithPhotos site) : IClassFixture<SiteWithPhotos>
 {
     [Fact]
-    public async Task Puts_the_photo_in_the_window_and_the_name_in_the_headline()
+    public async Task Shows_the_photo_and_the_name_as_soon_as_there_is_one()
     {
         using var visitor = site.NewVisitor();
         var page = await visitor.OpenAsync("/team");
-        var (explorer, maker, dreamer) = (Row(page, "explorer"), Row(page, "maker"), Row(page, "dreamer"));
+        var cards = Regex.Matches(page.Html, "<li class=\"member\">.*?</li>", RegexOptions.Singleline).Select(card => page with { Html = card.Value }).ToList();
+        Assert.Equal(3, cards.Count);
 
-        Assert.Contains("with-photo", explorer.Html);
-        Assert.Contains("src=\"/img/events.webp\" alt=\"Alex Example\"", explorer.Html);
-        Assert.Contains(" Alex Example The Explorer · Tester A few words about Alex. ", explorer.Text);
+        Assert.Matches("<img [^>]*src=\"/img/events.webp\"[^>]* alt=\"Alex Example\"", cards[0].Html);
+        Assert.Equal("Alex Example Tester · The Explorer A few words about Alex.", cards[0].Text.Trim());
 
-        // Without a photo or a role, nothing stands in for them: no empty frame, no loose dot.
-        Assert.DoesNotContain("class=\"photo\"", maker.Html);
-        Assert.Contains(" Sam Sample The Maker A few words about Sam. ", maker.Text);
-        Assert.Contains(" near the space station The Dreamer A few words about nobody yet. ", dreamer.Text);
-
-        Assert.Equal(["Alex", "Sam", "Dreamer"], Regex.Matches(page.Html, "data-stop>([^<]+)</a>").Select(match => match.Groups[1].Value));
+        // Without a photo an astronaut stands in, which a screen reader passes over. Without a role there is no loose dot.
+        Assert.Matches("<img [^>]*src=\"/img/team/maker.webp\"[^>]* alt=\"\"", cards[1].Html);
+        Assert.Equal("Sam Sample The Maker A few words about Sam.", cards[1].Text.Trim());
+        Assert.Matches("<img [^>]*src=\"/img/team/dreamer.webp\"[^>]* alt=\"\"", cards[2].Html);
+        Assert.Equal("The Dreamer A few words about nobody yet.", cards[2].Text.Trim());
     }
-
-    private static Page Row(Page page, string suit) => page with { Html = Regex.Match(page.Html, $"<article class=\"member {suit}.*?</article>", RegexOptions.Singleline).Value };
 }
