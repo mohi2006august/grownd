@@ -1,8 +1,9 @@
-// Two small islands, one at the top of the page about events and one at the top of the page for schools, and the things that go with them.
+// Three small islands, one for each experience, and the things that go with them.
 // Everything stands on y = 0 and faces +z. One unit is about 75 pixels on a laptop.
-import { THREE, c, clay, gloss, lit, glass, ball, box, cylinder, at, loft, extrude, testTube, tree, random, mesh, group, rod, tube, turned, leaf } from './kit.js';
-import { school, bus } from './city.js';
+import { THREE, c, clay, gloss, lit, glass, ball, box, cylinder, at, loft, extrude, arch, pane, testTube, tree, random, mesh, group, rod, tube, turned, leaf } from './kit.js';
+import { school, bus, cloud } from './city.js';
 import { standing, star } from './crew.js';
+import { gear, props } from './props.js';
 import * as lab from './objects.js';
 
 const TURN = -0.42, turnedBy = (object, turn = TURN) => { object.rotation.y = turn; return group(object); };
@@ -146,7 +147,7 @@ const inflated = (color) => turned([[0.05, -0.78], [0.2, -0.66], [0.5, -0.3], [0
 /** Balloons on strings, tied to one spot. */
 const bunch = (list) => group(...list.flatMap(([x, y, z, size, color]) => { const b = inflated(color); b.position.set(x, y, z); b.scale.setScalar(size); b.rotation.z = -x * 0.35; return [b, tube([[0, 0, 0], [x * 0.35, y * 0.42, z * 0.4], [x * 0.96, y - size * 0.8, z]], 0.009, white(), 40)]; }));
 
-export function fair() {
+export function fair(turn = -0.3) {
   const g = island(4.35, 2.75, 1.9);
   g.add(at(roundPatch(2.0, '#d9f0cf'), -0.55, 0, -0.55), at(marquee(), -0.55, 0.02, -0.62, 0.42));
   g.add(at(sized(stall(), 0.98), 2.32, 0, 0.42, 0.1));
@@ -161,7 +162,7 @@ export function fair() {
   for (const [x, z] of [[-0.12, 1.5], [0.86, 1.98], [-0.32, 2.2]]) g.add(rod([x, 0, z], [x, 0.24, z], 0.018, navy()), mesh(ball(0.065, 24), lit('#ffffff', '#f3ffc9', 2.2), [x, 0.28, z]), shine(x, 0.34, z, '#f0fbd6', 0.5, 1.5)); // lamps along the path
   g.add(shine(-2.72, 0.9, 1.5, '#8fe9ea', 1.8, 2.6), shine(-2.4, 1.1, -0.3, '#f0fbd6', 1.2, 2.6), shine(3.3, 1.2, 0.6, '#f0fbd6', 1.2, 2.6));
   g.add(woods([[-3.95, -0.42, 0.95, 'cone', '#4f9f82'], [-2.2, -2.02, 1.05], [0.5, -2.36, 0.95, 'cone', '#4f9f82'], [2.7, -1.86, 1.05, 'cloud'], [3.72, -1.02, 0.75, 'cone', '#C9E76F'], [4.02, 0.32, 0.66, 'ball', '#a4d98f'], [-4.06, 0.2, 0.62, 'cloud', '#7cc7a8'], [-0.95, 2.42, 0.4, 'ball', '#a4d98f'], [1.45, 2.3, 0.44, 'ball', '#7cc7a8'], [3.6, 1.02, 0.46, 'cloud', '#6fc0a0']]));
-  return turnedBy(g, -0.3);
+  return turnedBy(g, turn);
 }
 
 /* ---------- the school ---------- */
@@ -190,7 +191,7 @@ function hopscotch() {
   return g;
 }
 
-export function schoolyard() {
+export function schoolyard(turn = -0.3) {
   const g = island(4.35, 2.75, 4.4);
   g.add(patch([[-1.5, -0.2], [2.3, -0.2], [2.3, 0.55], [1.1, 0.75], [0.95, 2.45], [-0.25, 2.5], [-0.35, 0.75], [-1.5, 0.55]], '#dcefe6'));
   g.add(at(sized(building(), 1.34), 0.38, 0.02, -1.0));
@@ -205,8 +206,96 @@ export function schoolyard() {
   for (const [from, to, count] of [[2.55, 3.55, 13], [-0.22, 0.62, 11]]) for (let i = 0; i < count; i++) { const p = rim(from + ((to - from) * i) / (count - 1), 0.955, 0); g.add(at(pencil(0.34 + (i % 2) * 0.05, crayons[i % 5], 0.06), p.x, 0, p.z, i)); }
   g.add(at(standing('dreamer', 0.2), -0.12, 0.05, 1.08, 0.3), at(standing('maker', 0.2), -1.5, 0, 0.98, -0.2), at(standing('explorer', 0.2), 3.55, 0, 0.42, 0.5));
   g.add(woods([[-3.7, -0.62, 1.05, 'cone', '#4f9f82'], [-3.1, -1.3, 1.25, 'ball', '#6fc0a0'], [-2.3, -1.72, 1.05, 'cloud', '#8fd0b0'], [-1.9, -0.82, 0.62, 'ball', '#a4d98f'], [2.75, -1.62, 1.2, 'ball', '#6fc0a0'], [3.4, -1.32, 0.85, 'cone', '#C9E76F'], [1.42, 2.32, 0.44, 'ball', '#7cc7a8'], [-0.72, 2.45, 0.42, 'ball', '#a4d98f'], [-3.6, 1.12, 0.6, 'cloud', '#7cc7a8']]));
-  return turnedBy(g, -0.3);
+  return turnedBy(g, turn);
 }
+
+/* ---------- the lab ---------- */
+/** A round house with a dome that opens, and a telescope that looks out of it. */
+export function observatory() {
+  const g = new THREE.Group(), R = 1.3, wall = 0.94, way = 0.6, gap = 0.7, rise = 0.84, foot = 0.12, dome = new THREE.Group();
+  const around = (a, r, y) => [Math.sin(a) * r, y, Math.cos(a) * r], over = (a, up, r) => [Math.sin(a) * Math.cos(up) * r, Math.sin(up) * r, Math.cos(a) * Math.cos(up) * r];
+  g.add(mesh(cylinder(R + 0.12, R + 0.16, foot, 96), clay(c.stone), [0, foot / 2, 0]), mesh(cylinder(R, R, wall, 96), clay(c.chalk, 0.6), [0, foot + wall / 2, 0]), mesh(new THREE.TorusGeometry(R + 0.015, 0.055, 20, 128), clay(c.lime, 0.5), [0, foot + wall, 0], [Math.PI / 2, 0, 0]));
+  for (const a of [-1.12, -0.58, 0.58, 1.12]) { const w = pane(0.3, 0.52, { bars: 1 }); w.position.set(...around(a, R + 0.005, 0.38)); w.rotation.y = a; g.add(w); }
+  g.add(mesh(extrude(arch(0.58, 0.8), 0.05, 0.02), white(), [0, foot, R - 0.02]), mesh(extrude(arch(0.44, 0.71), 0.04, 0.015), clay(c.teal, 0.5), [0, foot, R + 0.035]), mesh(ball(0.03, 18), clay(c.lime), [0.13, foot + 0.34, R + 0.1]));
+  for (const [i, w] of [0.98, 0.76].entries()) g.add(mesh(box(w, 0.07, 0.3, 0.025), clay(c.chalk), [0, 0.035 + i * 0.06, R + 0.3 - i * 0.14]));
+  // The dome, open towards the sky on the right.
+  const shell = (r, material, from = 0) => mesh(new THREE.SphereGeometry(r, 140, 56, way + Math.PI / 2 + gap / 2, Math.PI * 2 - gap, from, Math.PI / 2 - from), material), inside = lit(c.navy, '#5fd0c4', 0.5).clone(); inside.side = THREE.BackSide; inside.userData = { night: { color: '#5fd0c4', power: 0.5, day: 0 } };
+  dome.position.y = foot + wall + 0.03; dome.add(shell(R + 0.03, gloss(c.periwinkle)), shell(R - 0.03, inside), mesh(cylinder(R, R, 0.03, 96), clay(c.navy), [0, 0.01, 0]));
+  for (let i = 1; i < 11; i++) { const a = way + gap / 2 + ((Math.PI * 2 - gap) * i) / 11; dome.add(tube(Array.from({ length: 16 }, (_, k) => over(a, (k / 15) * 1.5, R + 0.035)), 0.011, clay('#c9d5f4'), 60)); }
+  for (const s of [-1, 1]) dome.add(tube(Array.from({ length: 20 }, (_, k) => over(way + (s * gap) / 2, (k / 19) * 1.54, R + 0.035)), 0.045, white(), 90));
+  dome.add(mesh(ball(0.1, 28), gloss(c.lime), [0, R + 0.07, 0]));
+  // The telescope.
+  const scope = group(mesh(cylinder(0.24, 0.24, 1.5, 64), white(), [0, 0.95, 0]), mesh(cylinder(0.275, 0.275, 0.2, 64), clay(c.teal, 0.45), [0, 1.66, 0]), mesh(cylinder(0.25, 0.25, 0.1, 64), clay(c.lime, 0.45), [0, 1.36, 0]), mesh(cylinder(0.225, 0.225, 0.03, 64), lit(c.aqua, c.aqua, 1.6, 0.16), [0, 1.765, 0]));
+  scope.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...over(way, rise, 1))); scope.position.y = 0.1; dome.add(scope); g.add(dome, shine(0, 1.5, 0.3, '#8ff0dc', 2.4, 3));
+  return g;
+}
+/** Three gears that drive each other. */
+function clockwork() {
+  const g = new THREE.Group(), all = [[12, 0.92, c.teal, 0, 0, 0.06], [9, 0.62, c.lime, 1.5, 0.92, 0.28], [7, 0.42, c.periwinkle, 1.28, -0.8, 0.2]];
+  for (const [teeth, r, color, x, y, turn] of all) { const w = gear(teeth, r, color); w.position.set(x, y, 0); w.rotation.z = turn; g.add(w, mesh(cylinder(r * 0.3, r * 0.3, 0.62, 40), navy(), [x, y, -0.12], [Math.PI / 2, 0, 0]), rod([x, y, -0.32], [0.62, -1.75, -0.32], 0.1, white())); }
+  g.add(mesh(box(2.3, 0.34, 0.86, 0.1), clay(c.chalk), [0.62, -1.78, -0.12]), mesh(box(1.9, 0.08, 0.62, 0.03), clay(c.navy, 0.45), [0.62, -1.58, -0.12]));
+  g.position.y = 1.95; return group(g);
+}
+/** Three test tubes in their stand. */
+function tubeRack() {
+  return group(...[[-0.2, c.teal, 0.55], [0, c.lime, 0.74], [0.2, c.periwinkle, 0.46]].map(([x, color, fill], i) => at(testTube(0.07, 0.42, color, fill, { seed: i + 3, bubbles: 3 }), x, 0.03, 0)), mesh(box(0.62, 0.035, 0.22, 0.012), white(), [0, 0.02, 0]), mesh(box(0.62, 0.03, 0.18, 0.012), white(), [0, 0.25, 0]), ...[-0.3, 0.3].map((x) => mesh(box(0.035, 0.28, 0.2, 0.012), white(), [x, 0.14, 0])));
+}
+/** A round flask on its ring, and what comes out of it. */
+function boilingFlask() {
+  return group(mesh(ball(0.15, 40), lit(c.aqua, c.aqua, 1, 0.08), [0, 0.2, 0]), mesh(ball(0.18, 48), glass('#dff5f6', 0.18), [0, 0.21, 0]), mesh(cylinder(0.05, 0.05, 0.16, 32), glass('#dff5f6', 0.2), [0, 0.43, 0]), mesh(new THREE.TorusGeometry(0.1, 0.02, 12, 40), clay(c.teal), [0, 0.05, 0], [Math.PI / 2, 0, 0]), ...[[0, 0.58, 0, 0.075], [0.07, 0.68, 0.02, 0.055], [-0.05, 0.75, 0, 0.045], [0.02, 0.85, 0, 0.032]].map(([x, y, z, r], i) => mesh(ball(r, 24), lit(['#ffffff', c.mint][i % 2], '#cfeef0', 0.5, 0.05), [x, y, z])));
+}
+/** The long table where things are tried out. */
+function bench() {
+  const g = new THREE.Group(), top = 0.5, on = (object, x, z = 0, turn = 0) => at(object, x, top + 0.03, z, turn);
+  g.add(mesh(box(3.1, 0.09, 0.66, 0.04), clay(c.navy, 0.45), [0, top, 0]));
+  for (const x of [-1.12, 1.12]) { g.add(mesh(box(0.62, top - 0.04, 0.54, 0.05), clay(c.chalk, 0.6), [x, top / 2 - 0.02, 0])); for (let i = 0; i < 2; i++) g.add(mesh(box(0.5, 0.17, 0.03, 0.015), clay(x < 0 ? [c.periwinkle, c.aqua][i] : [c.aqua, c.periwinkle][i], 0.6), [x, 0.34 - i * 0.2, 0.275]), mesh(ball(0.025, 16), white(), [x, 0.34 - i * 0.2, 0.3])); }
+  const rack = tubeRack(), boiling = boilingFlask();
+  const model = sized(lab.molecule(), 0.23); model.position.y = 0.32; model.rotation.y = -0.3;
+  const book = group(...[-1, 1].map((s) => { const page = mesh(box(0.24, 0.02, 0.3, 0.008), white(), [s * 0.115, 0.03, 0], [0, 0, s * 0.1]); return page; }), mesh(box(0.5, 0.014, 0.33, 0.006), clay(c.teal), [0, 0.007, 0]), ...[0, 1, 2].map((i) => mesh(box(0.14, 0.004, 0.018, 0.002), clay(c.periwinkle), [-0.12, 0.052, -0.07 + i * 0.06], [0, 0, -0.1])), mesh(ball(0.035, 20), clay(c.lime), [0.12, 0.05, 0]));
+  g.add(on(rack, -1.12, 0, 0.1), on(boiling, -0.42, 0.02), on(book, 0.24, 0.1, 0.16), on(group(model), 0.92, -0.02), on(at(tree(0.28, '#a4d98f'), 0, 0, 0), 1.36, 0.08));
+  return g;
+}
+/** A tower of blocks. */
+const tower = (list, size = 0.3) => group(...list.map((color, i) => mesh(box(size, size, size, 0.045), clay(color, 0.5), [(i % 2 ? 1 : -1) * 0.012, size * (i + 0.5), 0], [0, i * 0.24, 0])));
+/** It turns the wind into light. */
+function windmill(high = 2.7) {
+  const blade = new THREE.Shape(); blade.moveTo(-0.03, 0); blade.bezierCurveTo(-0.13, 0.22, -0.08, 0.7, 0, 0.98); blade.bezierCurveTo(0.05, 0.7, 0.06, 0.3, 0.03, 0); blade.closePath(); const wing = extrude(blade, 0.03, 0.012);
+  const head = group(mesh(new THREE.CapsuleGeometry(0.085, 0.2, 12, 32), clay(c.teal, 0.5), [0, 0, -0.04], [Math.PI / 2, 0, 0]), ...[0, 1, 2].map((i) => mesh(wing, white(), [0, 0, 0.12], [0, 0, 0.35 + i * 2.094])), mesh(ball(0.085, 28), clay(c.lime, 0.5), [0, 0, 0.15])); head.position.y = high;
+  return group(mesh(cylinder(0.045, 0.075, high, 32), white(), [0, high / 2, 0]), mesh(cylinder(0.2, 0.24, 0.08, 40), clay(c.chalk), [0, 0.04, 0]), head);
+}
+/** A plant that has grown the way a molecule is drawn. */
+const molecules = (size, colors) => sized(group(rod([0, 0, 0], [0, 0.62, 0], 0.035, white()), rod([0, 0.42, 0], [0.26, 0.66, 0.05], 0.028, white()), rod([0, 0.36, 0], [-0.24, 0.52, 0.06], 0.028, white()), mesh(ball(0.19, 32), gloss(colors[0]), [0, 0.74, 0]), mesh(ball(0.12, 28), gloss(colors[1]), [0.3, 0.7, 0.06]), mesh(ball(0.1, 28), gloss(colors[2]), [-0.28, 0.55, 0.07])), size);
+
+export function workshop(turn = -0.3) {
+  const g = island(4.35, 2.75, 3.1), { rim } = g.userData, pad = (r, color = c.periwinkle) => group(mesh(cylinder(r, r * 1.08, 0.16, 72), clay(c.chalk), [0, 0.08, 0]), mesh(cylinder(r * 0.92, r * 0.92, 0.03, 72), clay(color, 0.7), [0, 0.165, 0]));
+  g.add(at(roundPatch(1.72, '#d9f0cf'), 0.36, 0, -0.84), at(observatory(), 0.36, 0.03, -0.88, 0.1));
+  // The flask with a plant that flowers into an atom.
+  const plant = sized(lab.growingFlask(), 0.64); plant.position.y = 1.0; g.add(at(group(pad(1.02), plant), -2.62, 0, -0.3, 0.5));
+  g.add(tube([[-1.94, 0.5, -0.24], [-1.7, 0.74, -0.22], [-1.46, 0.52, -0.2], [-1.58, 0.3, -0.2], [-1.78, 0.5, -0.24], [-1.56, 0.78, -0.3], [-1.2, 0.62, -0.42], [-0.86, 0.6, -0.62]], 0.055, lit(c.aqua, c.aqua, 1, 0.1), 200)); // what it grows on flows over to the house
+  g.add(at(sized(clockwork(), 0.6), 2.3, 0, -1.04, 0.12), at(windmill(2.75), 3.62, 0, -0.98, 0.35));
+  g.add(at(bench(), -0.22, 0, 1.6, 0.05));
+  // The robot puts the last ball on the tower.
+  const arm = props.arm(); arm.scale.setScalar(0.62); arm.position.y = 0.98; g.add(at(group(arm), 3.3, 0, 0.5, Math.PI + 0.7), at(tower([c.periwinkle, c.aqua], 0.36), 2.44, 0, 0.92, 0.3));
+  g.add(at(standing('maker', 0.2), -2.06, 0, 1.36, 0.42), at(standing('dreamer', 0.2), 1.62, 0, 1.28, 0.42), at(standing('explorer', 0.2), 2.66, 0, 1.52, 0.1));
+  for (let i = 0; i < 7; i++) { const p = rim(2.62 + i * 0.135, 0.94, 0); g.add(at(testTube(0.075, 0.42 + (i % 2) * 0.07, [c.teal, c.lime, c.periwinkle, c.aqua][i % 4], 0.5 + (i % 3) * 0.12, { seed: i + 2, bubbles: 2 }), p.x, 0, p.z)); }
+  g.add(at(molecules(0.62, [c.teal, c.lime, c.periwinkle]), 1.36, 0, 2.2), at(molecules(0.56, [c.lime, c.teal, c.aqua]), -1.42, 0, 2.3), at(molecules(0.6, [c.periwinkle, c.aqua, c.lime]), 3.92, 0, 0.62));
+  g.add(woods([[-3.56, -0.98, 1.05, 'cone', '#4f9f82'], [-1.62, -1.92, 1.2, 'ball', '#6fc0a0'], [-0.98, -2.12, 0.95, 'cone', '#4f9f82'], [1.86, -2.02, 1.1, 'cloud', '#8fd0b0'], [2.92, -1.72, 0.85, 'cone', '#C9E76F'], [4.02, -0.2, 0.6, 'ball', '#a4d98f'], [0.4, 2.46, 0.4, 'ball', '#7cc7a8'], [-0.5, 2.46, 0.34, 'ball', '#a4d98f']]));
+  for (const [x, z] of [[-3.3, 1.02], [1.98, 1.86], [3.36, 1.42]]) g.add(rod([x, 0, z], [x, 0.24, z], 0.018, navy()), mesh(ball(0.065, 24), lit('#ffffff', '#f3ffc9', 2.2), [x, 0.28, z]), shine(x, 0.34, z, '#f0fbd6', 0.7, 1.7));
+  g.add(shine(-2.6, 1.0, 0.7, '#8fe9ea', 2.4, 3), shine(-0.2, 1.1, 2.0, '#f0fbd6', 1.1, 2.4), shine(2.5, 1.7, 0.1, '#f0fbd6', 1.4, 2.8), shine(0.36, 0.7, 0.9, '#f3ffdc', 0.8, 2));
+  return turnedBy(g, turn);
+}
+/** Two of the crew build something that neither would build alone. */
+export function together() {
+  const g = group(mesh(cylinder(1.5, 1.56, 0.1, 96), clay(c.chalk), [0, 0.05, 0]), mesh(new THREE.TorusGeometry(1.5, 0.045, 16, 96), clay(c.lime), [0, 0.1, 0], [Math.PI / 2, 0, 0]));
+  g.add(at(tower([c.teal, c.lime, c.periwinkle, c.aqua], 0.36), 0, 0.1, 0.1, 0.4), at(tower([c.periwinkle], 0.3), 0.42, 0.1, 0.62, 0.2), at(tower([c.lime], 0.26), -0.3, 0.1, 0.86, 0.9));
+  const top = star(0.2); top.position.set(0, 1.82, 0.1); top.rotation.y = 0.2; g.add(top, at(standing('explorer', 0.3), -0.92, 0.1, 0.12, 0.42), at(standing('dreamer', 0.3), 0.94, 0.1, 0.02, -0.34));
+  return turnedBy(g, 0);
+}
+/** The parts of the lab by themselves, each on a round plate. */
+const plate = (r, color) => group(mesh(cylinder(r, r + 0.06, 0.1, 96), clay(c.chalk), [0, 0.05, 0]), mesh(new THREE.TorusGeometry(r, 0.045, 16, 96), clay(color), [0, 0.1, 0], [Math.PI / 2, 0, 0]));
+export const dome = () => turnedBy(group(plate(1.72, c.lime), at(observatory(), 0, 0.1, 0)), -0.26);
+export const trial = () => turnedBy(group(plate(1.62, c.periwinkle), at(sized(tubeRack(), 2.75), -0.62, 0.1, -0.1, 0.16), at(sized(boilingFlask(), 2.75), 0.86, 0.1, 0.42), at(molecules(0.72, [c.teal, c.lime, c.periwinkle]), -0.92, 0.1, 0.98)), -0.3);
+export const wheels = () => turnedBy(group(plate(1.62, c.lime), at(clockwork(), -0.5, 0.1, 0.1)), -0.3);
 
 /* ---------- smaller things for the cards ---------- */
 /** A volcano for the kitchen table: it foams over in lime and aqua. */
@@ -260,4 +349,10 @@ export function board() {
 export function pencils() {
   const one = (color, x, y, turn, long) => { const p = pencil(long, color, 0.2); p.children.forEach((m) => { m.position.y -= long / 2; }); p.add(mesh(cylinder(0.205, 0.205, 0.16, 48), clay(c.chalk, 0.4), [0, -long / 2 - 0.08, 0]), mesh(new THREE.CapsuleGeometry(0.185, 0.12, 12, 40), clay(c.periwinkle, 0.7), [0, -long / 2 - 0.2, 0])); const g = group(p); g.position.set(x, y, 0); g.rotation.set(0, 0, turn); p.rotation.y = 0.35; return g; };
   return group(one(c.teal, -0.42, 0, 2.62, 2.3), one(c.lime, 0.28, 0.22, 2.44, 2.05));
+}
+/** A bank of clouds, as wide as the window, for the islands to rise from. */
+export function clouds() {
+  const g = new THREE.Group(), next = random(91);
+  for (let i = 0; i < 26; i++) { const back = i % 2, u = i / 25 - 0.5, size = 1.25 + next() * 0.75 + Math.abs(u) * 0.7, one = cloud(1 + (i % 6)); one.scale.multiplyScalar(size); one.position.set(u * 19.4 + (next() - 0.5) * 0.7, (back ? 0.42 : -0.12) + (next() - 0.5) * 0.3 + Math.abs(u) * 0.75, back ? -1.6 : 0.4); g.add(one); }
+  return g;
 }

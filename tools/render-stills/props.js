@@ -18,7 +18,7 @@ function sprout() {
     grow(1.25, 1, 0.25), grow(1.1, 1, 3.3), grow(0.6, 0.5, 0.6),
   );
 }
-function gear(teeth, r, color) {
+export function gear(teeth, r, color) {
   const shape = new THREE.Shape(), step = (Math.PI * 2) / teeth, t = 0.2;
   for (let i = 0; i < teeth; i++) {
     [[0, r], [0.42, r], [0.52, r + t], [0.9, r + t]].forEach(([f, d], k) => {

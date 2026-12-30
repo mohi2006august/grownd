@@ -16,16 +16,21 @@
         ("What happens if I need to change or cancel a booking?", null),
     };
 }
-<section class="page-hero tone-sage">
+<section class="skies">
     <div class="wrap">
-        <div>
-            <p class="page-name">Our Experiences</p>
-            <h1>Every experience starts&nbsp;with curiosity.</h1>
-            <p class="lead">We create opportunities for children to explore science, technology and creativity through hands-on activities, exciting experiments and interactive challenges.</p>
-            <p class="lead">Our experiences are designed to make learning enjoyable, engaging and memorable.</p>
-        </div>
-        <img src="~/img/flask.webp" width="1260" height="1680" alt="A plant growing out of a flask of aqua water, with an atom for a flower" fetchpriority="high">
+        <p class="page-name">Our Experiences</p>
+        <h1>Every experience starts&nbsp;with curiosity.</h1>
+        <p class="lead">We create opportunities for children to explore science, technology and creativity through <span class="unbroken">hands-on</span> activities, exciting experiments and interactive challenges.</p>
     </div>
+    <partial name="_Cloud" model='"high-left"' />
+    <partial name="_Cloud" model='"high-right"' />
+    <ul class="islands">
+        @foreach (var (i, e) in ExperienceCatalogue.All.Index())
+        {
+            <li><a href="/experiences/@e.Slug"><img src="~/img/worlds/@(e.World)-far.webp" srcset="/img/worlds/@(e.World)-far-small.webp 569w, /img/worlds/@(e.World)-far.webp 1138w" sizes="(max-width: 61.25em) @(i == 0 ? 97 : 48)vw, @(i == 0 ? 42 : 31)vw" width="1138" height="881" alt="" draggable="false" fetchpriority="@(i == 0 ? "high" : null)" style="view-transition-name: art-@e.Slug"><span class="button">@e.Name</span></a></li>
+        }
+    </ul>
+    <img class="bank" src="~/img/worlds/clouds.webp" width="2392" height="429" alt="">
 </section>
 
 @if (Model.Activities.Count > 0)
@@ -33,9 +38,24 @@
     <partial name="_Finder" />
 }
 
-<div class="wrap band">
-    <partial name="_Experiences" model='"Ways to explore with GROWND"' />
+<div class="wrap promise">
+    <h2 class="big">Our experiences are designed to make learning enjoyable, engaging and memorable.</h2>
+    <p class="lead">Not sure what fits? <a href="/enquire">Ask us</a> about themes, ages and dates.</p>
 </div>
+
+@foreach (var (i, e) in ExperienceCatalogue.All.Index())
+{
+    <section class="chapter @(i % 2 == 1 ? "night evening" : null)">
+        <div class="wrap band">
+            <div>
+                <h2 class="big">@e.Name</h2>
+                <p class="lead">@e.Summary</p>
+                <p class="actions"><a class="button large" href="/experiences/@e.Slug">@e.Link</a></p>
+            </div>
+            <img src="~/img/worlds/@(e.World)-near.webp" width="1610" height="1138" alt="@e.WorldAlt" loading="lazy">
+        </div>
+    </section>
+}
 
 <section class="ideas" id="questions">
     <div class="wrap band split">

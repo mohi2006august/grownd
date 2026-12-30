@@ -33,7 +33,7 @@ public class PreviewTests(PreviewSite site) : IClassFixture<PreviewSite>
         using var visitor = site.NewVisitor();
         var files = new HashSet<string>();
         foreach (var path in PublicPages.In(site).Append("/css/site.css"))
-            files.UnionWith(Regex.Matches((await visitor.OpenAsync(path)).Html, "[\"(](?:\\.\\.)?(/(?:img|video|css|js|fonts)/[^\"?)]+)").Select(match => match.Groups[1].Value));
+            files.UnionWith(Regex.Matches((await visitor.OpenAsync(path)).Html, "[\"( ](?:\\.\\.)?(/(?:img|video|css|js|fonts)/[^\"?) ]+)").Select(match => match.Groups[1].Value));
         Assert.True(files.Count >= 40, $"Only {files.Count} files were found.");
         foreach (var file in files)
             Assert.Equal((file, HttpStatusCode.OK), (file, (await visitor.AskForHeadersAsync(file)).Status));

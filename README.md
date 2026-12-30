@@ -113,12 +113,12 @@ Everything below is inside `src/Grownd.Web/`, unless it starts with `tools/`.
 | The picture shown when someone shares a link | `wwwroot/img/share.jpg`, 1200 × 630 |
 | Colours, type and layout | `wwwroot/css/site.css` (tokens at the top) |
 | The film at the top of the home page | `wwwroot/video/`: `city` for wide screens and `city-tall` for upright ones, each with its first moment as a picture. `Views/Home/Index.cshtml` shows it and `wwwroot/js/home.js` plays it. It was filmed from the city that scrolled there until commit 15d14bd, with pictures from `city.js` and `hills.js` in `tools/render-stills/` |
-| The islands on the events page and the school page, and the pictures on their cards | `tools/render-stills/worlds.js`, then run `node tools/render-stills/server.js` and open http://localhost:5199/city.html?only=worlds&save |
+| The island of each experience by day, by night, from afar and from close by, and the small scenes on their pages | `tools/render-stills/worlds.js`, then run `node tools/render-stills/server.js` and open http://localhost:5199/city.html?only=worlds&save |
 | The astronauts on the team page | `tools/render-stills/crew.js`, then open http://localhost:5199/city.html?only=team&save with the server above running |
 | 3D objects on the other pages | `tools/render-stills/objects.js`, then open http://localhost:5199 with the server above running |
 | Small floating objects | `tools/render-stills/props.js`, then open http://localhost:5199/?only=props with the server above running. Pages place them with `Views/Shared/_Prop.cshtml` |
 
-An entry in `ExperienceCatalogue` is a page, a card on the home page and on Our Experiences, and a choice in the forms. The website copies the names to the `Services` table each time it starts, and keeps the names of old ones for the enquiries that came in about them.
+An entry in `ExperienceCatalogue` is a page, a card on the home page, an island on Our Experiences, and a choice in the forms. A new one needs its pictures in `wwwroot/img/worlds`, and the sky on Our Experiences is laid out for three islands (`.islands` in `site.css`). The website copies the names to the `Services` table each time it starts, and keeps the names of old ones for the enquiries that came in about them.
 
 Only put in what GROWND offers now. Anything that is still being planned stays off the website until GROWND has confirmed it. Themes, age groups and dates are not fixed yet, so the page of every experience asks people to get in touch about them.
 

@@ -10,7 +10,8 @@ public record Experience
     public required string Summary { get; init; }
     public string Intro { get => field ?? Summary; init; }
 
-    public IReadOnlyList<string> WhatToExpect { get; init; } = [];
+    /// <summary>Each with a picture from wwwroot/img/worlds.</summary>
+    public IReadOnlyList<(string Picture, string Text)> WhatToExpect { get; init; } = [];
     public IReadOnlyList<string> WhatTheyLearn { get; init; } = [];
 
     /// <summary>The link on its card.</summary>
@@ -21,6 +22,10 @@ public record Experience
     public required string ImageAlt { get; init; }
     public int ImageWidth { get; init; } = 1540;
     public int ImageHeight { get; init; } = 1400;
+
+    /// <summary>Its island in wwwroot/img/worlds, without "-far.webp" and "-near.webp", and what it shows. Our Experiences has both pictures.</summary>
+    public required string World { get; init; }
+    public required string WorldAlt { get; init; }
 
     /// <summary>CSS colour theme: navy, sage, periwinkle, mint or sky.</summary>
     public required string Tone { get; init; }

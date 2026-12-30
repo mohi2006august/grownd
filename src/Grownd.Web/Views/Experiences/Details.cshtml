@@ -4,34 +4,51 @@
     ViewData["Description"] = Model.Summary.Length <= 160 ? Model.Summary : Model.Summary[..(Model.Summary.IndexOf(". ") + 1)]; // search engines cut off longer ones
     EnquiryForm form = Model.ForParents ? new ParentEnquiryForm { Experience = Model.Slug } : new SchoolEnquiryForm { Experience = Model.Slug };
 }
-<section class="page-hero tone-@Model.Tone">
+<section class="page-hero world tone-aqua">
     <div class="wrap">
         <div>
             <p class="page-name"><a href="/experiences">Our Experiences</a></p>
             <h1>@Model.Name</h1>
             <p class="lead">@Model.Intro</p>
             <p>Ask us about themes, age groups and dates.</p>
-            <p><a class="button large" href="#enquire">Get in Touch</a></p>
+            <p class="actions"><a class="button large" href="#enquire">Get in Touch</a></p>
         </div>
-        <img src="~/img/@(Model.Image).webp" width="@Model.ImageWidth" height="@Model.ImageHeight" alt="@Model.ImageAlt" fetchpriority="high" style="view-transition-name: art-@Model.Slug">
+        <div class="island">
+            <partial name="_Cloud" model='"behind"' />
+            <picture>
+                <source media="(max-width: 43.75em)" srcset="/img/worlds/@(Model.World)-phone.webp">
+                <img src="~/img/worlds/@(Model.World).webp" width="1674" height="1189" alt="@Model.WorldAlt" fetchpriority="high" style="view-transition-name: art-@Model.Slug">
+            </picture>
+            <partial name="_Cloud" model='"before"' />
+        </div>
     </div>
 </section>
 
 @if (Model.WhatToExpect.Count > 0)
 {
-    <section class="wrap band lists">
-        @foreach (var (title, items, tone) in new[] { ("What children can expect", Model.WhatToExpect, "sky"), ("Learning opportunities", Model.WhatTheyLearn, "mint") })
-        {
-            <div class="tone-@tone">
-                <h2>@title</h2>
-                <ul class="ticks">
-                    @foreach (var item in items)
+    <section class="wrap band">
+        <h2 class="big">What children can expect</h2>
+        <ul class="scenes">
+            @foreach (var (i, (picture, text)) in Model.WhatToExpect.Index())
+            {
+                <li class="tone-@(new[] { "periwinkle", "mint", "lime", "sky" }[i % 4])"><h3>@text</h3><img src="~/img/worlds/@(picture).webp" alt="" loading="lazy"></li>
+            }
+        </ul>
+    </section>
+
+    <section class="night evening">
+        <div class="wrap band">
+            <img src="~/img/worlds/@(Model.World)-dark.webp" width="1674" height="1189" alt="The same island after dark: the telescope, the flask and the windows glow" loading="lazy">
+            <div>
+                <h2 class="big-words">Learning opportunities</h2>
+                <ul class="lights">
+                    @foreach (var skill in Model.WhatTheyLearn)
                     {
-                        <li>@item</li>
+                        <li>@skill</li>
                     }
                 </ul>
             </div>
-        }
+        </div>
     </section>
 }
 

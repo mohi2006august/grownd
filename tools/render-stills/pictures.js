@@ -45,9 +45,22 @@ export const pictures = {
   'city/flame': { make: city.flame, scale: 160 },
   'city/burst-lime': { make: () => city.burst(c.lime, c.mint), scale: 130, tilt: 0, looks: ['night'] },
   'city/burst-aqua': { make: () => city.burst(c.aqua, c.periwinkle), scale: 130, tilt: 0, looks: ['night'] },
-  // The two islands, and what goes with them.
-  'worlds/fair': { make: worlds.fair, scale: 190, tilt: 24, looks: shade },
-  'worlds/school': { make: worlds.schoolyard, scale: 190, tilt: 24 },
+  // The three islands, and what goes with them.
+  'worlds/lab': { make: () => worlds.workshop(), scale: 190, tilt: 24, looks: shade },
+  'worlds/lab-phone': { make: () => worlds.workshop(), scale: 110, tilt: 24 },
+  'worlds/fair': { make: () => worlds.fair(), scale: 190, tilt: 24, looks: shade },
+  'worlds/school': { make: () => worlds.schoolyard(), scale: 190, tilt: 24 },
+  // Our Experiences shows all three twice, each time in frames of one size: far away in the same sky, and then from close by, from lower down and another side. The fair is lit up there.
+  ...Object.fromEntries([['lab', worlds.workshop, 0.3, 'day'], ['fair', worlds.fair, 0.3, 'night'], ['school', worlds.schoolyard, 0.06, 'day']].flatMap(([name, make, turn, look]) => [
+    [`worlds/${name}-far`, { make: () => make(), scale: 125, tilt: 24, frame: [-4.55, -2.75, 4.55, 4.3], crop: false }],
+    [`worlds/${name}-far-small`, { make: () => make(), scale: 62.5, tilt: 24, frame: [-4.55, -2.75, 4.55, 4.3], crop: false }],
+    [`worlds/${name}-near`, { make: () => make(turn), scale: 175, tilt: 13, looks: [look], frame: [-4.6, -2.3, 4.6, 4.2], crop: false }],
+  ])),
+  'worlds/clouds': { make: () => worlds.clouds(), scale: 130, tilt: 4, frame: [-9.2, -0.95, 9.2, 2.35], crop: false },
+  'worlds/dome': { make: () => worlds.dome(), scale: 190, tilt: 14 },
+  'worlds/trial': { make: () => worlds.trial(), scale: 190, tilt: 14 },
+  'worlds/wheels': { make: () => worlds.wheels(), scale: 190, tilt: 14 },
+  'worlds/together': { make: () => worlds.together(), scale: 190, tilt: 14 },
   'worlds/stall': { make: worlds.counter, scale: 300, tilt: 14 },
   'worlds/volcano': { make: worlds.volcano, scale: 240, tilt: 14 },
   'worlds/present': { make: worlds.present, scale: 240, tilt: 14 },
