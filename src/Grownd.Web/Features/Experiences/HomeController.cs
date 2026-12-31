@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using Grownd.Web.Features.Safety;
 using Grownd.Web.Features.Team;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
@@ -7,7 +8,7 @@ using Microsoft.Extensions.Options;
 namespace Grownd.Web.Features.Experiences;
 
 /// <summary>The pages without a form. The server makes each one once and gives the copy to everyone for ten minutes.</summary>
-public class HomeController(IOptions<SiteOptions> site, IReadOnlyList<Activity> activities) : Controller
+public class HomeController(IOptions<SiteOptions> site, IReadOnlyList<Activity> activities, SafetyAnswers safety) : Controller
 {
     public const int TenMinutes = 600;
 
@@ -15,10 +16,15 @@ public class HomeController(IOptions<SiteOptions> site, IReadOnlyList<Activity> 
     public IActionResult Index() => View();
 
     [HttpGet("/about"), OutputCache(Duration = TenMinutes, VaryByQueryKeys = [])]
-    public IActionResult About() => View();
+    public IActionResult About([FromServices] IReadOnlyList<TeamMember> crew) => View(crew);
 
-    [HttpGet("/team"), OutputCache(Duration = TenMinutes, VaryByQueryKeys = [])]
-    public IActionResult Team([FromServices] IReadOnlyList<TeamMember> crew) => View(crew);
+    /// <summary>The team is a part of the About page while it is small. It may get a page of its own again, so browsers should not remember this for good.</summary>
+    [HttpGet("/team")]
+    public IActionResult Team() => Redirect("/about#team");
+
+    /// <summary>Until GROWND has given its answers, this address leads to the questions.</summary>
+    [HttpGet("/safety"), OutputCache(Duration = TenMinutes, VaryByQueryKeys = [])]
+    public IActionResult Safety() => safety.AreReady ? View(safety) : Redirect(safety.Address);
 
     [HttpGet("/privacy"), OutputCache(Duration = TenMinutes, VaryByQueryKeys = [])]
     public IActionResult Privacy() => View();
@@ -32,9 +38,29 @@ public class HomeController(IOptions<SiteOptions> site, IReadOnlyList<Activity> 
     public IActionResult Sitemap()
     {
         XNamespace sitemap = "http://www.sitemaps.org/schemas/sitemap/0.9";
-        string[] pages = ["/", "/experiences", .. ExperienceCatalogue.All.Select(e => $"/experiences/{e.Slug}"), .. activities.Select(a => $"/activities/{a.Slug}"), "/about", "/team", "/enquire", "/enquire/schools", "/privacy"];
+        string[] pages = ["/", "/experiences", .. ExperienceCatalogue.All.Select(e => $"/experiences/{e.Slug}"), .. activities.Select(a => $"/activities/{a.Slug}"), "/about", .. safety.AreReady ? ["/safety"] : Array.Empty<string>(), "/enquire", "/enquire/schools", "/privacy"];
         var list = new XElement(sitemap + "urlset", pages.Select(page => new XElement(sitemap + "url", new XElement(sitemap + "loc", site.Value.Link(page, Request)))));
         return Content($"<?xml version=\"1.0\" encoding=\"utf-8\"?>\n{list}\n", "application/xml");
+    }
+
+    /// <summary>The website in a few lines, for AI assistants (see https://llmstxt.org). Google makes no use of it, others may.</summary>
+    [HttpGet("/llms.txt")]
+    public IActionResult Llms()
+    {
+        string Line(string page, string name, string text) => $"- [{name}]({site.Value.Link(page, Request)}): {text}";
+        string[] lines =
+        [
+            "# GROWND", "", $"> {SearchFacts.Summary}", "",
+            "## Services", "",
+            .. ExperienceCatalogue.All.Select(e => Line($"/experiences/{e.Slug}", e.Name, e.Summary)), "",
+            "## More about GROWND", "",
+            Line("/about", "About GROWND", "The story, mission, vision and values, and the team."),
+            Line("/experiences#questions", "Questions and answers", "Ages, activities, schools and how to enquire."),
+            Line(safety.Address, "Safety", safety.AreReady ? "How GROWND keeps children safe." : "What parents and schools should ask before they say yes."),
+            Line("/enquire", "Contact for parents", "The enquiry form. Nothing is booked or paid for on the website."),
+            Line("/enquire/schools", "Contact for schools", "The enquiry form for schools and organisations."),
+        ];
+        return Content(string.Join('\n', lines) + "\n");
     }
 
     /// <summary>Only for real errors. With any other number there is no proper answer, and Caddy would go on asking for one for 30 seconds.</summary>

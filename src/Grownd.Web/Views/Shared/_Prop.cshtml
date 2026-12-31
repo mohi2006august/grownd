@@ -1,4 +1,12 @@
 @* A small floating 3D object for a quiet part of the page. Decorative: site.js lets a mouse nudge it and a tap spin it.
    Model: (picture in wwwroot/img/props, CSS classes for its place). *@
 @model (string Name, string Place)
-<span class="prop @Model.Place" data-toy aria-hidden="true"><img src="~/img/props/@(Model.Name).webp" width="560" height="560" alt="" loading="lazy" draggable="false"></span>
+@{
+    // For picture searches. Screen readers pass over these objects.
+    var shows = Model.Name switch
+    {
+        "chat" => "Two speech bubbles", "clipboard" => "A checklist on a clipboard", "gears" => "Three gears", "magnifier" => "A magnifying glass", "pencils" => "Two pencils", "plane" => "A paper plane",
+        "planet" => "A planet with a ring", "ship" => "A toy rocket", "sprout" => "A seedling in a pot", "tubes" => "Test tubes in a rack", _ => $"A toy {Model.Name}",
+    };
+}
+<span class="prop @Model.Place" data-toy aria-hidden="true"><img src="~/img/props/@(Model.Name).webp" width="560" height="560" alt="@shows" loading="lazy" draggable="false"></span>

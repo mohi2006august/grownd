@@ -16,7 +16,7 @@
                 <p>@e.Summary</p>
                 <span class="button">@e.Link</span>
             </div>
-            <img src="~/img/@(e.Image).webp" width="@e.ImageWidth" height="@e.ImageHeight" alt="" loading="lazy" style="view-transition-name: art-@e.Slug">
+            <img src="~/img/@(e.Image).webp" width="@e.ImageWidth" height="@e.ImageHeight" alt="@e.ImageAlt" aria-hidden="true" loading="lazy" style="view-transition-name: art-@e.Slug">
         </a>
     }
 </div>

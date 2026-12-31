@@ -12,9 +12,17 @@
 }
 <section class="wrap enquire @(isPage ? "as-page" : "band")" id="enquire">
     <div class="enquire-intro">
-        @if (isPage) { <h1>@heading</h1> } else { <h2>@heading</h2> }
+        @if (isPage)
+        {
+            <partial name="_Trail" model='school ? new[] { ("/enquire", "Contact"), ("/enquire/schools", "For schools") } : [("/enquire", "Contact")]' />
+            <h1>@heading</h1>
+        }
+        else
+        {
+            <h2>@heading</h2>
+        }
         <p class="lead">@text</p>
-        <img src="~/img/@(school ? "schools" : "drift").webp" width="@(school ? 1400 : 1540)" height="@(school ? 1400 : 1260)" alt="" loading="lazy">
+        <img src="~/img/@(school ? "schools" : "drift").webp" width="@(school ? 1400 : 1540)" height="@(school ? 1400 : 1260)" alt="@(school ? "A white microscope on a teal base" : "A ringed planet, a molecule and a magnet floating together")" loading="lazy">
         <div class="stays"> @* next to the form all the way down *@
             <div class="next" role="group" aria-label="What happens next">
                 <p class="next-title">What happens next</p>
@@ -32,6 +40,11 @@
                     @(email == "" ? "." : phone == "" ? "Write to us at" : "or write to")
                     @if (email != "") { <a href="mailto:@email">@email</a> }
                 </p>
+            }
+            @if (isPage)
+            {
+                <p class="next-title">Just a quick question?</p>
+                <p>It may be one of our <a href="/experiences#questions">questions and answers</a>.</p>
             }
         </div>
     </div>

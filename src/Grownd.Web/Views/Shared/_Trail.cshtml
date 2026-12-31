@@ -1,0 +1,13 @@
+@* Where a page is on the website, for people and for search engines. The model: the pages above it, and then the page itself. *@
+@model IReadOnlyList<(string Url, string Name)>
+<nav class="trail" aria-label="Breadcrumb">
+    <ol>
+        <li><a href="/">Home</a></li>
+        @foreach (var (url, name) in Model.SkipLast(1))
+        {
+            <li><a href="@url">@name</a></li>
+        }
+        <li aria-current="page">@Model[^1].Name</li>
+    </ol>
+    @Facts.Trail(Model)
+</nav>

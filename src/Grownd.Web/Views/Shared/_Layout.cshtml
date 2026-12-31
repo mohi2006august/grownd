@@ -1,12 +1,13 @@
 @inject Microsoft.Extensions.Options.IOptions<SiteOptions> Site
 @{
-    var title = ViewData["Title"] is string name ? $"{name} | GROWND" : "GROWND | STEM experiences and learning for children";
-    var description = ViewData["Description"] ?? "GROWND is a STEM experiences and learning company making science, technology and creativity exciting for children.";
-    var path = Context.Request.Path.Value ?? "/";
+    var title = ViewData["Title"] is string name ? $"{name} | GROWND" : "GROWND | STEM workshops and events for children in London";
+    var description = ViewData["Description"] ?? SearchFacts.Summary;
+    var path = "/" + Context.Request.Path.Value?.Trim('/'); // /about/ is the same page as /about
     var address = Site.Value.Link(path.ToLowerInvariant(), Context.Request);
-    var menu = new[] { ("/experiences", "Our Experiences"), ("/experiences/science-events", "Events"), ("/experiences/schools", "Schools"), ("/about", "About GROWND"), ("/team", "Our Team") };
+    List<(string Url, string Name)> menu = [("/experiences", "Services"), ("/experiences/schools", "Schools"), ("/about", "About"), ("/enquire", "Contact")];
+    if (Safety.AreReady) { menu.Insert(3, (Safety.Address, "Safety")); }
     // "page" is where someone is, "true" is the part of the website that it belongs to.
-    string? Here(string url) => path == url ? "page" : url == "/experiences" && !menu.Any(entry => entry.Item1 == path) && (path.StartsWith("/experiences/") || path.StartsWith("/activities/")) || url == "/enquire" && path.StartsWith("/enquire/") ? "true" : null;
+    string? Here(string url) => path == url ? "page" : path.StartsWith($"{url}/") && menu.All(entry => entry.Url != path) || url == "/experiences" && path.StartsWith("/activities/") ? "true" : null;
 }
 <!doctype html>
 <html lang="en-GB">
@@ -20,8 +21,10 @@
     @PageScripts.Tag(PageScripts.Start)
     @if (Context.Response.StatusCode == 200)
     {
-        @* What WhatsApp, Facebook and others show when someone shares the page. *@
         <link rel="canonical" href="@address">
+        @* Google may show the pictures large, in the results and in Discover. *@
+        <meta name="robots" content="max-image-preview:large">
+        @* What WhatsApp, Facebook and others show when someone shares the page. *@
         <meta property="og:type" content="website">
         <meta property="og:site_name" content="GROWND">
         <meta property="og:url" content="@address">
@@ -33,6 +36,7 @@
         <meta property="og:image:alt" content="GROWND: where curiosity comes to life. A toy-like science city with a clock tower, a big wheel and a rocket.">
         <meta name="twitter:card" content="summary_large_image">
     }
+    @await RenderSectionAsync("Head", required: false)
     <link rel="icon" href="~/favicon.ico" sizes="32x32">
     <link rel="icon" href="~/img/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="~/img/apple-touch-icon.png">
@@ -54,9 +58,8 @@
                 <ul>
                     @foreach (var (url, name) in menu)
                     {
-                        <li><a href="@url" aria-current="@Here(url)">@name</a></li>
+                        <li><a class="@(url == "/enquire" ? "button" : null)" href="@url" aria-current="@Here(url)">@name</a></li>
                     }
-                    <li><a class="button" href="/enquire" aria-current="@Here("/enquire")">Get in Touch</a></li>
                 </ul>
             </nav>
         </div>
@@ -84,6 +87,7 @@
                 <div class="footer-brand">
                     <svg class="logo" viewBox="2 3 1562 348" role="img" aria-label="GROWND"><use href="#logo" /></svg>
                     <p class="motto">Growing curiosity. Creating experiences.</p>
+                    <p>@SearchFacts.Summary</p>
                     <p><a class="button light" href="/enquire">Get in Touch</a></p>
                     @if (Site.Value.ContactEmail is { Length: > 0 } email)
                     {
@@ -96,7 +100,7 @@
                 </div>
                 <nav aria-label="Footer">
                     <ul>
-                        <li><a href="/experiences">Our Experiences</a></li>
+                        <li><a href="/experiences">Services</a></li>
                         @foreach (var item in ExperienceCatalogue.All)
                         {
                             <li><a href="/experiences/@item.Slug">@item.Name</a></li>
@@ -104,8 +108,8 @@
                     </ul>
                     <ul>
                         <li><a href="/about">About GROWND</a></li>
-                        <li><a href="/team">Our Team</a></li>
-                        <li><a href="/about#safety">Safety questions</a></li>
+                        <li><a href="/about#team">Our Team</a></li>
+                        <li><a href="@Safety.Address">@(Safety.AreReady ? "Safety" : "Safety questions")</a></li>
                         <li><a href="/experiences#questions">Questions and answers</a></li>
                         <li><a href="/privacy">Privacy</a></li>
                     </ul>

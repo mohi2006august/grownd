@@ -1,4 +1,4 @@
-// Three small astronauts. On the team page they stand in for people without a photo, and they visit the two islands (worlds.js).
+// Three small astronauts. On the About page they stand in for people without a photo, and they visit the two islands (worlds.js).
 // The middle of every suit is (0, 0). A suit is about 4.6 units tall, and its helmet is 2.6 of them.
 import { THREE, c, clay, gloss, lit, glass, ball, box, cylinder, mesh, group, rod, turned, leaf } from './kit.js';
 

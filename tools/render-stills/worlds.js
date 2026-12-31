@@ -297,6 +297,17 @@ export const dome = () => turnedBy(group(plate(1.72, c.lime), at(observatory(), 
 export const trial = () => turnedBy(group(plate(1.62, c.periwinkle), at(sized(tubeRack(), 2.75), -0.62, 0.1, -0.1, 0.16), at(sized(boilingFlask(), 2.75), 0.86, 0.1, 0.42), at(molecules(0.72, [c.teal, c.lime, c.periwinkle]), -0.92, 0.1, 0.98)), -0.3);
 export const wheels = () => turnedBy(group(plate(1.62, c.lime), at(clockwork(), -0.5, 0.1, 0.1)), -0.3);
 
+/** Before anything starts: a checklist taller than the crew, a first-aid case and goggles. For the Safety page. */
+export function check() {
+  const list = props.clipboard(); list.rotation.set(-0.1, 0.2, 0); list.scale.setScalar(0.94); list.position.set(-0.2, 1.4, -0.4);
+  const handle = new THREE.TorusGeometry(0.2, 0.05, 20, 60, Math.PI), cross = [[0.36, 0.12], [0.12, 0.36]].map(([w, h]) => mesh(box(w, h, 0.05, 0.02), clay('#ffffff', 0.4), [0, 0.38, 0.25]));
+  const firstAid = group(mesh(box(1.02, 0.72, 0.46, 0.13), gloss(c.green), [0, 0.37, 0]), mesh(box(1.035, 0.035, 0.475, 0.01), navy(), [0, 0.52, 0]), mesh(handle, navy(), [0, 0.72, 0]), ...cross);
+  const lens = (x) => group(mesh(new THREE.TorusGeometry(0.17, 0.05, 20, 72), gloss(c.periwinkle), [x, 0, 0]), mesh(cylinder(0.16, 0.16, 0.03, 56), glass(c.aqua, 0.45, c.aqua), [x, 0, 0], [Math.PI / 2, 0, 0]));
+  const goggles = group(lens(-0.21), lens(0.21), tube([[-0.36, 0, 0], [-0.44, 0.02, -0.2], [-0.2, 0.05, -0.46], [0.2, 0.05, -0.46], [0.44, 0.02, -0.2], [0.36, 0, 0]], 0.035, clay(c.teal), 120));
+  goggles.rotation.x = -0.5;
+  return turnedBy(group(plate(1.95, c.lime), list, at(standing('maker', 0.34), 1.14, 0.1, 0.5, -0.3), at(sized(firstAid, 0.86), -1.32, 0.1, 0.72, 0.3), at(group(goggles), -0.2, 0.3, 1.36, 0.1)), -0.16);
+}
+
 /* ---------- smaller things for the cards ---------- */
 /** A volcano for the kitchen table: it foams over in lime and aqua. */
 export function volcano() {

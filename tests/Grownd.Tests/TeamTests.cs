@@ -6,14 +6,14 @@ using Xunit;
 
 namespace Grownd.Tests;
 
-/// <summary>The team page as visitors see it now.</summary>
+/// <summary>The team on the About page, as visitors see it now.</summary>
 public class TeamTests(PreviewSite site) : IClassFixture<PreviewSite>
 {
     [Fact]
     public async Task Introduces_three_people_with_a_few_words_each()
     {
         using var visitor = site.NewVisitor();
-        var page = await visitor.OpenAsync("/team");
+        var page = await visitor.OpenAsync("/about");
         Assert.Equal(3, Crew.All.Count);
         Assert.Equal(3, Regex.Count(page.Html, "<li class=\"member\">"));
         Assert.All(Crew.All, person =>
@@ -22,6 +22,7 @@ public class TeamTests(PreviewSite site) : IClassFixture<PreviewSite>
             Assert.Contains(person.Text, page.Text);
             Assert.InRange(person.Text.Length, 1, 900); // more is too long to read beside a photo
         });
+        Assert.Equal(Crew.All.Select(person => person.Name).OfType<string>(), SearchTests.Facts(page)["Person"].Select(person => SearchTests.Say(person, "name")));
         foreach (var photo in Crew.All.Select(person => person.Photo).OfType<string>())
         {
             var picture = await visitor.OpenAsync(photo);
@@ -31,10 +32,14 @@ public class TeamTests(PreviewSite site) : IClassFixture<PreviewSite>
     }
 
     [Fact]
-    public async Task Is_one_click_away_from_every_page()
+    public async Task Is_a_part_of_the_about_page_and_its_old_address_leads_there()
     {
         using var visitor = site.NewVisitor();
-        Assert.Equal(2, Regex.Count((await visitor.OpenAsync("/about")).Html, "<a href=\"/team\"[^>]*>Our Team</a>")); // in the menu and at the foot
+        Assert.Contains("<a href=\"/about#team\">Our Team</a>", (await visitor.OpenAsync("/")).Html);
+        var page = await visitor.OpenAsync("/team");
+        Assert.Equal("/about", page.Path);
+        Assert.Contains("id=\"team\"", page.Html);
+        Assert.DoesNotContain("/team", (await visitor.OpenAsync("/sitemap.xml")).Html);
     }
 }
 
@@ -49,14 +54,14 @@ public class SiteWithPhotos : PreviewSite
     ]);
 }
 
-/// <summary>What changes on the team page once GROWND has filled in someone's line.</summary>
+/// <summary>What changes once GROWND has filled in someone's line.</summary>
 public class TeamPhotoTests(SiteWithPhotos site) : IClassFixture<SiteWithPhotos>
 {
     [Fact]
     public async Task Shows_the_photo_and_the_name_as_soon_as_there_is_one()
     {
         using var visitor = site.NewVisitor();
-        var page = await visitor.OpenAsync("/team");
+        var page = await visitor.OpenAsync("/about");
         var cards = Regex.Matches(page.Html, "<li class=\"member\">.*?</li>", RegexOptions.Singleline).Select(card => page with { Html = card.Value }).ToList();
         Assert.Equal(3, cards.Count);
 
@@ -64,9 +69,12 @@ public class TeamPhotoTests(SiteWithPhotos site) : IClassFixture<SiteWithPhotos>
         Assert.Equal("Alex Example Tester · The Explorer A few words about Alex.", cards[0].Text.Trim());
 
         // Without a photo an astronaut stands in, which a screen reader passes over. Without a role there is no loose dot.
-        Assert.Matches("<img [^>]*src=\"/img/team/maker.webp\"[^>]* alt=\"\"", cards[1].Html);
+        Assert.Matches("<img [^>]*src=\"/img/team/maker.webp\"[^>]* aria-hidden=\"true\"", cards[1].Html);
         Assert.Equal("Sam Sample The Maker A few words about Sam.", cards[1].Text.Trim());
-        Assert.Matches("<img [^>]*src=\"/img/team/dreamer.webp\"[^>]* alt=\"\"", cards[2].Html);
+        Assert.Matches("<img [^>]*src=\"/img/team/dreamer.webp\"[^>]* aria-hidden=\"true\"", cards[2].Html);
         Assert.Equal("The Dreamer A few words about nobody yet.", cards[2].Text.Trim());
+
+        // Search engines hear about real people only.
+        Assert.Equal([("Alex Example", "A few words about Alex."), ("Sam Sample", "A few words about Sam.")], SearchTests.Facts(page)["Person"].Select(person => (SearchTests.Say(person, "name"), SearchTests.Say(person, "description"))));
     }
 }

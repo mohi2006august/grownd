@@ -1,6 +1,7 @@
+@model IReadOnlyList<TeamMember>
 @{
-    ViewData["Title"] = "About GROWND";
-    ViewData["Description"] = "GROWND was created around a simple idea: children learn best when they are curious, involved and having fun. Our story, mission, vision and values.";
+    ViewData["Title"] = "About us: our story, values and team";
+    ViewData["Description"] = "GROWND was created around a simple idea: children learn best when they are curious, involved and having fun. Our story, mission, vision, values and team.";
     var values = new[]
     {
         ("magnifier", "Curiosity", "Encouraging children to ask questions, explore and discover."),
@@ -20,10 +21,11 @@
         new Detail("Will photos be taken?", "Ask how consent works, and where any pictures would be used."),
     };
 }
+@section Head { @Facts.Team(Model) }
 <section class="page-hero tone-sky">
     <div class="wrap">
         <div>
-            <p class="page-name">About GROWND</p>
+            <partial name="_Trail" model='new[] { ("/about", "About GROWND") }' />
             <h1>Growing curiosity. Creating experiences.</h1>
             <p class="lead">GROWND was created around a simple idea: children learn best when they are curious, involved and having fun. We bring science, technology, engineering and creativity into real-life experiences that children can enjoy, explore and remember.</p>
         </div>
@@ -90,6 +92,10 @@
     </div>
 </section>
 
+<partial name="_Team" />
+
+@if (!Safety.AreReady)
+{
 <section class="ideas" id="safety">
     <div class="wrap band">
         <partial name="_Prop" model='("clipboard", "peek")' />
@@ -104,5 +110,6 @@
         <p>The government publishes <a href="https://www.gov.uk/government/publications/guidance-for-parents-and-carers-on-safeguarding-children-in-out-of-school-settings">a guide for parents and carers</a> on the safety arrangements to expect from clubs, tutors and coaches. If a child is in immediate danger, call 999.</p>
     </div>
 </section>
+}
 
 <partial name="_Closing" model='("Have a question of your own?", (string?)null)' />

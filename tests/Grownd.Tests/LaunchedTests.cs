@@ -70,6 +70,14 @@ public class LaunchedTests(TestSite site) : IClassFixture<TestSite>
     [Theory]
     [InlineData("/contact", "/enquire")]
     [InlineData("/contact-us", "/enquire")]
+    [InlineData("/services", "/experiences")]
+    [InlineData("/workshops", "/experiences/stem-workshops")]
+    [InlineData("/events", "/experiences/science-events")]
+    [InlineData("/schools", "/experiences/schools")]
+    [InlineData("/faq", "/experiences")]
+    [InlineData("/about-us", "/about")]
+    [InlineData("/privacy-policy", "/privacy")]
+    [InlineData("/index.html", "/")]
     public async Task Leads_the_addresses_that_people_guess_to_the_right_page(string guess, string expected)
     {
         using var visitor = site.NewVisitor();

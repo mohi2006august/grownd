@@ -5,24 +5,23 @@
     var reasons = new[]
     {
         ("magnifier", "Learning through experience", "We encourage children to explore concepts through practical activities and experimentation."),
-        ("tubes", "Science made exciting", "We turn scientific ideas into interactive experiences that children can enjoy."),
         ("plane", "Creativity and imagination", "We encourage children to think differently, ask questions and explore possibilities."),
-        ("atom", "Curiosity at the centre", "Every experience is an opportunity to discover something new."),
         ("sprout", "More than entertainment", "Our activities are designed to combine enjoyment with meaningful educational value."),
-        ("ship", "Memorable experiences", "We want children to leave with exciting memories, new discoveries and questions they want to explore."),
     };
 }
+@section Head { @Facts.Website() }
 <section class="opening">
     @* A film of the city, without sound. The picture is its first moment: it is there at once, and it stays for people who want less motion or save data. home.js shows and plays the film. *@
     <picture>
         <source media="@tall" srcset="/video/city-tall.webp" width="1080" height="1440">
-        <img src="/video/city.webp" width="1920" height="1440" alt="" fetchpriority="high">
+        <img src="/video/city.webp" width="1920" height="1440" alt="A toy-like city of science with a clock tower and a big wheel, under a wide sky" fetchpriority="high">
     </picture>
     <video muted loop playsinline preload="none" disablepictureinpicture disableremoteplayback aria-hidden="true" hidden>
         <source media="@tall" src="/video/city-tall.mp4" type="video/mp4">
         <source src="/video/city.mp4" type="video/mp4">
     </video>
     <div class="wrap">
+        <p class="page-name">Ages 4 to 16, London</p>
         <h1><span>Where</span> <span>curiosity</span> <span>comes to life.</span></h1>
         <p class="lead">Discover a world of science, creativity and technology with GROWND. Through hands-on STEM experiences and interactive learning, we turn education into something children can’t wait to explore.</p>
         <p class="actions">
@@ -84,7 +83,7 @@
                 <label><input type="radio" name="asking-as" id="as-parent" checked autocomplete="off"><span>I’m a parent</span></label>
                 <label><input type="radio" name="asking-as" id="as-school" autocomplete="off"><span>I’m from a school</span></label>
             </fieldset>
-            <p><a href="/about#safety">See the safety questions worth asking</a></p>
+            <p><a href="@Safety.Address">See the safety questions worth asking</a></p>
         </div>
         <div class="sheet-of-paper">
             <partial name="_Prop" model='("magnifier", "on-paper")' />

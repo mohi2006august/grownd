@@ -2,7 +2,7 @@
 @{
     var (title, description) = Model is SchoolEnquiryForm
         ? ("Bring GROWND to your school", "Bring exciting STEM experiences to your students. Tell us about your school or organisation and the type of programme you’re exploring.")
-        : ("Get in touch", "Tell us a little about what you’re looking for and our team will get in touch to discuss suitable GROWND experiences.");
+        : ("Contact us about a STEM workshop or event", "Tell us a little about what you’re looking for and our team will get in touch to discuss suitable GROWND experiences.");
     ViewData["Title"] = ViewData.ModelState.IsValid ? title : $"Error: {title}";
     ViewData["Description"] = description;
 }

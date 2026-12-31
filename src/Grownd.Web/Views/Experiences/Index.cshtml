@@ -1,11 +1,11 @@
 @model (IReadOnlyList<Activity> Activities, ActivityFilter Filter)
 @{
-    ViewData["Title"] = "Our Experiences";
+    ViewData["Title"] = "Services: STEM workshops, events and schools";
     ViewData["Description"] = "Opportunities for children to explore science, technology and creativity through hands-on activities, exciting experiments and interactive challenges.";
     // The questions that GROWND wants to answer here. One without an answer stays off the page until there is one.
     var questions = new (string Question, string? Answer)[]
     {
-        ("What age groups are GROWND experiences designed for?", "Our experiences are designed primarily for children and young people. Tell us the ages in your group, and we’ll talk through what suits them."),
+        ("What age groups are GROWND experiences designed for?", "Our experiences are designed primarily for children and young people, ages 4 to 16. Tell us the ages in your group, and we’ll talk through what suits them."),
         ("What types of STEM activities do you offer?", "Interactive STEM workshops, special science events and school programmes, with practical activities, experiments and creative problem-solving challenges."),
         ("What locations do you cover?", null),
         ("Do you provide the materials and equipment?", null),
@@ -15,10 +15,12 @@
         ("Do you offer programmes for schools?", "Our school programmes are opportunities for schools and educational organisations to bring engaging STEM experiences into their learning environments. Tell us about your school and the type of programme you’re exploring, and we’ll talk through formats and dates."),
         ("What happens if I need to change or cancel a booking?", null),
     };
+    var answered = questions.Where(q => q.Answer is not null).ToList();
 }
+@section Head { @Facts.Questions(answered) }
 <section class="skies">
     <div class="wrap">
-        <p class="page-name">Our Experiences</p>
+        <partial name="_Trail" model='new[] { ("/experiences", "Services") }' />
         <h1>Every experience starts&nbsp;with curiosity.</h1>
         <p class="lead">We create opportunities for children to explore science, technology and creativity through <span class="unbroken">hands-on</span> activities, exciting experiments and interactive challenges.</p>
     </div>
@@ -27,10 +29,10 @@
     <ul class="islands">
         @foreach (var (i, e) in ExperienceCatalogue.All.Index())
         {
-            <li><a href="/experiences/@e.Slug"><img src="~/img/worlds/@(e.World)-far.webp" srcset="/img/worlds/@(e.World)-far-small.webp 569w, /img/worlds/@(e.World)-far.webp 1138w" sizes="(max-width: 61.25em) @(i == 0 ? 97 : 48)vw, @(i == 0 ? 42 : 31)vw" width="1138" height="881" alt="" draggable="false" fetchpriority="@(i == 0 ? "high" : null)" style="view-transition-name: art-@e.Slug"><span class="button">@e.Name</span></a></li>
+            <li><a href="/experiences/@e.Slug"><img src="~/img/worlds/@(e.World)-far.webp" srcset="/img/worlds/@(e.World)-far-small.webp 569w, @(i == 0 ? $"/img/worlds/{e.World}-far-medium.webp 746w, " : null)/img/worlds/@(e.World)-far.webp 1138w" sizes="(max-width: 61.25em) @(i == 0 ? 97 : 48)vw, @(i == 0 ? 42 : 31)vw" width="1138" height="881" alt="@e.WorldAlt.Split(':')[0]" aria-hidden="true" draggable="false" fetchpriority="@(i == 0 ? "high" : null)" style="view-transition-name: art-@e.Slug"><span class="button">@e.Name</span></a></li>
         }
     </ul>
-    <img class="bank" src="~/img/worlds/clouds.webp" width="2392" height="429" alt="">
+    <img class="bank" src="~/img/worlds/clouds.webp" width="2392" height="429" alt="A bank of soft white clouds" aria-hidden="true">
 </section>
 
 @if (Model.Activities.Count > 0)
@@ -64,11 +66,11 @@
             <partial name="_Prop" model='("chat", "beside")' />
         </div>
         <div class="faq">
-            @foreach (var (question, answer) in questions.Where(q => q.Answer is not null))
+            @foreach (var (question, answer) in answered)
             {
                 <details><summary>@question</summary><p>@answer</p></details>
             }
-            <p>Wondering about safety? See <a href="/about#safety">the questions worth asking us</a>.</p>
+            <p>Wondering about safety? See <a href="@Safety.Address">the questions worth asking us</a>.</p>
         </div>
     </div>
 </section>

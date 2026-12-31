@@ -1,6 +1,6 @@
 namespace Grownd.Web.Features.Team;
 
-/// <summary>One person on the team page.</summary>
+/// <summary>One person under Our Team, on the About page.</summary>
 public record TeamMember
 {
     /// <summary>What this person is to the team, such as "The Explorer".</summary>
@@ -23,7 +23,7 @@ public record TeamMember
 }
 
 /// <summary>
-/// The three people on the team page, from left to right.
+/// The three people under Our Team, from left to right.
 /// To add a real person, put the photo in wwwroot/img/team and fill in their line:
 /// new() { Title = "The Explorer", Name = "First Last", Role = "Founder", Photo = "/img/team/first.jpg", Text = "…" },
 /// </summary>

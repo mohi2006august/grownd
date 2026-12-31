@@ -49,24 +49,29 @@ export const pictures = {
   'worlds/lab': { make: () => worlds.workshop(), scale: 190, tilt: 24, looks: shade },
   'worlds/lab-phone': { make: () => worlds.workshop(), scale: 110, tilt: 24 },
   'worlds/fair': { make: () => worlds.fair(), scale: 190, tilt: 24, looks: shade },
+  'worlds/fair-phone': { make: () => worlds.fair(), scale: 110, tilt: 24 },
   'worlds/school': { make: () => worlds.schoolyard(), scale: 190, tilt: 24 },
-  // Our Experiences shows all three twice, each time in frames of one size: far away in the same sky, and then from close by, from lower down and another side. The fair is lit up there.
+  'worlds/school-phone': { make: () => worlds.schoolyard(), scale: 110, tilt: 24 },
+  // The Services page shows all three twice, each time in frames of one size: far away in the same sky, and then from close by, from lower down and another side. The fair is lit up there.
   ...Object.fromEntries([['lab', worlds.workshop, 0.3, 'day'], ['fair', worlds.fair, 0.3, 'night'], ['school', worlds.schoolyard, 0.06, 'day']].flatMap(([name, make, turn, look]) => [
     [`worlds/${name}-far`, { make: () => make(), scale: 125, tilt: 24, frame: [-4.55, -2.75, 4.55, 4.3], crop: false }],
     [`worlds/${name}-far-small`, { make: () => make(), scale: 62.5, tilt: 24, frame: [-4.55, -2.75, 4.55, 4.3], crop: false }],
     [`worlds/${name}-near`, { make: () => make(turn), scale: 175, tilt: 13, looks: [look], frame: [-4.6, -2.3, 4.6, 4.2], crop: false }],
   ])),
+  // The first island is as wide as a phone there.
+  'worlds/lab-far-medium': { make: () => worlds.workshop(), scale: 82, tilt: 24, frame: [-4.55, -2.75, 4.55, 4.3], crop: false },
   'worlds/clouds': { make: () => worlds.clouds(), scale: 130, tilt: 4, frame: [-9.2, -0.95, 9.2, 2.35], crop: false },
   'worlds/dome': { make: () => worlds.dome(), scale: 190, tilt: 14 },
   'worlds/trial': { make: () => worlds.trial(), scale: 190, tilt: 14 },
   'worlds/wheels': { make: () => worlds.wheels(), scale: 190, tilt: 14 },
   'worlds/together': { make: () => worlds.together(), scale: 190, tilt: 14 },
+  'worlds/check': { make: () => worlds.check(), scale: 250, tilt: 12 },
   'worlds/stall': { make: worlds.counter, scale: 300, tilt: 14 },
   'worlds/volcano': { make: worlds.volcano, scale: 240, tilt: 14 },
   'worlds/present': { make: worlds.present, scale: 240, tilt: 14 },
   'worlds/cloud': { make: () => city.cloud(1), scale: 150, tilt: 6 },
   'worlds/board': { make: worlds.board, scale: 280, tilt: 8 },
   'props/pencils': { make: worlds.pencils, scale: 188, tilt: 0, frame: [-1.55, -1.42, 1.43, 1.56], crop: false },
-  // The crew. Each stands in for someone on the team page until there is a photo of them.
+  // The crew. Each stands in for someone in the team until there is a photo of them.
   ...Object.fromEntries(['explorer', 'maker', 'dreamer'].map((who) => [`team/${who}`, { make: () => crew.figure(who), scale: 188, tilt: 3, frame: [-2.45, -1.5, 2.45, 3.4], crop: false }])),
 };

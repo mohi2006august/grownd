@@ -83,7 +83,11 @@ To write to people who have not confirmed their address, such as parents, GROWND
 1. `sudo grownd status` should say that everything is well and that nothing is still blank.
 2. Rehearse the worst day: `sudo grownd backup`, then `sudo grownd restore` with the file it names. Sign in and check that everything is still there.
 3. Send one real enquiry from a phone. The alert should arrive within a minute, and its link should open the enquiry. Delete the enquiry afterwards.
-4. Run `sudo grownd settings` and change `Site__HideFromSearch` to `false`.
+4. Run `sudo grownd settings` and change `Site__HideFromSearch` to `false`. From now on search engines may list the website.
+5. Tell Google. Sign in to [Search Console](https://search.google.com/search-console), add a property of the kind "Domain" and type the address without `www`. Google shows a `TXT` record: add it where the web address was bought, as you did with the `A` records, and leave it there for good. Then press Verify.
+6. In Search Console, open Sitemaps and submit `https://www.example.co.uk/sitemap.xml`. Then put the address of the home page into the search bar at the top, and press "Request indexing". It can take from a day to two weeks until the pages show up.
+7. Tell Bing, which other search services use too: [Bing Webmaster Tools](https://www.bing.com/webmasters) can take everything over from Search Console.
+8. GROWND can open a free [Google Business Profile](https://business.google.com), so that it shows up on Google Maps. For a business that travels to its customers, Google wants the areas it serves, and the street address hidden.
 
 ## Look after it
 

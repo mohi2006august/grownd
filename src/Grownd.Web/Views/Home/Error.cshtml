@@ -5,7 +5,7 @@
     ViewData["Title"] = Model == 404 ? "Page not found" : "Something went wrong";
 }
 <div class="wrap centred">
-    <img src="~/img/drift.webp" width="1540" height="1260" alt="">
+    <img src="~/img/drift.webp" width="1540" height="1260" alt="A ringed planet, a molecule and a magnet floating together">
     @if (Model == 404)
     {
         <h1>This page has drifted off</h1>
@@ -20,5 +20,5 @@
             <p class="reference">If it keeps happening, tell us this number: <strong>@number</strong>.@(contact == "" ? null : $" You can reach us on {contact}.")</p>
         }
     }
-    <p><a class="button" href="/">Go to the home page</a></p>
+    <p class="actions"><a class="button" href="/">Go to the home page</a> <a class="button quiet" href="/experiences">Explore Our Experiences</a></p>
 </div>

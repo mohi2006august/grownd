@@ -24,8 +24,8 @@ public class ExperienceTests(PreviewSite site) : IClassFixture<PreviewSite>
     }
 
     [Theory]
-    [InlineData("stem-workshops", "Ask us about themes, age groups and dates.", "Our Experiences", "true")]
-    [InlineData("science-events", "What are you planning?", "Events", "page")]
+    [InlineData("stem-workshops", "Ask us about themes, age groups and dates.", "Services", "true")]
+    [InlineData("science-events", "What are you planning?", "Services", "true")]
     [InlineData("schools", "Science your students can take part in", "Schools", "page")]
     public async Task Has_words_of_its_own_and_one_mark_in_the_menu(string slug, string words, string entry, string mark)
     {

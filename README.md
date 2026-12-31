@@ -90,18 +90,31 @@ Whatever the reason, the form comes back with every word still in it. None of th
 
 The visitor sees a friendly page with a number, such as `E-7K4M2QXB`. The log has the same number next to what went wrong (`ErrorNumbers.cs`). It never holds passwords or what someone wrote in an enquiry. `/health` answers 200 while the website and its database work, and 503 when they don't.
 
+## Being found by Google and by AI assistants
+
+- **Every page** has a title and a description of its own (the first lines of its view, and `Title` in the catalogue for the experiences), one main headline, and one address that counts, however someone types it.
+- **Every picture** says in its `alt` what it shows, and has its width and height, so that nothing jumps while the page loads.
+- **The way to a page**, such as Home › Services › STEM Workshops, stands above its headline (`Views/Shared/_Trail.cshtml`).
+- **Facts for machines** are in `SearchFacts.cs`, in the words of [schema.org](https://schema.org): who GROWND is, the services, the way to each page, the questions with their answers, and everyone on the team who is there with their own name. They only repeat what the same page says to everyone. Contact details appear in them as soon as they are in the settings.
+- **`/sitemap.xml`, `/robots.txt` and `/llms.txt`** come from `HomeController.cs`. A new page belongs in the first one. The last one is a short guide to the website for AI assistants. Google makes no use of it.
+- **Addresses that people guess**, such as `/services` or `/contact-us`, lead to the right page (the list is in `Program.cs`).
+
+`SearchTests.cs` checks all of this on every page, and that no link is broken. Until launch day, `Site:HideFromSearch` keeps the website out of the results. [`deploy/README.md`](deploy/README.md) says how to tell Google about it.
+
 ## Where things are
 
 Everything below is inside `src/Grownd.Web/`, unless it starts with `tools/`.
 
 | To change | Open |
 |---|---|
+| The menu and the foot of every page | `Views/Shared/_Layout.cshtml` |
 | The experiences and their texts | `Features/Experiences/ExperienceCatalogue.cs` |
 | Single activities, for "Find an Experience" | `Features/Experiences/Activity.cs` |
-| Questions and answers | `Views/Experiences/Index.cshtml` |
+| The Services page, with the questions and answers | `Views/Experiences/Index.cshtml` |
 | Home, About and Privacy text | `Views/Home/` |
 | The page of an experience | `Views/Experiences/`: `Events.cshtml` for Special Science Events, `Schools.cshtml` for School Programmes and `Details.cshtml` for the rest. `Page` in the catalogue says which one it is |
-| The team: names, roles, photos and a few words | `Features/Team/TeamMember.cs`, with the photos in `wwwroot/img/team`. The page is `Views/Home/Team.cshtml` |
+| The team: names, roles, photos and a few words | `Features/Team/TeamMember.cs`, with the photos in `wwwroot/img/team`. They are a part of the About page, `Views/Home/_Team.cshtml` |
+| The answers about safety, the person responsible for safeguarding and the policies | `Features/Safety/SafetyAnswers.cs`. The page is `Views/Home/Safety.cshtml` |
 | Enquiry form fields and error messages | `Features/Enquiries/EnquiryForm.cs`, and their order in `Views/Shared/_EnquiryForm.cshtml` |
 | Which phone numbers and email addresses can be right | `Features/Enquiries/ContactDetails.cs` |
 | What is saved, and when it is deleted | `Features/Enquiries/Enquiry.cs` and `EnquiryService.cs` |
@@ -113,18 +126,20 @@ Everything below is inside `src/Grownd.Web/`, unless it starts with `tools/`.
 | The picture shown when someone shares a link | `wwwroot/img/share.jpg`, 1200 × 630 |
 | Colours, type and layout | `wwwroot/css/site.css` (tokens at the top) |
 | The film at the top of the home page | `wwwroot/video/`: `city` for wide screens and `city-tall` for upright ones, each with its first moment as a picture. `Views/Home/Index.cshtml` shows it and `wwwroot/js/home.js` plays it. It was filmed from the city that scrolled there until commit 15d14bd, with pictures from `city.js` and `hills.js` in `tools/render-stills/` |
-| The island of each experience by day, by night, from afar and from close by, and the small scenes on their pages | `tools/render-stills/worlds.js`, then run `node tools/render-stills/server.js` and open http://localhost:5199/city.html?only=worlds&save |
-| The astronauts on the team page | `tools/render-stills/crew.js`, then open http://localhost:5199/city.html?only=team&save with the server above running |
+| The island of each experience by day, by night, for phones, from afar and from close by, and the small scenes on their pages | `tools/render-stills/worlds.js`, then run `node tools/render-stills/server.js` and open http://localhost:5199/city.html?only=worlds&save |
+| The astronauts that stand in for the team | `tools/render-stills/crew.js`, then open http://localhost:5199/city.html?only=team&save with the server above running |
 | 3D objects on the other pages | `tools/render-stills/objects.js`, then open http://localhost:5199 with the server above running |
 | Small floating objects | `tools/render-stills/props.js`, then open http://localhost:5199/?only=props with the server above running. Pages place them with `Views/Shared/_Prop.cshtml` |
 
-An entry in `ExperienceCatalogue` is a page, a card on the home page, an island on Our Experiences, and a choice in the forms. A new one needs its pictures in `wwwroot/img/worlds`, and the sky on Our Experiences is laid out for three islands (`.islands` in `site.css`). The website copies the names to the `Services` table each time it starts, and keeps the names of old ones for the enquiries that came in about them.
+An entry in `ExperienceCatalogue` is a page, a card on the home page, an island on the Services page, and a choice in the forms. A new one needs its pictures in `wwwroot/img/worlds`, and the sky on the Services page is laid out for three islands (`.islands` in `site.css`). The website copies the names to the `Services` table each time it starts, and keeps the names of old ones for the enquiries that came in about them.
 
 Only put in what GROWND offers now. Anything that is still being planned stays off the website until GROWND has confirmed it. Themes, age groups and dates are not fixed yet, so the page of every experience asks people to get in touch about them.
 
-"Find an Experience", with its filters for age, type, category and location, appears on Our Experiences as soon as the list in `Activity.cs` has its first activity. Each activity gets a page of its own. Add one only when GROWND has confirmed its age group, duration and location.
+"Find an Experience", with its filters for age, type, category and location, appears on the Services page as soon as the list in `Activity.cs` has its first activity. Each activity gets a page of its own. Add one only when GROWND has confirmed its age group, duration and location.
 
-The team page introduces three people. Someone whose line in `TeamMember.cs` has no photo yet is stood in for by a little astronaut. Use real photos only, and only with that person's permission: square, about 1000 pixels wide, with the face in the middle. Up to about 100 words fit beside each photo, and the three cards look best when their texts are of a similar length.
+The About page introduces three people. Someone whose line in `TeamMember.cs` has no photo yet is stood in for by a little astronaut. Use real photos only, and only with that person's permission: square, about 1000 pixels wide, with the face in the middle. Up to about 100 words fit beside each photo, and the three cards look best when their texts are of a similar length.
+
+The Safety page is hidden until `SafetyAnswers.cs` has its first answer. From then on `/safety` opens it, and it is in the menu and in the sitemap. Before that, `/safety` leads to the questions on the About page. Put in only what is already in place, in GROWND's own words.
 
 To change what the database keeps, change the class, then write a migration. The site applies it the next time it starts.
 
@@ -145,9 +160,9 @@ The same container runs on any other host. It trusts the proxy in front of it to
 
 ## Not finished yet
 
-- These wait for GROWND: the ages, dates and areas of the experiences, the first activities, five of the nine answers under Questions and answers (the ones that are `null` stay off the page), and the names, roles, photos and a few words for the team page. Until then it shows three astronauts.
+- These wait for GROWND: the ages, dates and areas of the experiences, the first activities, five of the nine answers under Questions and answers (the ones that are `null` stay off the page), and the names, roles, photos and a few words for the team. Until then the About page shows three astronauts.
 - The privacy page is written, and GROWND has to read and approve it. It says "Draft" until `Site:CompanyDetails` and `Site:ContactEmail` are filled in.
-- The safety answers on the About page wait for GROWND's facts.
+- The Safety page waits for GROWND's answers about checks, safeguarding, first aid and insurance.
 
 ## Licences
 

@@ -16,10 +16,6 @@ public partial class EnquiriesController(IAntiforgery antiforgery, ConnectionLim
     [HttpGet("/enquire/schools")]
     public IActionResult ForSchools(string? about) => Form(new SchoolEnquiryForm { Experience = about });
 
-    /// <summary>What people type when they look for this page.</summary>
-    [HttpGet("/contact"), HttpGet("/contact-us")]
-    public IActionResult Contact() => RedirectPermanent("/enquire");
-
     [HttpPost("/enquire")]
     [IgnoreAntiforgeryToken] // checked in ReceiveAsync instead, so someone whose page was open for a long time gets their words back
     public Task<IActionResult> ForParents(ParentEnquiryForm form) => ReceiveAsync(form);

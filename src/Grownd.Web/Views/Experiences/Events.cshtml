@@ -1,12 +1,12 @@
 @model Experience
 @{
-    ViewData["Title"] = Model.Name;
+    ViewData["Title"] = Model.Title;
     ViewData["Description"] = "Unique science experiences for community events, family activities and special occasions. Tell GROWND what you’re planning and we’ll share ideas.";
     var occasions = new[]
     {
-        ("stall", 691, 656, "lime", "Community events", "Opportunities for families, schools and communities to learn together."),
-        ("volcano", 812, 730, "mint", "Family activities", "Experiences that children can share with friends and family."),
-        ("present", 544, 748, "sky", "Special occasions", "A chance for everyone to explore, discover and have fun."),
+        ("stall", 691, 656, "A stall with test tubes, a beaker and a magnifying glass", "lime", "Community events", "Opportunities for families, schools and communities to learn together."),
+        ("volcano", 812, 730, "A model volcano that foams over", "mint", "Family activities", "Experiences that children can share with friends and family."),
+        ("present", 544, 748, "An atom and stars bursting out of a present", "sky", "Special occasions", "A chance for everyone to explore, discover and have fun."),
     };
     // The same things that the form asks for.
     var tickets = new[]
@@ -17,17 +17,21 @@
         ("magnifier", "mint", "What makes them curious?", "Space, plants, building things: anything they already love is a good place to start."),
     };
 }
+@section Head { @Facts.Service(Model) }
 <section class="page-hero world tone-periwinkle">
     <div class="wrap">
         <div>
-            <p class="page-name"><a href="/experiences">Our Experiences</a></p>
+            <partial name="_Trail" model='new[] { ("/experiences", "Services"), ($"/experiences/{Model.Slug}", Model.Name) }' />
             <h1>@Model.Name</h1>
             <p class="lead">Unique science experiences for community events, family activities and special occasions.</p>
             <p class="actions"><a class="button large" href="#enquire">Get in Touch</a></p>
         </div>
         <div class="island">
             <partial name="_Cloud" model='"behind"' />
-            <img src="~/img/worlds/fair.webp" width="1672" height="1175" alt="A little science fair on a floating island: a striped tent, a rocket, a flask that foams over, a stall with test tubes and three small astronauts" fetchpriority="high" style="view-transition-name: art-@Model.Slug">
+            <picture>
+                <source media="(max-width: 43.75em)" srcset="/img/worlds/fair-phone.webp">
+                <img src="~/img/worlds/fair.webp" width="1672" height="1175" alt="@Model.WorldAlt" fetchpriority="high" style="view-transition-name: art-@Model.Slug">
+            </picture>
             <partial name="_Cloud" model='"before"' />
         </div>
     </div>
@@ -36,9 +40,9 @@
 <section class="wrap band">
     <h2 class="big">What are you planning?</h2>
     <ul class="occasions">
-        @foreach (var (picture, width, height, tone, title, text) in occasions)
+        @foreach (var (picture, width, height, alt, tone, title, text) in occasions)
         {
-            <li class="tone-@tone"><img src="/img/worlds/@(picture).webp" width="@width" height="@height" alt="" loading="lazy"><h3>@title</h3><p>@text</p></li>
+            <li class="tone-@tone"><img src="/img/worlds/@(picture).webp" width="@width" height="@height" alt="@alt" loading="lazy"><h3>@title</h3><p>@text</p></li>
         }
     </ul>
 </section>
@@ -63,7 +67,7 @@
             <li><div class="ticket"><span class="stub tone-@tone"><partial name="_Prop" model='(picture, "on-stub")' /></span><div><h3>@title</h3><p>@text</p></div></div></li>
         }
     </ul>
-    <p class="after">Wondering about safety? See <a href="/about#safety">the questions worth asking us</a>.</p>
+    <p class="after">Wondering about safety? See <a href="@Safety.Address">the questions worth asking us</a>.</p>
 </section>
 
 <partial name="_Enquire" model="new ParentEnquiryForm { Experience = Model.Slug }" />

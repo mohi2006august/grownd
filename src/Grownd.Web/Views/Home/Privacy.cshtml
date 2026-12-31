@@ -2,7 +2,7 @@
 @inject Microsoft.Extensions.Options.IOptions<EnquiryOptions> Enquiries
 @inject Microsoft.Extensions.Options.IOptions<SiteOptions> Site
 @{
-    ViewData["Title"] = "Privacy";
+    ViewData["Title"] = "Privacy notice";
     ViewData["Description"] = "What GROWND stores when you send an enquiry, what it is used for, who can see it, how long we keep it, and how to have it corrected or deleted.";
     var (months, openMonths) = (Enquiries.Value.KeepCompletedForMonths, Enquiries.Value.KeepOpenForMonths);
     var (company, email, phone) = (Site.Value.CompanyDetails, Site.Value.ContactEmail, Site.Value.ContactPhone);
@@ -12,6 +12,7 @@
     {
         <p class="preview-note"><strong>Draft.</strong> GROWND’s company details and email address still have to be added to this page.</p>
     }
+    <partial name="_Trail" model='new[] { ("/privacy", "Privacy") }' />
     <h1>Privacy notice</h1>
     <p class="lead">What we collect when you send an enquiry, and what we do with it.</p>
 

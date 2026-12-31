@@ -12,7 +12,7 @@ public class OpeningTests(PreviewSite site) : IClassFixture<PreviewSite>
     {
         using var visitor = site.NewVisitor();
         var home = await visitor.OpenAsync("/");
-        Assert.Contains("Where curiosity comes to life.", home.Text);
+        Assert.Contains("Ages 4 to 16, London Where curiosity comes to life.", home.Text);
         Assert.Contains("<video muted loop playsinline preload=\"none\"", home.Html);
         Assert.Matches("<button[^>]+aria-label=\"Pause motion\"", home.Html);
     }

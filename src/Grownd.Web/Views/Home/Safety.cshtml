@@ -1,0 +1,60 @@
+@* GROWND's answers about safety. Nobody sees this page before they are filled in (Features/Safety/SafetyAnswers.cs). *@
+@model SafetyAnswers
+@{
+    ViewData["Title"] = "How we keep children safe";
+    ViewData["Description"] = "The questions that parents and schools ask about safety, and GROWND’s answers.";
+}
+<section class="page-hero tone-mint">
+    <div class="wrap">
+        <div>
+            <partial name="_Trail" model='new[] { ("/safety", "Safety") }' />
+            <h1>Before you say yes</h1>
+            <p class="lead">You are trusting someone with children. You should know who will be in the room, how they are checked and what happens if something goes wrong.</p>
+        </div>
+        <img src="~/img/worlds/check.webp" width="1010" height="789" alt="A small astronaut goes through a checklist, with a first-aid case and goggles at the ready" fetchpriority="high">
+    </div>
+</section>
+
+<section class="ideas">
+    <div class="wrap band">
+        <h2>Our answers</h2>
+        <ul>
+            @foreach (var (question, answer) in Model.Answers)
+            {
+                <li><h3>@question</h3><p>@answer</p></li>
+            }
+        </ul>
+        <p>The government publishes <a href="https://www.gov.uk/government/publications/guidance-for-parents-and-carers-on-safeguarding-children-in-out-of-school-settings">a guide for parents and carers</a> on the safety arrangements to expect from clubs, tutors and coaches.</p>
+    </div>
+</section>
+
+@if (Model.Lead is not null || Model.Policies.Count > 0)
+{
+    <section class="wrap band">
+        <div class="trust">
+            <div>
+                <h2>Worried about a child?</h2>
+                @if (Model.Lead is { } lead)
+                {
+                    <p>Tell @lead.Name, who is responsible for safeguarding at GROWND. Write to <a href="mailto:@lead.Email">@lead.Email</a>@if (lead.Phone is { } phone) { <text> or call <a href="tel:@phone.Replace(" ", "")">@phone</a></text> }.</p>
+                }
+                <p>If a child is in immediate danger, call 999.</p>
+            </div>
+            @if (Model.Policies.Count > 0)
+            {
+                <div class="sheet-of-paper">
+                    <partial name="_Prop" model='("clipboard", "on-paper")' />
+                    <h3>Read our policies</h3>
+                    <ul>
+                        @foreach (var policy in Model.Policies)
+                        {
+                            <li><a href="@policy.File">@policy.Name</a></li>
+                        }
+                    </ul>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+<partial name="_Closing" model='("Have a question of your own?", (string?)null)' />

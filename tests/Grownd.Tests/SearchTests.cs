@@ -1,0 +1,145 @@
+using System.Net;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Grownd.Web;
+using Grownd.Web.Features.Experiences;
+using Xunit;
+
+namespace Grownd.Tests;
+
+/// <summary>What search engines and AI assistants find on the website after launch day.</summary>
+public class SearchTests(TestSite site) : IClassFixture<TestSite>
+{
+    private const string Address = "http://grownd.test";
+
+    /// <summary>Every page in the sitemap.</summary>
+    private static async Task<List<Page>> ListedAsync(Visitor visitor)
+    {
+        var pages = new List<Page>();
+        foreach (Match listed in Regex.Matches((await visitor.OpenAsync("/sitemap.xml")).Html, $"<loc>{Address}(.+?)</loc>"))
+            pages.Add(await visitor.OpenAsync(listed.Groups[1].Value));
+        Assert.True(pages.Count >= 9, $"Only {pages.Count} pages are in the sitemap.");
+        return pages;
+    }
+
+    /// <summary>What a page says about itself in the words of schema.org, by kind.</summary>
+    internal static ILookup<string, JsonElement> Facts(Page page) => Regex.Matches(page.Html, "<script type=\"application/ld\\+json\">(.+?)</script>")
+        .SelectMany(match => JsonDocument.Parse(match.Groups[1].Value).RootElement.GetProperty("@graph").EnumerateArray()).ToLookup(thing => Say(thing, "@type"));
+
+    internal static string Say(JsonElement thing, string name) => thing.GetProperty(name).GetString()!;
+
+    /// <summary>A link leads straight to its page, and to a part of it that is there.</summary>
+    private static async Task FollowAsync(Visitor visitor, string link)
+    {
+        var parts = link.Split('#');
+        var page = await visitor.OpenAsync(parts[0]);
+        Assert.Equal((link, HttpStatusCode.OK, parts[0]), (link, page.Status, page.Path));
+        if (parts.Length > 1)
+            Assert.True(page.Html.Contains($" id=\"{parts[1]}\""), $"{link} leads to a part that is not there.");
+    }
+
+    [Fact]
+    public async Task Every_page_introduces_itself()
+    {
+        using var visitor = site.NewVisitor();
+        foreach (var page in await ListedAsync(visitor))
+        {
+            var title = WebUtility.HtmlDecode(Regex.Match(page.Html, "<title>(.*?)</title>").Groups[1].Value);
+            var description = WebUtility.HtmlDecode(Regex.Match(page.Html, "<meta name=\"description\" content=\"([^\"]*)\"").Groups[1].Value);
+            Assert.True(title.Length is >= 20 and <= 65, $"The title of {page.Path} has {title.Length} letters. Google shows about 60.");
+            Assert.True(description.Length is >= 100 and <= 160, $"The description of {page.Path} has {description.Length} letters. Google shows about 160.");
+            Assert.True(Regex.Count(page.Html, "<h1[ >]") == 1, $"{page.Path} needs one main headline.");
+            Assert.Null(page.SearchRule);
+            Assert.DoesNotContain("noindex", page.Html);
+
+            // A picture says what it shows, and keeps its place free until it is there.
+            foreach (Match picture in Regex.Matches(page.Html, "<img [^>]+>"))
+                Assert.Matches("^(?=.* alt=\"[^\"]{6,}\")(?=.* width=\"\\d+\")(?=.* height=\"\\d+\")", picture.Value);
+        }
+    }
+
+    [Fact]
+    public async Task Every_page_but_the_first_shows_the_way_to_it()
+    {
+        using var visitor = site.NewVisitor();
+        foreach (var page in (await ListedAsync(visitor)).Where(page => page.Path != "/"))
+        {
+            var trail = Regex.Match(page.Html, "<nav class=\"trail\".*?</ol>", RegexOptions.Singleline).Value;
+            var seen = Regex.Matches(trail, "<li[^>]*>(?:<a href=\"([^\"]+)\">)?([^<]+)<").Select(step => (step.Groups[2].Value, Address + (step.Groups[1].Success ? step.Groups[1].Value : page.Path))).ToList();
+            Assert.Equal(("Home", $"{Address}/"), seen[0]);
+            Assert.True(seen.Count >= 2, $"{page.Path} does not say its own name.");
+            Assert.Equal(seen, Facts(page)["BreadcrumbList"].Single().GetProperty("itemListElement").EnumerateArray().Select(step => (Say(step, "name"), Say(step, "item"))));
+        }
+    }
+
+    [Fact]
+    public async Task No_link_is_broken_and_no_page_is_left_alone()
+    {
+        using var visitor = site.NewVisitor();
+        var pages = await ListedAsync(visitor);
+        var links = pages.Append(await visitor.OpenAsync("/no-such-page")).SelectMany(page => Regex.Matches(page.Html, "<a [^>]*href=\"(/[^\"]*)\"").Select(link => (From: page.Path, To: link.Groups[1].Value))).Distinct().ToList();
+        foreach (var link in links.Select(link => link.To).Distinct())
+            await FollowAsync(visitor, link);
+        foreach (var page in pages)
+        {
+            Assert.True(links.Any(link => link.To == page.Path && link.From != page.Path), $"No other page leads to {page.Path}.");
+            Assert.All(Regex.Matches(page.Html, "<a [^>]*href=\"#([^\"]+)\""), link => Assert.Contains($" id=\"{link.Groups[1].Value}\"", page.Html));
+        }
+    }
+
+    [Fact]
+    public async Task Says_who_GROWND_is_and_what_it_offers()
+    {
+        using var visitor = site.NewVisitor();
+        var home = await visitor.OpenAsync("/");
+        var company = Facts(home)["Organization"].Single();
+        Assert.Equal(("GROWND", $"{Address}/", "hello@grownd.test", "020 7946 0000"), (Say(company, "name"), Say(company, "url"), Say(company, "email"), Say(company, "telephone")));
+        Assert.Contains(Say(company, "description"), home.Text);
+        Assert.Contains(Say(company, "slogan"), home.Text);
+        await FollowAsync(visitor, Say(company, "logo").Replace(Address, ""));
+        Assert.Equal(("GROWND", $"{Address}/"), Facts(home)["WebSite"].Select(website => (Say(website, "name"), Say(website, "url"))).Single());
+
+        foreach (var experience in ExperienceCatalogue.All)
+        {
+            var page = await visitor.OpenAsync($"/experiences/{experience.Slug}");
+            var service = Facts(page)["Service"].Single();
+            Assert.Equal((experience.Name, $"{Address}{page.Path}", Say(company, "@id")), (Say(service, "name"), Say(service, "url"), Say(service.GetProperty("provider"), "@id")));
+            Assert.All(Say(service, "description").TrimEnd('.').Split(". "), sentence => Assert.Contains(sentence, page.Text)); // nothing that a visitor can't read
+            await FollowAsync(visitor, Say(service, "image").Replace(Address, ""));
+        }
+    }
+
+    [Fact]
+    public async Task Answers_questions_in_the_same_words_for_everyone()
+    {
+        using var visitor = site.NewVisitor();
+        var page = await visitor.OpenAsync("/experiences");
+        var seen = Regex.Matches(page.Html, "<details><summary>(.+?)</summary><p>(.+?)</p></details>").Select(match => (WebUtility.HtmlDecode(match.Groups[1].Value), WebUtility.HtmlDecode(match.Groups[2].Value))).ToList();
+        Assert.True(seen.Count >= 4, $"Only {seen.Count} questions have an answer.");
+        Assert.Equal(seen, Facts(page)["FAQPage"].Single().GetProperty("mainEntity").EnumerateArray().Select(question => (Say(question, "name"), Say(question.GetProperty("acceptedAnswer"), "text"))));
+    }
+
+    [Fact]
+    public async Task Shuts_nobody_out_and_has_a_short_guide_for_AI_assistants()
+    {
+        using var visitor = site.NewVisitor();
+        Assert.DoesNotContain("Disallow", (await visitor.OpenAsync("/robots.txt")).Html);
+
+        var guide = (await visitor.OpenAsync("/llms.txt")).Html;
+        Assert.StartsWith($"# GROWND\n\n> {SearchFacts.Summary}\n", guide);
+        Assert.All(ExperienceCatalogue.All, e => Assert.Contains($"- [{e.Name}]({Address}/experiences/{e.Slug}): {e.Summary}\n", guide));
+        foreach (Match link in Regex.Matches(guide, $"\\]\\({Address}(.+?)\\)"))
+            await FollowAsync(visitor, link.Groups[1].Value);
+    }
+
+    [Fact]
+    public async Task Counts_each_page_once_and_leaves_out_what_nobody_should_find()
+    {
+        using var visitor = site.NewVisitor();
+        Assert.Contains($"<link rel=\"canonical\" href=\"{Address}/about\">", (await visitor.OpenAsync("/about/")).Html);
+        Assert.Contains($"<link rel=\"canonical\" href=\"{Address}/experiences\">", (await visitor.OpenAsync("/Experiences?type=schools")).Html);
+        Assert.Contains("noindex", (await visitor.OpenAsync("/enquire/thank-you")).SearchRule);
+        Assert.Contains("noindex", (await visitor.OpenAsync("/enquire/schools/thank-you")).SearchRule);
+        Assert.DoesNotContain("canonical", (await visitor.OpenAsync("/no-such-page")).Html);
+    }
+}

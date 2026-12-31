@@ -9,7 +9,7 @@
 <section class="page-hero tone-@type.Tone">
     <div class="wrap">
         <div>
-            <p class="page-name"><a href="/experiences/@type.Slug">@type.Name</a></p>
+            <partial name="_Trail" model='new[] { ("/experiences", "Services"), ($"/experiences/{type.Slug}", type.Name), ($"/activities/{Model.Slug}", Model.Name) }' />
             <h1>@Model.Name</h1>
             <p class="lead">@Model.Summary</p>
             <ul class="facts"><li>Ages @Model.FromAge to @Model.ToAge</li><li>@Model.Category</li><li>@Model.Duration</li><li>@Model.Location</li></ul>

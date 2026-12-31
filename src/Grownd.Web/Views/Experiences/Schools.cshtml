@@ -1,6 +1,6 @@
 @model Experience
 @{
-    ViewData["Title"] = Model.Name;
+    ViewData["Title"] = Model.Title;
     ViewData["Description"] = Model.Summary;
     var reasons = new[]
     {
@@ -17,17 +17,21 @@
         new Detail("Price, dates and numbers", "All of it clear before you decide."),
     };
 }
+@section Head { @Facts.Service(Model) }
 <section class="page-hero world tone-mint">
     <div class="wrap">
         <div>
-            <p class="page-name"><a href="/experiences">Our Experiences</a></p>
+            <partial name="_Trail" model='new[] { ("/experiences", "Services"), ($"/experiences/{Model.Slug}", Model.Name) }' />
             <h1>@Model.Name</h1>
             <p class="lead">@Model.Summary</p>
             <p class="actions"><a class="button large" href="#enquire">Discuss a Partnership</a></p>
         </div>
         <div class="island">
             <partial name="_Cloud" model='"behind"' />
-            <img src="~/img/worlds/school.webp" width="1567" height="1143" alt="A little school on a floating island, with a microscope as tall as the roof in its yard, a bus, a hopscotch and three small astronauts" fetchpriority="high" style="view-transition-name: art-@Model.Slug">
+            <picture>
+                <source media="(max-width: 43.75em)" srcset="/img/worlds/school-phone.webp">
+                <img src="~/img/worlds/school.webp" width="1567" height="1143" alt="@Model.WorldAlt" fetchpriority="high" style="view-transition-name: art-@Model.Slug">
+            </picture>
             <partial name="_Cloud" model='"before"' />
             <partial name="_Prop" model='("plane", "flying")' />
         </div>
@@ -39,7 +43,7 @@
     <div class="reasons">
         <div class="tone-navy">
             <p class="big-words">Learning through doing rather than just listening.</p>
-            <img src="~/img/worlds/board.webp" width="819" height="890" alt="" loading="lazy">
+            <img src="~/img/worlds/board.webp" width="819" height="890" alt="A board with an atom, a seedling and a rocket drawn on it" loading="lazy">
         </div>
         @foreach (var (picture, tone, title, text) in reasons)
         {
@@ -55,7 +59,7 @@
         <div>
             <h2>Before you say yes, we go through this together</h2>
             <p class="lead">You know what a visit to your school needs. So do ask us the hard questions.</p>
-            <p><a href="/about#safety">See the safety questions worth asking</a></p>
+            <p><a href="@Safety.Address">See the safety questions worth asking</a></p>
         </div>
         <div class="notebook">
             <partial name="_Prop" model='("pencils", "on-notebook")' />

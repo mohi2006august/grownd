@@ -1,13 +1,14 @@
 @model Experience
 @{
-    ViewData["Title"] = Model.Name;
+    ViewData["Title"] = Model.Title;
     ViewData["Description"] = Model.Summary.Length <= 160 ? Model.Summary : Model.Summary[..(Model.Summary.IndexOf(". ") + 1)]; // search engines cut off longer ones
     EnquiryForm form = Model.ForParents ? new ParentEnquiryForm { Experience = Model.Slug } : new SchoolEnquiryForm { Experience = Model.Slug };
 }
+@section Head { @Facts.Service(Model) }
 <section class="page-hero world tone-aqua">
     <div class="wrap">
         <div>
-            <p class="page-name"><a href="/experiences">Our Experiences</a></p>
+            <partial name="_Trail" model='new[] { ("/experiences", "Services"), ($"/experiences/{Model.Slug}", Model.Name) }' />
             <h1>@Model.Name</h1>
             <p class="lead">@Model.Intro</p>
             <p>Ask us about themes, age groups and dates.</p>
@@ -29,9 +30,9 @@
     <section class="wrap band">
         <h2 class="big">What children can expect</h2>
         <ul class="scenes">
-            @foreach (var (i, (picture, text)) in Model.WhatToExpect.Index())
+            @foreach (var (i, scene) in Model.WhatToExpect.Index())
             {
-                <li class="tone-@(new[] { "periwinkle", "mint", "lime", "sky" }[i % 4])"><h3>@text</h3><img src="~/img/worlds/@(picture).webp" alt="" loading="lazy"></li>
+                <li class="tone-@(new[] { "periwinkle", "mint", "lime", "sky" }[i % 4])"><h3>@scene.Text</h3><img src="~/img/worlds/@(scene.Picture).webp" width="@scene.Width" height="@scene.Height" alt="@scene.Alt" loading="lazy"></li>
             }
         </ul>
     </section>

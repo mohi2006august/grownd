@@ -3,6 +3,7 @@ using Grownd.Web.Features.Accounts;
 using Grownd.Web.Features.Enquiries;
 using Grownd.Web.Features.Experiences;
 using Grownd.Web.Features.Notifications;
+using Grownd.Web.Features.Safety;
 using Grownd.Web.Features.Team;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
@@ -50,6 +51,8 @@ public class Program
         services.AddSingleton<ConnectionLimiter>();
         services.AddSingleton(ActivityCatalogue.All);
         services.AddSingleton(Crew.All);
+        services.AddSingleton(SafetyAnswers.Confirmed);
+        services.AddHttpContextAccessor().AddScoped<SearchFacts>();
         services.AddExceptionHandler<ErrorNumbers>();
         services.AddOutputCache(options => options.SizeLimit = 10 * 1024 * 1024); // for the pages without a form, which are the same for everyone
         var health = services.AddHealthChecks();
@@ -123,8 +126,8 @@ public class Program
                 headers["Referrer-Policy"] = "same-origin";
             }
 
-            // The dashboard, and the free vercel.app address for reviewing the site, stay out of search results. So does everything until launch day.
-            if (hideFromSearch || IsAdmin(context.Request) || context.Request.Host.Host.EndsWith(".vercel.app", StringComparison.OrdinalIgnoreCase))
+            // The dashboard, the thank-you pages and the free vercel.app address for reviewing the site stay out of search results. So does everything until launch day.
+            if (hideFromSearch || IsAdmin(context.Request) || context.Request.Path.Value!.EndsWith("/thank-you", StringComparison.OrdinalIgnoreCase) || context.Request.Host.Host.EndsWith(".vercel.app", StringComparison.OrdinalIgnoreCase))
                 headers["X-Robots-Tag"] = "noindex, nofollow";
             return next();
         });
@@ -165,6 +168,13 @@ public class Program
         app.MapHealthChecks("/health"); // 200 when all is well, 503 when not. "grownd update" on the server asks before it keeps a new version
         app.MapStaticAssets();
         app.MapControllers();
+        // Addresses that people guess lead to the page they mean.
+        foreach (var (guess, page) in new[]
+        {
+            ("/home", "/"), ("/index.html", "/"), ("/services", "/experiences"), ("/workshops", "/experiences/stem-workshops"), ("/events", "/experiences/science-events"), ("/schools", "/experiences/schools"),
+            ("/faq", "/experiences#questions"), ("/about-us", "/about"), ("/contact", "/enquire"), ("/contact-us", "/enquire"), ("/privacy-policy", "/privacy"),
+        })
+            app.MapGet(guess, () => Results.Redirect(page, permanent: true));
         return app;
     }
 
