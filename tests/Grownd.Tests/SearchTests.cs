@@ -97,6 +97,7 @@ public class SearchTests(TestSite site) : IClassFixture<TestSite>
         Assert.Contains(Say(company, "description"), home.Text);
         Assert.Contains(Say(company, "slogan"), home.Text);
         await FollowAsync(visitor, Say(company, "logo").Replace(Address, ""));
+        Assert.Contains($"<a href=\"{Say(company, "sameAs")}\">GROWND on Instagram</a>", home.Html);
         Assert.Equal(("GROWND", $"{Address}/"), Facts(home)["WebSite"].Select(website => (Say(website, "name"), Say(website, "url"))).Single());
 
         foreach (var experience in ExperienceCatalogue.All)

@@ -17,9 +17,9 @@ public class DashboardController(AppDbContext db, AlertService alerts) : AdminCo
         var enquiries = db.Enquiries.AsNoTracking().Include(e => e.Service);
         return View(new DashboardPage(
             Counts: await enquiries.GroupBy(e => e.Status).Select(g => new { Status = g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Status, g => g.Count),
-            Newest: await enquiries.OrderByDescending(e => e.ReceivedAt).Take(8).ToListAsync(),
+            Newest: await enquiries.OrderByDescending(e => e.ReceivedAt).ThenByDescending(e => e.Id).Take(8).ToListAsync(),
             Late: await enquiries.Where(e => e.Alerts.Any(a => a.State == AlertState.Failed || (a.State == AlertState.Pending && a.Tries > 0)))
-                .OrderByDescending(e => e.ReceivedAt).Take(20).ToListAsync(),
+                .OrderByDescending(e => e.ReceivedAt).ThenByDescending(e => e.Id).Take(20).ToListAsync(),
             NobodyIsAlerted: (await alerts.RecipientsAsync()).Count == 0));
     }
 }

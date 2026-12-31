@@ -97,6 +97,10 @@
                     {
                         <p><a href="tel:@phone.Replace(" ", "")">@phone</a></p>
                     }
+                    @if (Site.Value.Instagram is { Length: > 0 } instagram)
+                    {
+                        <p><a href="@instagram">GROWND on Instagram</a></p>
+                    }
                 </div>
                 <nav aria-label="Footer">
                     <ul>

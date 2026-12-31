@@ -41,6 +41,7 @@ They live in `src/Grownd.Web/appsettings.json`. Passwords never go in there: on 
 | `ConnectionStrings:Grownd` | The MySQL database. Blank means a preview without enquiries |
 | `Site:Url` | The address of the website, such as `https://www.example.co.uk`. Links in emails start with it, so the site does not start without it once there is a database |
 | `Site:ContactEmail`, `Site:ContactPhone` | Shown in the footer, next to the enquiry forms and on the error page. Blank ones are hidden |
+| `Site:Instagram` | GROWND's own page on Instagram. Linked at the foot of every page, and named in the facts for search engines. Blank hides it |
 | `Site:ReplyTime` | How quickly GROWND usually replies, such as `within two working days`. Shown next to the forms and on the thank-you pages. Blank says nothing about it |
 | `Site:CompanyDetails` | The company's registered name and number, where it is registered, and its registered office, which the law wants on a company's website. Shown in the footer and on the privacy page |
 | `Site:HideFromSearch` | `true` asks Google and the others not to list the website yet. For before launch day |
@@ -94,8 +95,9 @@ The visitor sees a friendly page with a number, such as `E-7K4M2QXB`. The log ha
 
 - **Every page** has a title and a description of its own (the first lines of its view, and `Title` in the catalogue for the experiences), one main headline, and one address that counts, however someone types it.
 - **Every picture** says in its `alt` what it shows, and has its width and height, so that nothing jumps while the page loads.
+- **Google draws each page in a window thousands of pixels high.** So whatever fills the screen needs an upper limit, like `.opening` in `site.css`. Without one, Google's picture of the page shows nothing else.
 - **The way to a page**, such as Home › Services › STEM Workshops, stands above its headline (`Views/Shared/_Trail.cshtml`).
-- **Facts for machines** are in `SearchFacts.cs`, in the words of [schema.org](https://schema.org): who GROWND is, the services, the way to each page, the questions with their answers, and everyone on the team who is there with their own name. They only repeat what the same page says to everyone. Contact details appear in them as soon as they are in the settings.
+- **Facts for machines** are in `SearchFacts.cs`, in the words of [schema.org](https://schema.org): who GROWND is, the services, the way to each page, the questions with their answers, and everyone on the team who is there with their own name. They only repeat what the same page says to everyone. Contact details and the page on Instagram appear in them as soon as they are in the settings.
 - **`/sitemap.xml`, `/robots.txt` and `/llms.txt`** come from `HomeController.cs`. A new page belongs in the first one. The last one is a short guide to the website for AI assistants. Google makes no use of it.
 - **Addresses that people guess**, such as `/services` or `/contact-us`, lead to the right page (the list is in `Program.cs`).
 

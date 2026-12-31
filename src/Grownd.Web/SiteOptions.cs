@@ -8,6 +8,9 @@ public class SiteOptions
     public string ContactEmail { get; set; } = "";
     public string ContactPhone { get; set; } = "";
 
+    /// <summary>GROWND's own page on Instagram, linked at the foot of every page. It also tells Google that the two belong together.</summary>
+    public string Instagram { get; set; } = "";
+
     /// <summary>How quickly GROWND usually replies, worded to follow "usually", such as "within two working days".</summary>
     public string ReplyTime { get; set; } = "";
 
