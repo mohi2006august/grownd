@@ -35,7 +35,7 @@ status() {
     echo "Last backup  $(copies | head -n 1)"
     echo "Disk         $(df --output=pcent / | tail -n 1 | tr -d ' ') used"
     echo "Memory       $(free -m | awk '/^Mem/ { print $3 " of " $2 " MB used" }')"
-    echo "Traffic      $(($(cat "/sys/class/net/$(network_card)/statistics/tx_bytes") / 1000000)) MB sent since the last restart, $(tc qdisc show dev "$(network_card)" | grep -q tbf && echo "2 TB a month at most" || echo "WITHOUT A LIMIT")"
+    echo "Traffic      $(($(cat "/sys/class/net/$(network_card)/statistics/tx_bytes") / 1000000)) MB sent since the last restart, $([[ $(tc qdisc show dev "$(network_card)") == *tbf* ]] && echo "2 TB a month at most" || echo "WITHOUT A LIMIT")"
     echo "Google       $(if grep -qx 'Site__HideFromSearch=false' "$settings"; then echo "may list the website"; else echo "is asked not to list the website yet"; fi)"
     echo "Still blank  $(blanks | grep . || echo nothing)"
 }
