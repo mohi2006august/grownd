@@ -166,7 +166,7 @@ The same container runs on any other host. It trusts the proxy in front of it to
 
 ## Not finished yet
 
-- These wait for GROWND: the ages, dates and areas of the experiences, the first activities, five of the eleven answers under Questions and answers (the ones that are `null` stay off the page), and the photos, words and facts for the three people on the About page. Until then three astronauts stand in.
+- These wait for GROWND: the ages, dates and areas of the experiences, the first activities, five of the eleven answers under Questions and answers (the ones that are `null` stay off the page), and for the About page one whole name and the facts for the backs of the three ID cards. Until then the logo's line stands there.
 - The privacy page is written, and GROWND has to read and approve it. It says "Draft" until `Site:CompanyName`, `Site:CompanyDetails` and `Site:ContactEmail` are filled in.
 - The Safety page waits for GROWND's answers about checks, safeguarding, first aid and insurance.
 

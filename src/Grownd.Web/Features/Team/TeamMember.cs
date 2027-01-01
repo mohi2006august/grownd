@@ -30,7 +30,7 @@ public record Letter(string Heading, string FirstLine, string Goodbye);
 
 /// <summary>
 /// The people on the About page, from the top. To tell more about someone, put the photo in wwwroot/img/team and add to their line:
-/// new() { Name = "First Last", Role = "Tech Lead", Photo = "/img/team/first.jpg", Words = ["I'm a …", "I love …"], Facts = [("Favourite experiment", "…")] },
+/// new() { Name = "First Last", Role = "Tech Lead", Photo = "/img/team/first.webp", Words = ["I'm a …", "I love …"], Facts = [("Favourite experiment", "…")] },
 /// </summary>
 public static class Crew
 {
@@ -38,7 +38,7 @@ public static class Crew
     [
         new()
         {
-            Name = "Shirin Shaikh", Role = "Founder & Director",
+            Name = "Shirin Shaikh", Role = "Founder & Director", Photo = "/img/team/shirin.webp",
             Letter = new("A message from our founder", "A little curiosity can change the way we see the world.", "Let’s grow curious together."),
             Words =
             [
@@ -52,7 +52,7 @@ public static class Crew
         },
         new()
         {
-            Name = "Akshithi", Role = "Co-Founder & Tech Lead",
+            Name = "Akshithi", Role = "Co-Founder & Tech Lead", Photo = "/img/team/akshithi.webp",
             Words =
             [
                 "As Co-Founder and Tech Lead, I play a key role in shaping GROWND’s vision. I lead the creative and digital direction of GROWND, from shaping the website’s structure and aesthetics to turning ideas into thoughtful digital experiences. I enjoy exploring new possibilities, challenging the usual and finding ways to make good ideas even better. With an eye for detail and a love for innovation, I’m always thinking about what we can create next. After all, building something from the ground up should be just as exciting as the vision itself.",
@@ -61,7 +61,7 @@ public static class Crew
         },
         new()
         {
-            Name = "Sneha Prakash Kamate", Role = "Social Media & Content Strategy Lead",
+            Name = "Sneha Prakash Kamate", Role = "Social Media & Content Strategy Lead", Photo = "/img/team/sneha.webp",
             Words =
             [
                 "I lead social media and content at GROWND. From planning what we post to making sure it feels consistent and engaging across every platform, I handle how GROWND shows up online. I also work on ideating new themes for our science clubs and science-themed events – always looking for ways to keep our offerings fresh, relevant, and distinctive.",

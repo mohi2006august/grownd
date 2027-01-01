@@ -26,8 +26,10 @@ public class TeamTests(PreviewSite site) : IClassFixture<PreviewSite>
             Assert.InRange(person.Facts.Count, 0, 4); // more does not fit on the back of it
         });
         Assert.Equal(Crew.All.Select(person => (person.Name, person.Role)), SearchTests.Facts(page)["Person"].Select(person => (SearchTests.Say(person, "name"), SearchTests.Say(person, "jobTitle"))));
-        foreach (var photo in Crew.All.Select(person => person.Photo).OfType<string>())
+        foreach (var (name, photo) in Crew.All.Where(person => person.Photo is not null).Select(person => (person.Name, person.Photo!)))
         {
+            Assert.Matches($"<img [^>]*src=\"{photo}\"[^>]* alt=\"{name}\"", page.Html);
+            Assert.Contains(SearchTests.Facts(page)["Person"], person => SearchTests.Say(person, "name") == name && SearchTests.Say(person, "image").EndsWith(photo));
             var picture = await visitor.OpenAsync(photo);
             Assert.Equal(HttpStatusCode.OK, picture.Status);
             Assert.InRange(picture.Response.Content.Headers.ContentLength ?? 0, 1, 400_000); // straight from a phone, it would make the page slow
