@@ -10,8 +10,11 @@ namespace Grownd.Web;
 /// </summary>
 public static class PageScripts
 {
-    /// <summary>Folds the menu on a small screen. If site.js, which opens it, never arrives, the menu stays open. The home page's own script is a module, and the menu does without that one.</summary>
-    public const string Start = "document.documentElement.classList.add('js');addEventListener('error',({target:file})=>{if(file.localName==='script'&&file.type!=='module'&&file.src.startsWith(location.origin+'/js/'))document.documentElement.classList.remove('js')},true)";
+    /// <summary>
+    /// Folds the menu on a small screen. If site.js, which opens it, never arrives, the menu stays open.
+    /// "still" leaves the city on the home page as it is by day: for people who save data, and if home.js, which is a module, never arrives.
+    /// </summary>
+    public const string Start = "{const{classList:page}=document.documentElement;page.add('js');navigator.connection?.saveData&&page.add('still');addEventListener('error',({target:file})=>{if(file.localName==='script'&&file.src.startsWith(location.origin+'/js/'))file.type==='module'?page.add('still'):page.remove('js')},true)}";
 
     /// <summary>The fingerprint by which the browser knows it.</summary>
     public static readonly string Fingerprint = $"'sha256-{Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(Start)))}'";

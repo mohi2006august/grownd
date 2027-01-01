@@ -1,40 +1,50 @@
 using System.Net;
-using System.Net.Http.Headers;
+using System.Text.RegularExpressions;
 using Xunit;
 
 namespace Grownd.Tests;
 
-/// <summary>The film at the top of the home page.</summary>
+/// <summary>The miniature city at the top of the home page.</summary>
 public class OpeningTests(PreviewSite site) : IClassFixture<PreviewSite>
 {
     [Fact]
-    public async Task Keeps_its_words_as_text_and_the_film_waiting_and_silent()
+    public async Task Keeps_its_words_as_text_and_says_what_the_city_shows()
     {
         using var visitor = site.NewVisitor();
         var home = await visitor.OpenAsync("/");
         Assert.Contains("Ages 4 to 16, London Where curiosity comes to life.", home.Text);
-        Assert.Contains("<video muted loop playsinline preload=\"none\"", home.Html);
+        Assert.Matches("<figure class=\"city\" role=\"img\" aria-label=\"[^\"]{20,}\">", home.Html);
         Assert.Matches("<button[^>]+aria-label=\"Pause motion\"", home.Html);
     }
 
-    // The server sends 6 megabits a second once many people come at the same time (limit_traffic in deploy/grownd). A heavier film would make everybody wait.
+    // The server sends 6 megabits a second once many people come at the same time (limit_traffic in deploy/grownd). A heavier city would make everybody wait.
     [Theory]
-    [InlineData("/video/city.webp", "image/webp", 150_000)]
-    [InlineData("/video/city-tall.webp", "image/webp", 120_000)]
-    [InlineData("/video/city.mp4", "video/mp4", 2_300_000)]
-    [InlineData("/video/city-tall.mp4", "video/mp4", 1_500_000)]
-    public async Task Is_light_enough_and_comes_in_the_pieces_that_a_phone_asks_for(string file, string type, int most)
+    [InlineData("src", 750_000, 1_100_000)] // a wide window
+    [InlineData("srcset", 420_000, 620_000)] // an upright one, like a phone's
+    public async Task Has_all_its_pictures_by_day_and_by_night_and_is_light_enough(string attribute, int mostByDay, int mostByNight)
     {
         using var visitor = site.NewVisitor();
-        Assert.Contains($"\"{file}\"", (await visitor.OpenAsync("/")).Html);
+        async Task<long> WeighAsync(string file)
+        {
+            var picture = await visitor.AskForHeadersAsync(file);
+            Assert.Equal((file, HttpStatusCode.OK), (file, picture.Status));
+            return picture.Response.Content.Headers.ContentLength ?? throw new InvalidOperationException($"{file} does not say how large it is.");
+        }
 
-        // An iPhone first asks for two bytes of a film, and plays it only if it gets exactly those.
-        using var phone = new HttpClient { BaseAddress = site.Address };
-        using var request = new HttpRequestMessage(HttpMethod.Get, file) { Headers = { Range = new RangeHeaderValue(0, 1) } };
-        using var answer = await phone.SendAsync(request, TestContext.Current.CancellationToken);
-        Assert.Equal(HttpStatusCode.PartialContent, answer.StatusCode);
-        Assert.Equal(type, answer.Content.Headers.ContentType?.MediaType);
-        Assert.Equal(2, (await answer.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken)).Length);
-        Assert.InRange(answer.Content.Headers.ContentRange?.Length ?? 0, 10_000, most);
+        var city = Regex.Match((await visitor.OpenAsync("/")).Html, "<figure class=\"city\".+?</figure>", RegexOptions.Singleline).Value;
+        var pictures = Regex.Matches(city, "<picture>.+?</picture>").Select(picture => picture.Value).Distinct().ToList();
+        Assert.True(pictures.Count >= 15, $"Only {pictures.Count} pictures were found.");
+        long day = 0, night = 0;
+        foreach (var picture in pictures)
+        {
+            var name = Regex.Match(picture, $" {attribute}=\"(/img/city/[a-z-]+)\\.webp\"").Groups[1].Value;
+            day += await WeighAsync($"{name}.webp");
+            foreach (var look in Regex.Match(picture, " data-night=\"([^\"]+)\"").Groups[1].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                night += await WeighAsync($"{name}-{look}.webp"); // home.js puts these names together in the same way
+        }
+        foreach (Match drawn in Regex.Matches((await visitor.OpenAsync("/css/site.css")).Html, "url\\(\"\\.\\.(/img/city/[^\"]+)\""))
+            night += await WeighAsync(drawn.Groups[1].Value);
+        Assert.InRange(day, 200_000, mostByDay);
+        Assert.InRange(night, 200_000, mostByNight);
     }
 }

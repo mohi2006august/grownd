@@ -103,7 +103,7 @@ To write to people who have not confirmed their address, such as parents, GROWND
 
 ### The bill stays the same
 
-The plan has a fixed price, with 3 TB of traffic a month in it. More traffic than that is the one thing robots could make you pay for. So the server never sends more than 2 TB in a month: 190 MB go out at full speed, and once they are used up, 6 megabits a second. That is still 1,000 first visits an hour, with the film on the home page. `sudo grownd status` shows whether this limit is on, and `limit_traffic` in the `grownd` command has the numbers.
+The plan has a fixed price, with 3 TB of traffic a month in it. More traffic than that is the one thing robots could make you pay for. So the server never sends more than 2 TB in a month: 190 MB go out at full speed, and once they are used up, 6 megabits a second. That is still about 1,400 first visits to the home page an hour. `sudo grownd status` shows whether this limit is on, and `limit_traffic` in the `grownd` command has the numbers.
 
 Emails are the only other thing that is counted: US$0.16 for 1,000. Amazon sends 200 a day at most, so they can't cost more than US$1 a month.
 

@@ -216,8 +216,8 @@ website() {
 }
 
 # The server's plan has 3 TB of traffic a month in it. More would cost extra, and robots can load pages all day and all night. With this they
-# cannot get there: 190 MB go out at full speed, which is 80 first visits to the home page at the same moment, with its film. When that is used up,
-# the server sends 6 megabits a second, which is 1,000 first visits an hour, and 2 TB in a month. After five quiet minutes the 190 MB are there again.
+# cannot get there: 190 MB go out at full speed, which is almost 100 first visits to the home page at the same moment. When that is used up,
+# the server sends 6 megabits a second, which is about 1,400 first visits an hour, and 2 TB in a month. After five quiet minutes the 190 MB are there again.
 # Much more than 190 does not work: tc cannot count it. The website's service starts this (grownd.service).
 limit_traffic() {
     local card

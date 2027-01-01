@@ -114,10 +114,10 @@ Everything below is inside `src/Grownd.Web/`, unless it starts with `tools/`.
 | The experiences and their texts | `Features/Experiences/ExperienceCatalogue.cs` |
 | Single activities, for "Find an Experience" | `Features/Experiences/Activity.cs` |
 | The Services page, with the questions and answers | `Views/Experiences/Index.cshtml` |
-| Home, About and Privacy text | `Views/Home/` |
+| Home, Our Story and Privacy text | `Views/Home/` |
 | The page of an experience | `Views/Experiences/`: `Workshops.cshtml` with the eight adventures, `Clubs.cshtml` for After-School STEM Clubs, `Events.cshtml` for Special Science Events, and `Schools.cshtml` with "Partner with GROWND". `Page` in the catalogue says which one it is |
 | "Club or workshop?", on the pages of both | `Views/Shared/_ClubOrWorkshop.cshtml` |
-| The team: names, roles, photos and a few words | `Features/Team/TeamMember.cs`, with the photos in `wwwroot/img/team`. They are a part of the About page, `Views/Home/_Team.cshtml` |
+| The people on the About page: names, roles, photos, their own words and the facts on their ID cards | `Features/Team/TeamMember.cs`, with the photos in `wwwroot/img/team`. `Views/Home/_Person.cshtml` shows each of them, and `wwwroot/js/team.js` moves the cards |
 | The answers about safety, the person responsible for safeguarding and the policies | `Features/Safety/SafetyAnswers.cs`. The page is `Views/Home/Safety.cshtml` |
 | Enquiry form fields and error messages | `Features/Enquiries/EnquiryForm.cs`, and their order in `Views/Shared/_EnquiryForm.cshtml` |
 | Which phone numbers and email addresses can be right | `Features/Enquiries/ContactDetails.cs` |
@@ -126,13 +126,14 @@ Everything below is inside `src/Grownd.Web/`, unless it starts with `tools/`.
 | The rules for passwords, phone codes and signing in | `Features/Accounts/`, starting with `AccountsSetup.cs` |
 | Which scripts the browser may run | `Program.cs`, and `PageScripts.cs` for the line that is written into every page. An attribute such as `onclick` does nothing |
 | Dashboard pages | `Areas/Admin/`, with their look in `wwwroot/css/admin.css` |
-| Logo | `Views/Shared/_Logo.cshtml`, `wwwroot/img/logo-light.svg` (with its line of text, for the dark footer), `wwwroot/img/favicon.svg`, `wwwroot/favicon.ico` and `wwwroot/img/apple-touch-icon.png` |
+| Logo | `Views/Shared/_Logo.cshtml`, `wwwroot/img/logo-light.svg` (with its line of text, for the dark footer), `wwwroot/img/logo.png` (the whole logo for search engines) |
+| The small icon in browser tabs, in Google's results and on home screens: the G of the logo | `wwwroot/favicon.ico`, and in `wwwroot/img` `favicon.svg`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` and `icon-maskable.png` (with room around it, for phones that cut icons to a shape). `wwwroot/site.webmanifest` lists those for Android |
 | The picture shown when someone shares a link | `wwwroot/img/share.jpg`, 1200 × 630 |
 | Colours, type and layout | `wwwroot/css/site.css` (tokens at the top) |
-| The film at the top of the home page | `wwwroot/video/`: `city` for wide screens and `city-tall` for upright ones, each with its first moment as a picture. `Views/Home/Index.cshtml` shows it and `wwwroot/js/home.js` plays it. It was filmed from the city that scrolled there until commit 15d14bd, with pictures from `city.js` and `hills.js` in `tools/render-stills/` |
+| The city at the top of the home page by day, by night and for phones | `tools/render-stills/city.js` and `hills.js`, then run `node tools/render-stills/server.js` and open http://localhost:5199/city.html?only=city&save. `Views/Home/_City.cshtml` puts every picture in its place, `site.css` moves them, and `wwwroot/js/home.js` lets the day go by while someone scrolls |
 | The island of each experience by day, by night, for phones, from afar and from close by, and the other objects on their pages | `tools/render-stills/worlds.js`, then run `node tools/render-stills/server.js` and open http://localhost:5199/city.html?only=worlds&save |
 | One object for each workshop adventure and for each step of the clubs, and the jigsaw of a partnership | `tools/render-stills/themes.js`, then open http://localhost:5199/city.html?only=themes&save with the server above running |
-| The astronauts that stand in for the team | `tools/render-stills/crew.js`, then open http://localhost:5199/city.html?only=team&save with the server above running |
+| The astronauts that stand in for the team, and the pegs and the clip of the ID cards | `tools/render-stills/crew.js`, then open http://localhost:5199/city.html?only=team&save with the server above running |
 | 3D objects on the other pages | `tools/render-stills/objects.js`, then open http://localhost:5199 with the server above running |
 | Small floating objects | `tools/render-stills/props.js`, then open http://localhost:5199/?only=props with the server above running. Pages place them with `Views/Shared/_Prop.cshtml` |
 
@@ -142,9 +143,9 @@ Only put in what GROWND offers now. Anything that is still being planned stays o
 
 "Find an Experience", with its filters for age, type, category and location, appears on the Services page as soon as the list in `Activity.cs` has its first activity. Each activity gets a page of its own. Add one only when GROWND has confirmed its age group, duration and location.
 
-The About page introduces three people. Someone whose line in `TeamMember.cs` has no photo yet is stood in for by a little astronaut. Use real photos only, and only with that person's permission: square, about 1000 pixels wide, with the face in the middle. Up to about 100 words fit beside each photo, and the three cards look best when their texts are of a similar length.
+The About page is about the three people who lead GROWND and nothing else. GROWND's story, mission and values are on a page of their own, `/about/our-story`. Each of the three says hello beside an ID card, which visitors can turn over, push and pull about. Their line in `TeamMember.cs` takes a photo, up to about 150 words in the first person (or a longer letter, such as the founder's), and up to four short facts for the back of the card. What is missing is left out: a little astronaut stands in for a photo, and the logo's line for the facts. Use real photos only, and only with that person's permission: square, about 1000 pixels wide, with the face in the middle.
 
-The Safety page is hidden until `SafetyAnswers.cs` has its first answer. From then on `/safety` opens it, and it is in the menu and in the sitemap. Before that, `/safety` leads to the questions on the About page. Put in only what is already in place, in GROWND's own words.
+The Safety page is hidden until `SafetyAnswers.cs` has its first answer. From then on `/safety` opens it, and it is in the menu and in the sitemap. Before that, `/safety` leads to the questions on the page Our Story. Put in only what is already in place, in GROWND's own words.
 
 To change what the database keeps, change the class, then write a migration. The site applies it the next time it starts.
 
@@ -165,7 +166,7 @@ The same container runs on any other host. It trusts the proxy in front of it to
 
 ## Not finished yet
 
-- These wait for GROWND: the ages, dates and areas of the experiences, the first activities, five of the eleven answers under Questions and answers (the ones that are `null` stay off the page), and the names, roles, photos and a few words for the team. Until then the About page shows three astronauts.
+- These wait for GROWND: the ages, dates and areas of the experiences, the first activities, five of the eleven answers under Questions and answers (the ones that are `null` stay off the page), and the photos, words and facts for the three people on the About page. Until then three astronauts stand in.
 - The privacy page is written, and GROWND has to read and approve it. It says "Draft" until `Site:CompanyName`, `Site:CompanyDetails` and `Site:ContactEmail` are filled in.
 - The Safety page waits for GROWND's answers about checks, safeguarding, first aid and insurance.
 

@@ -1,7 +1,5 @@
 @{
     ViewData["BodyClass"] = "home";
-    // Upright screens have the words above the city, and a film of their own. site.css asks the same question.
-    const string tall = "(max-width: 559px), (max-aspect-ratio: 17/20)";
     var reasons = new[]
     {
         ("magnifier", "Learning through experience", "We encourage children to explore concepts through practical activities and experimentation."),
@@ -11,25 +9,20 @@
 }
 @section Head { @Facts.Website() }
 <section class="opening">
-    @* A film of the city, without sound. The picture is its first moment: it is there at once, and it stays for people who want less motion or save data. home.js shows and plays the film. *@
-    <picture>
-        <source media="@tall" srcset="/video/city-tall.webp" width="1080" height="1440">
-        <img src="/video/city.webp" width="1920" height="1440" alt="A toy-like city of science with a clock tower and a big wheel, under a wide sky" fetchpriority="high">
-    </picture>
-    <video muted loop playsinline preload="none" disablepictureinpicture disableremoteplayback aria-hidden="true" hidden>
-        <source media="@tall" src="/video/city-tall.mp4" type="video/mp4">
-        <source src="/video/city.mp4" type="video/mp4">
-    </video>
-    <div class="wrap">
-        <p class="page-name">Ages 4 to 16, London</p>
-        <h1><span>Where</span> <span>curiosity</span> <span>comes to life.</span></h1>
-        <p class="lead">Discover a world of science, creativity and technology with GROWND. Through hands-on STEM experiences and interactive learning, we turn education into something children can’t wait to explore.</p>
-        <p class="actions">
-            <a class="button large" href="/experiences">Explore Our Experiences</a>
-            <a class="button large quiet" href="/enquire">Get in Touch</a>
-        </p>
+    @* The stage stays on the screen while a visitor scrolls through one day in the city. site.css gives it the room for that, and home.js moves the time. *@
+    <div class="stage">
+        <partial name="_City" />
+        <div class="wrap">
+            <p class="page-name">Ages 4 to 16, London</p>
+            <h1><span>Where</span> <span>curiosity</span> <span>comes to life.</span></h1>
+            <p class="lead">Discover a world of science, creativity and technology with GROWND. Through hands-on STEM experiences and interactive learning, we turn education into something children can’t wait to explore.</p>
+            <p class="actions">
+                <a class="button large" href="/experiences">Explore Our Experiences</a>
+                <a class="button large quiet" href="/enquire">Get in Touch</a>
+            </p>
+        </div>
+        <button type="button" class="pause" aria-label="Pause motion" title="Pause motion" aria-pressed="false" hidden></button>
     </div>
-    <button type="button" class="pause" aria-label="Pause motion" title="Pause motion" aria-pressed="false" hidden></button>
 </section>
 
 <section class="sheet">
@@ -39,7 +32,7 @@
                 <h2 class="big">What is GROWND?</h2>
                 <p class="lead">GROWND creates exciting STEM experiences that bring science, technology and creativity to life.</p>
                 <p>We design interactive activities that encourage children to explore, experiment, ask questions and discover something new.</p>
-                <p><a class="button quiet" href="/about">About GROWND</a></p>
+                <p><a class="button quiet" href="/about/our-story">Our Story</a></p>
             </div>
             <div class="for-whom tone-sky">
                 <partial name="_Prop" model='("planet", "on-paper")' />

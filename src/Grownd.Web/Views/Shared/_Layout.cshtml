@@ -4,8 +4,8 @@
     var description = ViewData["Description"] ?? SearchFacts.Summary;
     var path = "/" + Context.Request.Path.Value?.Trim('/'); // /about/ is the same page as /about
     var address = Site.Value.Link(path.ToLowerInvariant(), Context.Request);
-    List<(string Url, string Name)> menu = [("/experiences", "Services"), ("/experiences/schools", "Schools"), ("/about", "About"), ("/enquire", "Contact")];
-    if (Safety.AreReady) { menu.Insert(3, (Safety.Address, "Safety")); }
+    List<(string Url, string Name)> menu = [("/experiences", "Services"), ("/experiences/after-school-clubs", "Clubs"), ("/experiences/schools", "Schools"), ("/about", "About"), ("/enquire", "Contact")];
+    if (Safety.AreReady) { menu.Insert(4, (Safety.Address, "Safety")); }
     // "page" is where someone is, "true" is the part of the website that it belongs to.
     string? Here(string url) => path == url ? "page" : path.StartsWith($"{url}/") && menu.All(entry => entry.Url != path) || url == "/experiences" && path.StartsWith("/activities/") ? "true" : null;
 }
@@ -39,7 +39,10 @@
     @await RenderSectionAsync("Head", required: false)
     <link rel="icon" href="~/favicon.ico" sizes="32x32">
     <link rel="icon" href="~/img/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="~/img/icon-192.png" type="image/png" sizes="192x192">
     <link rel="apple-touch-icon" href="~/img/apple-touch-icon.png">
+    <link rel="manifest" href="~/site.webmanifest">
+    <meta name="apple-mobile-web-app-title" content="GROWND">
     <link rel="preload" href="~/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="~/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
@@ -100,7 +103,8 @@
                         </ul>
                         <ul>
                             <li><a href="/about">About GROWND</a></li>
-                            <li><a href="/about#team">Our Team</a></li>
+                            <li><a href="/about">Our Team</a></li>
+                            <li><a href="/about/our-story">Our Story</a></li>
                             <li><a href="@Safety.Address">@(Safety.AreReady ? "Safety" : "Safety questions")</a></li>
                             <li><a href="/experiences#questions">Questions and answers</a></li>
                             <li><a href="/privacy">Privacy</a></li>

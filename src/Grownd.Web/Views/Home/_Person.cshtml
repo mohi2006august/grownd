@@ -1,0 +1,83 @@
+@* Someone from the team says hello, beside an ID card that hangs on a strap. team.js lets visitors push the card, pull it about and turn it over. Without that, its two sides stand one below the other. The model: who it is, and their place on the page. *@
+@model (TeamMember Person, int Place)
+@{
+    var (person, place) = Model;
+    var first = person.Name.Split(' ')[0];
+    // A card, its strap and its peg go together. Until there is a photo of someone, a little astronaut in the same colours stands in (tools/render-stills/crew.js).
+    var (who, backdrop, reverse, onHelmet) = (place % 3) switch { 0 => ("explorer", "mint", "mint", "a seedling"), 1 => ("maker", "periwinkle", "periwinkle", "a propeller"), _ => ("dreamer", "sky", "lime", "a star") };
+    var (load, hurry) = place == 0 ? ("eager", "high") : ("lazy", "auto");
+}
+<div class="hello">
+    <h2>Hello, I’m @first</h2>
+    <p class="role">@(person.Name == first ? null : $"{person.Name}, ")<span>@person.Role at GROWND</span></p>
+    @if (person.Letter is null)
+    {
+        foreach (var words in person.Words)
+        {
+            <p>@words</p>
+        }
+    }
+    @if (place == 0)
+    {
+        <p class="with-script">Turn my card over<span class="with-motion">, or give it a swing</span>.</p>
+    }
+</div>
+@if (person.Letter is { } letter)
+{
+    <div class="letter">
+        <h3>@letter.Heading</h3>
+        <p class="first-line">@letter.FirstLine</p>
+        @foreach (var words in person.Words)
+        {
+            <p>@words</p>
+        }
+        <p class="goodbye">@letter.Goodbye</p>
+        <p class="signed">@person.Name <span>@person.Role, GROWND</span></p>
+    </div>
+}
+<div class="pass @who">
+    <svg class="strap" viewBox="-30 0 60 100" preserveAspectRatio="none" aria-hidden="true">
+        @foreach (var d in new[] { "M-17 0L-8 100", "M17 0L8 100" })
+        {
+            <g><path d="@d" /><path d="@d" /></g>
+        }
+    </svg>
+    <div class="hang">
+        <div class="card">
+            <div class="side front">
+                <div class="card-head" aria-hidden="true">
+                    <svg viewBox="24 67 1499 367"><use href="#logo" /></svg>
+                    <span class="seal"><i></i><svg viewBox="24 67 426 367"><use href="#logo-g" /></svg></span>
+                </div>
+                @if (person.Photo is { } photo)
+                {
+                    <img class="portrait" src="@photo" width="1000" height="1000" alt="@person.Name" loading="@load" fetchpriority="@hurry">
+                }
+                else
+                {
+                    <img class="portrait tone-@backdrop" src="/img/team/@(who).webp" width="921" height="921" alt="A small astronaut waves, with @onHelmet on the helmet" loading="@load" fetchpriority="@hurry">
+                }
+                <div class="card-foot"><p class="card-name">@person.Name</p><p>@person.Role</p></div>
+                <button class="turn" type="button" aria-label="Show the back of @(person.Name)’s card"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M20.4 10.6A9 4.3 0 1 1 13.6 8.3M10.9 5.4l3.1 2.9-3.1 2.9M12 2v1.5M12 19.5V22" /></svg></button>
+            </div>
+            <div class="side back tone-@reverse">
+                <p class="stripe" aria-hidden="true">@person.Name <span>@person.Role</span></p>
+                @if (person.Facts.Count > 0)
+                {
+                    <dl>
+                        @foreach (var fact in person.Facts)
+                        {
+                            <div><dt>@fact.Name</dt><dd>@fact.Value</dd></div>
+                        }
+                    </dl>
+                }
+                else
+                {
+                    <p class="motto"><svg viewBox="24 67 426 367" aria-hidden="true"><use href="#logo-g" /></svg>Where curiosity grows.</p>
+                }
+                <p class="card-foot"><a class="button" href="/enquire">Get in Touch</a></p>
+                <button class="turn" type="button" aria-label="Show the front of @(person.Name)’s card"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M20.4 10.6A9 4.3 0 1 1 13.6 8.3M10.9 5.4l3.1 2.9-3.1 2.9M12 2v1.5M12 19.5V22" /></svg></button>
+            </div>
+        </div>
+    </div>
+</div>

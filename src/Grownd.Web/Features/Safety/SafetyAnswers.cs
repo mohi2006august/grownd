@@ -4,7 +4,7 @@ namespace Grownd.Web.Features.Safety;
 
 /// <summary>
 /// What GROWND does to keep children safe. The Safety page and its place in the menu appear together with the first answer.
-/// Until then, /safety leads to the questions on the About page.
+/// Until then, /safety leads to the questions on the page Our Story.
 /// </summary>
 public record SafetyAnswers
 {
@@ -20,7 +20,7 @@ public record SafetyAnswers
     public bool AreReady => Answers.Count > 0;
 
     /// <summary>Where someone finds out about safety today.</summary>
-    public string Address => AreReady ? "/safety" : "/about#safety";
+    public string Address => AreReady ? "/safety" : "/about/our-story#safety";
 
     /// <summary>
     /// Only what is already in place, in GROWND's own words. Nothing that is still being planned belongs here. Fill it in like this:

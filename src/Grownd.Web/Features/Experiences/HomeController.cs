@@ -18,9 +18,12 @@ public class HomeController(IOptions<SiteOptions> site, IReadOnlyList<Activity> 
     [HttpGet("/about"), OutputCache(Duration = TenMinutes, VaryByQueryKeys = [])]
     public IActionResult About([FromServices] IReadOnlyList<TeamMember> crew) => View(crew);
 
-    /// <summary>The team is a part of the About page while it is small. It may get a page of its own again, so browsers should not remember this for good.</summary>
+    /// <summary>The About page is about the team. That may change again, so browsers should not remember this for good.</summary>
     [HttpGet("/team")]
-    public IActionResult Team() => Redirect("/about#team");
+    public IActionResult Team() => Redirect("/about");
+
+    [HttpGet("/about/our-story"), OutputCache(Duration = TenMinutes, VaryByQueryKeys = [])]
+    public IActionResult Story() => View();
 
     /// <summary>Until GROWND has given its answers, this address leads to the questions.</summary>
     [HttpGet("/safety"), OutputCache(Duration = TenMinutes, VaryByQueryKeys = [])]
@@ -38,7 +41,7 @@ public class HomeController(IOptions<SiteOptions> site, IReadOnlyList<Activity> 
     public IActionResult Sitemap()
     {
         XNamespace sitemap = "http://www.sitemaps.org/schemas/sitemap/0.9";
-        string[] pages = ["/", "/experiences", .. ExperienceCatalogue.All.Select(e => $"/experiences/{e.Slug}"), .. activities.Select(a => $"/activities/{a.Slug}"), "/about", .. safety.AreReady ? ["/safety"] : Array.Empty<string>(), "/enquire", "/enquire/schools", "/privacy"];
+        string[] pages = ["/", "/experiences", .. ExperienceCatalogue.All.Select(e => $"/experiences/{e.Slug}"), .. activities.Select(a => $"/activities/{a.Slug}"), "/about", "/about/our-story", .. safety.AreReady ? ["/safety"] : Array.Empty<string>(), "/enquire", "/enquire/schools", "/privacy"];
         var list = new XElement(sitemap + "urlset", pages.Select(page => new XElement(sitemap + "url", new XElement(sitemap + "loc", site.Value.Link(page, Request)))));
         return Content($"<?xml version=\"1.0\" encoding=\"utf-8\"?>\n{list}\n", "application/xml");
     }
@@ -54,7 +57,8 @@ public class HomeController(IOptions<SiteOptions> site, IReadOnlyList<Activity> 
             "## Services", "",
             .. ExperienceCatalogue.All.Select(e => Line($"/experiences/{e.Slug}", e.Name, e.Summary)), "",
             "## More about GROWND", "",
-            Line("/about", "About GROWND", "The story, mission, vision and values, and the team."),
+            Line("/about", "About GROWND", "The three people who lead GROWND."),
+            Line("/about/our-story", "Our Story", "Why GROWND exists: its story, mission, vision and values."),
             Line("/experiences#questions", "Questions and answers", "Ages, activities, clubs and workshops, schools and how to enquire."),
             Line(safety.Address, "Safety", safety.AreReady ? "How GROWND keeps children safe." : "What parents and schools should ask before they say yes."),
             Line("/enquire", "Contact for parents", "The enquiry form. Nothing is booked or paid for on the website."),

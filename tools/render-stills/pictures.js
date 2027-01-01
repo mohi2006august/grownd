@@ -1,4 +1,4 @@
-// Every picture the site uses: what to draw, how big, and in which light. The landmarks, and most of what moves, are in the film at the top of the home page. Of the city, the site itself shows only the ground and the moon.
+// Every picture the site uses: what to draw, how big, and in which light.
 // scale = pixels per unit (one unit is about 100 pixels on a laptop, so 200 is sharp on most screens).
 import * as city from './city.js';
 import * as hills from './hills.js';
@@ -9,43 +9,36 @@ import { c } from './kit.js';
 
 // looks: `day`; `dark`, after dusk with every lamp off; `lights`, a clear layer holding only what the lamps add; `night`, dark with the lamps on.
 const dusk = ['day', 'dark', 'lights'], shade = ['day', 'night'];
+// The miniature city at the top of the home page. Views/Home/_City.cshtml puts it together and needs the numbers that the drawing tool prints at the end.
+const cityscape = {
+  // The ground: [left, bottom, right, top] of each strip in units, measured from its middle. An upright window sees less of it.
+  far: { make: hills.far, scale: 105, looks: dusk, tilt: 4, frame: [-18, -0.9, 19, 2.9], narrow: [-4, -0.9, 16, 2.9] },
+  middle: { make: hills.middle, scale: 130, looks: shade, tilt: 13, frame: [-18, -1.35, 19, 2.3], narrow: [-4, -1.35, 16, 2.3] },
+  near: { make: hills.near, scale: 150, looks: shade, tilt: 13, frame: [-18, -2.3, 19, 2.6], narrow: [-4, -2.3, 16, 2.6] },
+  // Landmarks, each as sharp as a screen of twice the usual sharpness can show it.
+  power: { make: city.powerStation, scale: 175, looks: dusk },
+  rocket: { make: city.rocketTower, scale: 205, looks: dusk },
+  clock: { make: city.clock, scale: 171, looks: dusk },
+  shard: { make: city.shard, scale: 150, looks: dusk },
+  'wheel-ring': { make: city.wheelRing, scale: 260, tilt: 0, looks: dusk, frame: [-1.95, -1.95, 1.95, 1.95] },
+  'wheel-legs': { make: city.wheelLegs, scale: 260, tilt: 0, looks: shade },
+  'pod-teal': { make: () => city.wheelPod(c.teal), scale: 260 },
+  'pod-lime': { make: () => city.wheelPod(c.lime), scale: 260 },
+  'pod-periwinkle': { make: () => city.wheelPod(c.periwinkle), scale: 260 },
+  'pod-aqua': { make: () => city.wheelPod(c.aqua), scale: 260 },
+  bridge: { make: city.bridge, scale: 100, looks: dusk },
+  observatory: { make: city.observatory, scale: 125, looks: dusk },
+  school: { make: city.school, scale: 105, looks: dusk },
+  balloon: { make: city.balloon, scale: 130, looks: dusk },
+  'cloud-a': { make: () => city.cloud(1), scale: 120 },
+  'cloud-b': { make: () => city.cloud(4), scale: 120 },
+};
 export const pictures = {
-  // The ground: [left, bottom, right, top] of each strip in units, measured from its middle.
-  'city/far': { make: hills.far, scale: 90, looks: dusk, tilt: 4, frame: [-18, -0.9, 26, 2.9] },
-  'city/middle': { make: hills.middle, scale: 105, looks: shade, tilt: 13, frame: [-18, -1.35, 26, 2.3] },
-  'city/near': { make: hills.near, scale: 113, looks: shade, tilt: 13, frame: [-18, -2.3, 26, 2.6] },
-  // The same ground for phones, which see only its middle: [left, top, right, bottom] of the cut, as shares of the whole picture.
-  'city/far-narrow': { make: hills.far, scale: 90, tilt: 4, frame: [-18, -0.9, 26, 2.9], cut: [0.30682, 0, 0.64773, 1] },
-  'city/middle-narrow': { make: hills.middle, scale: 105, tilt: 13, frame: [-18, -1.35, 26, 2.3], cut: [0.30682, 0, 0.64773, 1] },
-  'city/near-narrow': { make: hills.near, scale: 113, tilt: 13, frame: [-18, -2.3, 26, 2.6], cut: [0.30682, 0, 0.64773, 0.559] },
-  // Landmarks. The camera goes closest to the power station and the rocket.
-  'city/power': { make: city.powerStation, scale: 215, looks: dusk },
-  'city/rocket': { make: city.rocketTower, scale: 205, looks: dusk },
-  'city/clock': { make: city.clock, scale: 165, looks: dusk },
-  'city/shard': { make: city.shard, scale: 150, looks: dusk },
-  'city/wheel-ring': { make: city.wheelRing, scale: 170, tilt: 0, looks: dusk, frame: [-1.95, -1.95, 1.95, 1.95] },
-  'city/wheel-legs': { make: city.wheelLegs, scale: 170, tilt: 0, looks: shade },
-  'city/pod-teal': { make: () => city.wheelPod(c.teal), scale: 200 },
-  'city/pod-lime': { make: () => city.wheelPod(c.lime), scale: 200 },
-  'city/pod-periwinkle': { make: () => city.wheelPod(c.periwinkle), scale: 200 },
-  'city/pod-aqua': { make: () => city.wheelPod(c.aqua), scale: 200 },
-  'city/bridge': { make: city.bridge, scale: 145, looks: dusk },
-  'city/observatory': { make: city.observatory, scale: 140, looks: dusk },
-  'city/school': { make: city.school, scale: 140, looks: dusk },
-  // Things that move.
-  'city/bus': { make: city.bus, scale: 100, looks: shade },
-  'city/boat': { make: city.boat, scale: 100, looks: shade },
-  'city/balloon': { make: city.balloon, scale: 130, looks: dusk },
-  'city/cloud-a': { make: () => city.cloud(1), scale: 120 },
-  'city/cloud-b': { make: () => city.cloud(4), scale: 120 },
+  // Each of them once for wide windows, and once smaller for phones and other upright ones.
+  ...Object.fromEntries(Object.entries(cityscape).flatMap(([name, { narrow, ...picture }]) => [[`city/${name}`, picture], [`city/${name}-narrow`, { ...picture, scale: picture.scale * 0.7, ...(narrow && { frame: narrow }) }]])),
   'city/moon': { make: city.moon, scale: 130, tilt: 0 },
-  'city/drop-teal': { make: () => city.drop('teal'), scale: 200, tilt: 0 },
-  'city/drop-lime': { make: () => city.drop('lime'), scale: 200, tilt: 0 },
-  'city/mixing': { make: (_, t) => city.mixing(t), scale: 160, tilt: 0, frame: [-1.05, -0.75, 1.05, 0.75], frames: 36, columns: 6 },
   'city/puff': { make: () => city.puff(2), scale: 140 },
   'city/flame': { make: city.flame, scale: 160 },
-  'city/burst-lime': { make: () => city.burst(c.lime, c.mint), scale: 130, tilt: 0, looks: ['night'] },
-  'city/burst-aqua': { make: () => city.burst(c.aqua, c.periwinkle), scale: 130, tilt: 0, looks: ['night'] },
   // The four islands, and what goes with them.
   'worlds/lab': { make: () => worlds.workshop(), scale: 190, tilt: 24, looks: shade },
   'worlds/lab-phone': { make: () => worlds.workshop(), scale: 110, tilt: 24 },
@@ -76,4 +69,7 @@ export const pictures = {
   'themes/partners': { make: themes.partners, scale: 260, tilt: 24 },
   // The crew. Each stands in for someone in the team until there is a photo of them.
   ...Object.fromEntries(['explorer', 'maker', 'dreamer'].map((who) => [`team/${who}`, { make: () => crew.figure(who), scale: 188, tilt: 3, frame: [-2.45, -1.5, 2.45, 3.4], crop: false }])),
+  // Their passes hang from a peg each, by a clip.
+  ...Object.fromEntries(['explorer', 'maker', 'dreamer'].map((who) => [`team/peg-${who}`, { make: () => crew.peg(who), scale: 150, tilt: 11, margin: 0.06 }])),
+  'team/clip': { make: crew.clip, scale: 150, tilt: 0, margin: 0.06 },
 };

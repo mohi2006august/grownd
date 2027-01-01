@@ -17,7 +17,7 @@ public class MenuTests(PreviewSite site) : IClassFixture<PreviewSite>
     {
         using var visitor = site.NewVisitor();
         foreach (var path in PublicPages.In(site).Where(path => !path.EndsWith(".txt") && !path.EndsWith(".xml") && path != "/health").Append("/no-such-page"))
-            Assert.Equal([path, "Services /experiences", "Schools /experiences/schools", "About /about", "Contact /enquire"], [path, .. Entries(await visitor.OpenAsync(path))]);
+            Assert.Equal([path, "Services /experiences", "Clubs /experiences/after-school-clubs", "Schools /experiences/schools", "About /about", "Contact /enquire"], [path, .. Entries(await visitor.OpenAsync(path))]);
     }
 
     [Fact]
@@ -25,7 +25,7 @@ public class MenuTests(PreviewSite site) : IClassFixture<PreviewSite>
     {
         using var visitor = site.NewVisitor();
         var page = await visitor.OpenAsync("/safety");
-        Assert.Equal("/about", page.Path);
+        Assert.Equal("/about/our-story", page.Path);
         Assert.Contains("id=\"safety\"", page.Html);
         Assert.DoesNotContain("/safety", (await visitor.OpenAsync("/sitemap.xml")).Html);
     }
@@ -54,9 +54,9 @@ public class SafetyTests(SiteWithSafetyAnswers site) : IClassFixture<SiteWithSaf
         Assert.Contains("Tell Alex Example, who is responsible for safeguarding at GROWND. Write to alex@grownd.test or call 020 7946 0000 .", page.Text);
         Assert.Contains("<a href=\"/img/share.jpg\">A made-up policy</a>", page.Html);
 
-        Assert.Equal("Safety /safety", MenuTests.Entries(page).ElementAt(3));
+        Assert.Equal("Safety /safety", MenuTests.Entries(page).ElementAt(4));
         Assert.Contains("aria-current=\"page\">Safety</a>", page.Html);
         Assert.Contains("/safety</loc>", (await visitor.OpenAsync("/sitemap.xml")).Html);
-        Assert.DoesNotContain("id=\"safety\"", (await visitor.OpenAsync("/about")).Html); // the questions without answers are gone
+        Assert.DoesNotContain("id=\"safety\"", (await visitor.OpenAsync("/about/our-story")).Html); // the questions without answers are gone
     }
 }

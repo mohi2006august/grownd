@@ -248,12 +248,6 @@ export function bus() {
   return turned3(g, -0.17);
 }
 
-export function boat() {
-  const paper = (pts, color) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts.flat(), 3)); g.computeVertexNormals(); return mesh(g, new THREE.MeshPhysicalMaterial({ color, side: THREE.DoubleSide, roughness: 0.7, emissive: color, emissiveIntensity: 0.14 })); };
-  const L = [-0.62, 0.3, 0], R = [0.62, 0.3, 0], F = [0, 0, 0.17], B = [0, 0, -0.17], T = [0, 0.62, 0], l = [-0.34, 0.02, 0], r = [0.34, 0.02, 0], f = [0, 0.26, 0.24], b = [0, 0.26, -0.24];
-  return turned3(group(paper([L, l, f, l, r, f, r, R, f], '#ffffff'), paper([L, b, l, l, b, r, r, b, R], '#e3f1f5'), paper([[-0.27, 0.2, 0], [0.27, 0.2, 0], T], c.mint), paper([f, [0.27, 0.2, 0], T], '#d3f0e4')), -0.3);
-}
-
 /** A hot-air balloon whose basket is a beaker. */
 // The balloon's cloth. After dark the burner lights it from below, like a lantern.
 function silk(color, glow, power) {
@@ -298,61 +292,6 @@ export function puff(seed = 1) {
 export function flame() {
   const layer = (s, color, power) => { const m = lit(color, color, power, power * 0.8); const t = turned([[0, -1.35], [0.09, -0.95], [0.25, -0.4], [0.3, -0.05], [0.2, 0.12], [0, 0.16]], m); t.scale.setScalar(s); t.castShadow = false; return t; };
   const outer = layer(1, '#79D8DB', 0.6), mid = layer(0.72, '#d9f3a0', 0.9), core = layer(0.44, '#ffffff', 1.2); mid.position.z = 0.16; core.position.z = 0.3; return group(outer, mid, core);
-}
-
-// Floating liquid, painted by shader code that sets the colour from p, a direction from its middle.
-function liquid(geometry, uniforms, paint) {
-  const m = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.03 });
-  m.onBeforeCompile = (shader) => {
-    for (const [name, value] of Object.entries(uniforms)) shader.uniforms[name] = { value };
-    shader.vertexShader = 'varying vec3 vP;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position;');
-    shader.fragmentShader = 'varying vec3 vP; uniform vec3 uA, uB, uNew; uniform float uT;\n' + shader.fragmentShader.replace('#include <color_fragment>', `vec3 p = normalize(vP); ${paint}`);
-  };
-  m.customProgramCacheKey = () => paint; // otherwise every drop would reuse the first one's colours
-  return mesh(geometry, m);
-}
-const TEAL = new THREE.Color('#19a19b'), LIME = new THREE.Color('#cdea72'), DROP = 0.49, BALL = 0.62;
-export const drop = (color) => group(liquid(ball(DROP, 128), { uA: color === 'teal' ? TEAL : LIME, uB: LIME, uNew: LIME, uT: 0 }, 'diffuseColor.rgb = uA;'));
-
-// Two round drops, `apart` from their middle, flowing into one another where they are closer than `reach`. Returns the outline of each separate piece as [radius, across].
-function merged(apart, reach) {
-  const inside = (x, r) => { const a = Math.hypot(x - apart, r) - DROP, b = Math.hypot(x + apart, r) - DROP, h = Math.max(reach - Math.abs(a - b), 0) / reach; return Math.min(a, b) - (h * h * reach) / 4 < 0; };
-  const last = (from, to, test) => { for (let i = 0; i < 40; i++) { const mid = (from + to) / 2; if (test(mid)) from = mid; else to = mid; } return from; };
-  const joined = inside(0, 0), start = joined ? 0 : last(apart, 0, (x) => inside(x, 0)), end = last(apart, 3, (x) => inside(x, 0));
-  const half = Array.from({ length: 121 }, (_, i) => { const x = start + ((end - start) * (1 - Math.cos((Math.PI * i) / 120))) / 2; return [i === 120 || (i === 0 && !joined) ? 0 : last(0, 2, (r) => inside(x, r)), x]; });
-  const mirror = half.map(([r, x]) => [r, -x]).reverse();
-  return joined ? [[...mirror.slice(0, -1), ...half]] : [mirror, half];
-}
-/** t runs from 0, two drops about to touch, through one ball with both colours swirling in it, to 1, a new colour that glows. */
-export function mixing(t) {
-  const join = Math.min(t / 0.34, 1), swirl = Math.min(Math.max((t - 0.18) / 0.82, 0), 1), after = Math.max(t - 0.28, 0);
-  const pieces = merged(0.515 * (1 - join ** 1.7), 0.03 + 0.42 * Math.min(join * 1.6, 1));
-  const volume = pieces.flat().reduce((sum, [r, x], i, all) => (i && x > all[i - 1][1] ? sum + (Math.PI * (r * r + all[i - 1][0] ** 2) * (x - all[i - 1][1])) / 2 : sum), 0), wanted = (4 / 3) * Math.PI * (2 * DROP ** 3 * (1 - join) + BALL ** 3 * join);
-  const size = Math.cbrt(wanted / volume), long = 1 - 0.2 * Math.exp(-6 * after) * Math.sin(16 * after), loose = Math.min(Math.max((t - 0.22) / 0.2, 0), 1), w = 1.4 + t * 5, g = new THREE.Group();
-  for (const piece of pieces) {
-    const shape = new THREE.LatheGeometry(piece.map(([r, x]) => new THREE.Vector2((r * size) / Math.sqrt(long), x * size * long)), 160, Math.PI).rotateZ(-Math.PI / 2), points = shape.attributes.position;
-    for (let i = 0; i < points.count; i++) {
-      const [x, y, z] = [points.getX(i) / BALL, points.getY(i) / BALL, points.getZ(i) / BALL], k = BALL * (1 + loose * (0.045 * Math.sin(2.1 * x + w * 2) + 0.04 * Math.cos(2.7 * y + w) + 0.03 * Math.sin(3.3 * z + w * 3)));
-      points.setXYZ(i, x * k, y * k, z * k);
-    }
-    if (loose) shape.computeVertexNormals();
-    g.add(liquid(shape, { uA: TEAL, uB: LIME, uNew: new THREE.Color('#a2ee92'), uT: swirl }, `
-      float turn = 11.0 * smoothstep(0.0, 1.0, uT) * (1.25 - length(p.xy)) + uT * 2.0 + 0.7 * uT * sin(2.4 * p.z + 4.0 * uT);
-      float side = cos(turn) * p.x - sin(turn) * p.y, soft = 0.018 + 1.5 * pow(uT, 3.2), done = smoothstep(0.55, 1.0, uT);
-      diffuseColor.rgb = mix(mix(uA, uB, smoothstep(-soft, soft, side)), uNew, done); totalEmissiveRadiance += uNew * 0.34 * done;`));
-  }
-  return g;
-}
-
-/** A firework: rays with glowing tips, going every way. */
-export function burst(tip, tail) {
-  const g = new THREE.Group(), next = random(77), n = 62, end = lit(tip, tip, 2.2), line = lit(tail, tail, 0.75);
-  for (let i = 0; i < n; i++) {
-    const y = 1 - (2 * (i + 0.5)) / n, a = i * 2.399963, r = Math.sqrt(1 - y * y), way = new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r), long = 0.86 + next() * 0.2, p = (k) => way.clone().multiplyScalar(k * long).toArray();
-    g.add(rod(p(0.34), p(0.93), 0.0075, line), mesh(ball(0.026 + next() * 0.014, 20), end, p(1)));
-    if (i % 2) g.add(mesh(ball(0.013, 14), end, p(0.6)));
-  }
-  return g;
 }
 
 export { tree, leaf };

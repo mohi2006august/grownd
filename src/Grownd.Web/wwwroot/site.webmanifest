@@ -1,0 +1,15 @@
+{
+  "name": "GROWND",
+  "short_name": "GROWND",
+  "description": "STEM clubs and workshops for children in London",
+  "lang": "en-GB",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#DCEEF5",
+  "theme_color": "#DCEEF5",
+  "icons": [
+    {"src": "/img/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/img/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/img/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

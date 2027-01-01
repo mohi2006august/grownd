@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -52,8 +53,8 @@ public class SearchTests(TestSite site) : IClassFixture<TestSite>
             Assert.Null(page.SearchRule);
             Assert.DoesNotContain("noindex", page.Html);
 
-            // A picture says what it shows, and keeps its place free until it is there.
-            foreach (Match picture in Regex.Matches(page.Html, "<img [^>]+>"))
+            // A picture says what it shows, and keeps its place free until it is there. The parts of the city share one description, and site.css knows their places.
+            foreach (Match picture in Regex.Matches(Regex.Replace(page.Html, "<figure class=\"city\" role=\"img\" aria-label=\"[^\"]{20,}\">.+?</figure>", "", RegexOptions.Singleline), "<img [^>]+>"))
                 Assert.Matches("^(?=.* alt=\"[^\"]{6,}\")(?=.* width=\"\\d+\")(?=.* height=\"\\d+\")", picture.Value);
         }
     }
@@ -91,8 +92,8 @@ public class SearchTests(TestSite site) : IClassFixture<TestSite>
     public async Task No_picture_is_missing()
     {
         using var visitor = site.NewVisitor();
-        var pictures = (await ListedAsync(visitor)).SelectMany(page => Regex.Matches(page.Html, "<(?:img|source|video) [^>]+>"))
-            .SelectMany(tag => Regex.Matches(tag.Value, "(?<=(?:src|srcset|poster)=\"|, )/[^\" ,]+")).Select(address => address.Value).Distinct().ToList();
+        var pictures = (await ListedAsync(visitor)).SelectMany(page => Regex.Matches(page.Html, "<(?:img|source) [^>]+>"))
+            .SelectMany(tag => Regex.Matches(tag.Value, "(?<=(?:src|srcset)=\"|, )/[^\" ,]+")).Select(address => address.Value).Distinct().ToList();
         Assert.True(pictures.Count >= 60, $"Only {pictures.Count} pictures were found.");
         foreach (var picture in pictures)
             Assert.Equal((picture, HttpStatusCode.OK), (picture, (await visitor.AskForHeadersAsync(picture)).Status));
@@ -109,7 +110,7 @@ public class SearchTests(TestSite site) : IClassFixture<TestSite>
         Assert.Contains($"alt=\"GROWND. {Say(company, "slogan")}\"", home.Html); // the line belongs to the logo in the footer
         Assert.Contains($"<a href=\"{Say(company, "sameAs")}\">GROWND on Instagram</a>", home.Html);
         await FollowAsync(visitor, Say(company, "logo").Replace(Address, ""));
-        Assert.Equal(("GROWND", $"{Address}/"), Facts(home)["WebSite"].Select(website => (Say(website, "name"), Say(website, "url"))).Single());
+        Assert.Equal(("GROWND", "grownd.test", $"{Address}/"), Facts(home)["WebSite"].Select(website => (Say(website, "name"), Say(website, "alternateName"), Say(website, "url"))).Single());
 
         foreach (var experience in ExperienceCatalogue.All)
         {
@@ -118,6 +119,26 @@ public class SearchTests(TestSite site) : IClassFixture<TestSite>
             Assert.Equal((experience.Name, $"{Address}{page.Path}", Say(company, "@id")), (Say(service, "name"), Say(service, "url"), Say(service.GetProperty("provider"), "@id")));
             Assert.All(Say(service, "description").TrimEnd('.').Split(". "), sentence => Assert.Contains(sentence, page.Text)); // nothing that a visitor can't read
             await FollowAsync(visitor, Say(service, "image").Replace(Address, ""));
+        }
+    }
+
+    [Fact]
+    public async Task Has_an_icon_for_every_place()
+    {
+        using var visitor = site.NewVisitor();
+        var links = Regex.Matches((await visitor.OpenAsync("/")).Html, "<link rel=\"(?:icon|apple-touch-icon|manifest)\" href=\"([^\"]+)\"").Select(link => link.Groups[1].Value).ToList();
+        Assert.Equal(["/favicon.ico", "/img/favicon.svg", "/img/icon-192.png", "/img/apple-touch-icon.png", "/site.webmanifest"], links);
+        foreach (var link in links)
+            Assert.Equal(HttpStatusCode.OK, (await visitor.AskForHeadersAsync(link)).Status);
+
+        // What a phone puts on its home screen.
+        var phone = JsonDocument.Parse((await visitor.OpenAsync("/site.webmanifest")).Html).RootElement;
+        Assert.Equal("GROWND", Say(phone, "name"));
+        foreach (var icon in phone.GetProperty("icons").EnumerateArray())
+        {
+            var picture = await (await visitor.OpenAsync(Say(icon, "src"))).Response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken);
+            var side = BinaryPrimitives.ReadInt32BigEndian(picture.AsSpan(16)); // a PNG says its width there
+            Assert.Equal(Say(icon, "sizes"), $"{side}x{side}");
         }
     }
 

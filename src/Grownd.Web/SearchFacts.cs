@@ -17,8 +17,8 @@ public class SearchFacts(IOptions<SiteOptions> site, IHttpContextAccessor visit)
 
     /// <summary>For the home page: whose website this is, and how to reach them.</summary>
     public IHtmlContent Website() => Write(
-        Thing("WebSite", ("name", "GROWND"), ("url", Link("/")), ("inLanguage", "en-GB"), ("publisher", Company)),
-        Thing("Organization", ("@id", Link("/#company")), ("name", "GROWND"), ("url", Link("/")), ("logo", Link("/img/apple-touch-icon.png")), ("description", Summary),
+        Thing("WebSite", ("name", "GROWND"), ("alternateName", new Uri(Link("/")).Host.Replace("www.", "")), ("url", Link("/")), ("inLanguage", "en-GB"), ("publisher", Company)),
+        Thing("Organization", ("@id", Link("/#company")), ("name", "GROWND"), ("url", Link("/")), ("logo", Link("/img/logo.png")), ("description", Summary),
             ("slogan", "Where curiosity grows."), ("areaServed", London), ("email", site.Value.ContactEmail), ("telephone", site.Value.ContactPhone),
             ("sameAs", site.Value.Instagram)));
 
@@ -37,9 +37,9 @@ public class SearchFacts(IOptions<SiteOptions> site, IHttpContextAccessor visit)
     public IHtmlContent Questions(IEnumerable<(string Question, string? Answer)> questions) => Write(
         Thing("FAQPage", ("mainEntity", questions.Select(q => Thing("Question", ("name", q.Question), ("acceptedAnswer", Thing("Answer", ("text", q.Answer))))))));
 
-    /// <summary>The team: only those who are there with their own name.</summary>
+    /// <summary>The people who lead GROWND.</summary>
     public IHtmlContent Team(IEnumerable<TeamMember> crew) => Write(
-        [.. crew.Where(person => person.Name is not null).Select(person => Thing("Person", ("name", person.Name), ("jobTitle", person.Role), ("description", person.Text), ("image", person.Photo is { } photo ? Link(photo) : null), ("worksFor", Company)))]);
+        [.. crew.Select(person => Thing("Person", ("name", person.Name), ("jobTitle", person.Role), ("description", string.Join(' ', person.Words)), ("image", person.Photo is { } photo ? Link(photo) : null), ("worksFor", Company)))]);
 
     private object Company => Thing("Organization", ("@id", Link("/#company")), ("name", "GROWND"), ("url", Link("/")));
     private static object London => Thing("City", ("name", "London"));

@@ -6,23 +6,26 @@ using Xunit;
 
 namespace Grownd.Tests;
 
-/// <summary>The team on the About page, as visitors see it now.</summary>
+/// <summary>The About page, as visitors see it now.</summary>
 public class TeamTests(PreviewSite site) : IClassFixture<PreviewSite>
 {
     [Fact]
-    public async Task Introduces_three_people_with_a_few_words_each()
+    public async Task Is_about_the_three_who_lead_GROWND_and_nobody_else()
     {
         using var visitor = site.NewVisitor();
         var page = await visitor.OpenAsync("/about");
-        Assert.Equal(3, Crew.All.Count);
-        Assert.Equal(3, Regex.Count(page.Html, "<li class=\"member\">"));
+        Assert.Equal(["Founder & Director", "Co-Founder & Tech Lead", "Social Media & Content Strategy Lead"], Crew.All.Select(person => person.Role));
+        Assert.Equal(["Meet the people behind GROWND", "Hello, I’m Shirin", "A message from our founder", "Hello, I’m Akshithi", "Hello, I’m Sneha"],
+            Regex.Matches(Regex.Match(page.Html, "<main.+</main>", RegexOptions.Singleline).Value, "<h[1-6][^>]*>(.+?)</h[1-6]>").Select(headline => WebUtility.HtmlDecode(headline.Groups[1].Value)));
         Assert.All(Crew.All, person =>
         {
-            Assert.Contains($" {person.Name ?? person.Title} ", page.Text);
-            Assert.Contains(person.Text, page.Text);
-            Assert.InRange(person.Text.Length, 1, 900); // more is too long to read beside a photo
+            Assert.Contains($"{person.Role} at GROWND", page.Text);
+            Assert.Contains($" {person.Name} {person.Role} ", page.Text); // on the card
+            Assert.Contains($" {string.Join(' ', person.Words)} ", page.Text);
+            Assert.InRange(person.Words.Sum(words => words.Length), 0, person.Letter is null ? 900 : 1600); // more is too long to read here
+            Assert.InRange(person.Facts.Count, 0, 4); // more does not fit on the back of it
         });
-        Assert.Equal(Crew.All.Select(person => person.Name).OfType<string>(), SearchTests.Facts(page)["Person"].Select(person => SearchTests.Say(person, "name")));
+        Assert.Equal(Crew.All.Select(person => (person.Name, person.Role)), SearchTests.Facts(page)["Person"].Select(person => (SearchTests.Say(person, "name"), SearchTests.Say(person, "jobTitle"))));
         foreach (var photo in Crew.All.Select(person => person.Photo).OfType<string>())
         {
             var picture = await visitor.OpenAsync(photo);
@@ -32,25 +35,28 @@ public class TeamTests(PreviewSite site) : IClassFixture<PreviewSite>
     }
 
     [Fact]
-    public async Task Is_a_part_of_the_about_page_and_its_old_address_leads_there()
+    public async Task Leaves_the_story_to_a_page_of_its_own()
     {
         using var visitor = site.NewVisitor();
-        Assert.Contains("<a href=\"/about#team\">Our Team</a>", (await visitor.OpenAsync("/")).Html);
-        var page = await visitor.OpenAsync("/team");
-        Assert.Equal("/about", page.Path);
-        Assert.Contains("id=\"team\"", page.Html);
+        var home = await visitor.OpenAsync("/");
+        Assert.Contains("<a class=\"button quiet\" href=\"/about/our-story\">Our Story</a>", home.Html);
+        Assert.Contains("<a href=\"/about\">Our Team</a>", home.Html);
+        var story = await visitor.OpenAsync("/about/our-story");
+        Assert.All(["Our Story", "Our mission", "Our vision", "Our values", "What makes GROWND different?"], headline => Assert.Contains($">{headline}</h2>", story.Html));
+
+        // The old address of the team.
+        Assert.Equal("/about", (await visitor.OpenAsync("/team")).Path);
         Assert.DoesNotContain("/team", (await visitor.OpenAsync("/sitemap.xml")).Html);
     }
 }
 
-/// <summary>A website where some of the three have a name, a role and a photo. All of it is made up for these tests.</summary>
+/// <summary>A website that knows more about one of its people than about the other. All of it is made up for these tests.</summary>
 public class SiteWithPhotos : PreviewSite
 {
     protected override void Change(IServiceCollection services) => services.AddSingleton<IReadOnlyList<TeamMember>>(
     [
-        new() { Title = "The Explorer", Name = "Alex Example", Role = "Tester", Photo = "/img/events.webp", Text = "A few words about Alex." },
-        new() { Title = "The Maker", Name = "Sam Sample", Text = "A few words about Sam." },
-        new() { Title = "The Dreamer", Text = "A few words about nobody yet." },
+        new() { Name = "Alex Example", Role = "Tester", Photo = "/img/events.webp", Words = ["A few words about me.", "And a few more."], Facts = [("Favourite experiment", "A made-up volcano")] },
+        new() { Name = "Sam", Role = "Taster" },
     ]);
 }
 
@@ -58,23 +64,24 @@ public class SiteWithPhotos : PreviewSite
 public class TeamPhotoTests(SiteWithPhotos site) : IClassFixture<SiteWithPhotos>
 {
     [Fact]
-    public async Task Shows_the_photo_and_the_name_as_soon_as_there_is_one()
+    public async Task Shows_a_photo_words_and_facts_as_soon_as_there_are_some()
     {
         using var visitor = site.NewVisitor();
         var page = await visitor.OpenAsync("/about");
-        var cards = Regex.Matches(page.Html, "<li class=\"member\">.*?</li>", RegexOptions.Singleline).Select(card => page with { Html = card.Value }).ToList();
-        Assert.Equal(3, cards.Count);
+        var people = Regex.Matches(page.Html, "<div class=\"hello\">.+?(?=<div class=\"hello\">|</main>)", RegexOptions.Singleline).Select(person => page with { Html = person.Value }).ToList();
+        Assert.Equal(2, people.Count);
 
-        Assert.Matches("<img [^>]*src=\"/img/events.webp\"[^>]* alt=\"Alex Example\"", cards[0].Html);
-        Assert.Equal("Alex Example Tester · The Explorer A few words about Alex.", cards[0].Text.Trim());
+        Assert.Matches("<img [^>]*src=\"/img/events.webp\"[^>]* alt=\"Alex Example\"", people[0].Html);
+        Assert.Contains("Hello, I’m Alex Alex Example, Tester at GROWND A few words about me. And a few more. ", people[0].Text);
+        Assert.Contains(" Favourite experiment A made-up volcano ", people[0].Text);
+        Assert.DoesNotContain("Where curiosity grows.", people[0].Text);
 
-        // Without a photo an astronaut stands in, which a screen reader passes over. Without a role there is no loose dot.
-        Assert.Matches("<img [^>]*src=\"/img/team/maker.webp\"[^>]* aria-hidden=\"true\"", cards[1].Html);
-        Assert.Equal("Sam Sample The Maker A few words about Sam.", cards[1].Text.Trim());
-        Assert.Matches("<img [^>]*src=\"/img/team/dreamer.webp\"[^>]* aria-hidden=\"true\"", cards[2].Html);
-        Assert.Equal("The Dreamer A few words about nobody yet.", cards[2].Text.Trim());
+        // Until then a little astronaut stands in for the photo, and the logo's line for the facts.
+        Assert.Matches("<img [^>]*src=\"/img/team/maker.webp\"[^>]* alt=\"A small astronaut ", people[1].Html);
+        Assert.Contains("Hello, I’m Sam Taster at GROWND ", people[1].Text);
+        Assert.Contains(" Where curiosity grows. ", people[1].Text);
 
-        // Search engines hear about real people only.
-        Assert.Equal([("Alex Example", "A few words about Alex."), ("Sam Sample", "A few words about Sam.")], SearchTests.Facts(page)["Person"].Select(person => (SearchTests.Say(person, "name"), SearchTests.Say(person, "description"))));
+        Assert.Equal([("Alex Example", "A few words about me. And a few more."), ("Sam", null)],
+            SearchTests.Facts(page)["Person"].Select(person => (SearchTests.Say(person, "name"), person.TryGetProperty("description", out var words) ? words.GetString() : null)));
     }
 }

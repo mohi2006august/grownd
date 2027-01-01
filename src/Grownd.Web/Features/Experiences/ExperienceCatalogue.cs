@@ -11,7 +11,7 @@ public static class ExperienceCatalogue
     [
         new()
         {
-            Slug = "stem-workshops", Name = "STEM Workshops", Tone = "navy", Page = "Workshops", Link = "Discover STEM Workshops", Title = "STEM workshops for children in London",
+            Slug = "stem-workshops", Name = "STEM Workshops", Tone = "navy", Page = "Workshops", Link = "Discover STEM Workshops", Title = "STEM and science workshops for children in London",
             Summary = "Our workshops turn fascinating scientific ideas into unforgettable hands-on experiences. Each workshop is built around an exciting theme where children get to experiment, create, investigate and discover science for themselves.",
             Intro = "Our workshops turn fascinating scientific ideas into unforgettable hands-on experiences.",
             Image = "workshops", ImageAlt = "A toy-like white and teal rocket lifting off from a pile of soft clouds", ImageWidth = 1400,
@@ -19,7 +19,7 @@ public static class ExperienceCatalogue
         },
         new()
         {
-            Slug = "after-school-clubs", Name = "After-School STEM Clubs", Tone = "sage", Page = "Clubs", Link = "Discover STEM Clubs", Title = "After-school STEM clubs for primary schools in London",
+            Slug = "after-school-clubs", Name = "After-School STEM Clubs", Tone = "sage", Page = "Clubs", Link = "Discover STEM Clubs", Title = "After-school science and STEM clubs in London",
             Summary = "Weekly sessions at partner primary schools, delivered across the school term. Children get to experiment, build, investigate and discover something new.",
             Intro = "GROWND partners with primary schools to bring exciting, hands-on STEM experiences directly to their school communities.",
             Image = "clubs", ImageAlt = "A light bulb wired to a teal battery", ImageHeight = 1260,
@@ -34,7 +34,7 @@ public static class ExperienceCatalogue
         },
         new()
         {
-            Slug = "schools", Name = "School Programmes", Tone = "mint", Link = "Bring GROWND to Your School", ForParents = false, Page = "Schools", Title = "STEM programmes for schools in London",
+            Slug = "schools", Name = "School Programmes", Tone = "mint", Link = "Bring GROWND to Your School", ForParents = false, Page = "Schools", Title = "STEM and science programmes for schools in London",
             Summary = "Opportunities for schools and educational organisations to bring engaging STEM experiences into their learning environments.",
             Image = "schools", ImageAlt = "A white microscope on a teal base with a lime specimen on its stage", ImageWidth = 1400,
             World = "school", WorldAlt = "A little school on a floating island: a microscope as tall as its roof, a bus, a hopscotch and three small astronauts",

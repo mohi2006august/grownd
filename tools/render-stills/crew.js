@@ -1,6 +1,6 @@
 // Three small astronauts. On the About page they stand in for people without a photo, and they visit the two islands (worlds.js).
 // The middle of every suit is (0, 0). A suit is about 4.6 units tall, and its helmet is 2.6 of them.
-import { THREE, c, clay, gloss, lit, glass, ball, box, cylinder, mesh, group, rod, turned, leaf } from './kit.js';
+import { THREE, c, clay, gloss, lit, glass, ball, box, cylinder, mesh, group, rod, turned, softened, leaf } from './kit.js';
 
 const R = 1.3, HEAD = [0, 1.02, 0], OPENING = 0.9, FEET = 2.475; // the helmet's radius, its middle, how wide its window opens (radians from straight ahead), and how far down the soles are
 const looks = {
@@ -91,6 +91,21 @@ export function figure(who) {
     panel, arm([[up * 0.6, -0.42, 0], [up * 1.22, -0.62, 0.1], [up * 1.6, -0.02, 0.2]], up * -0.2, -up, look), arm([[down * 0.6, -0.42, 0], [down * 0.98, -0.86, 0.08], [down * 1.04, -1.3, 0.2]], Math.PI, down, look),
     leg(-1, look), leg(1, look), helmet(who));
   return group(suit);
+}
+/** What their passes hang on: a round peg in the wall, in the colours of their suit. It looks straight at you, and its middle is (0, 0). */
+export function peg(who) {
+  const look = looks[who], round = (points, material, z) => { const m = turned(softened(points, 0.07), material); m.rotation.x = Math.PI / 2; m.position.z = z; return m; };
+  return group(
+    round([[0, 0], [0.3, 0], [0.3, 0.4], [0, 0.4]], white(), 0),
+    round([[0, 0], [0.56, 0], [0.64, 0.1], [0.64, 0.2], [0.5, 0.33], [0, 0.36]], gloss(look.main), 0.36),
+    round([[0, 0], [0.3, 0], [0.3, 0.1], [0.2, 0.15], [0, 0.16]], gloss(look.trim), 0.68),
+  );
+}
+/** The clip between a strap and a pass. The strap ends at (0, 0), and the loop at the bottom goes through the hole in the pass. */
+export function clip() {
+  const steel = new THREE.MeshPhysicalMaterial({ color: '#eef6f9', metalness: 0.62, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.5 });
+  const clamp = mesh(new THREE.CapsuleGeometry(0.19, 0.46, 24, 64), steel, [0, -0.17, 0], [0, 0, Math.PI / 2]), stud = mesh(ball(0.12), steel, [0, -1, 0.08]); stud.scale.z = 0.5;
+  return group(clamp, mesh(cylinder(0.085, 0.085, 0.2), steel, [0, -0.42, 0]), mesh(new THREE.TorusGeometry(0.17, 0.055, 24, 72), steel, [0, -0.62, 0.02]), mesh(box(0.34, 0.7, 0.09, 0.045), gloss('#f7fcfa'), [0, -1.01, 0]), stud);
 }
 /** The same, with both feet on y = 0. */
 export const standing = (who, size) => { const f = figure(who); f.scale.setScalar(size); f.position.y = FEET * size; return group(f); };
