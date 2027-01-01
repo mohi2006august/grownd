@@ -37,10 +37,11 @@
         <meta name="twitter:card" content="summary_large_image">
     }
     @await RenderSectionAsync("Head", required: false)
-    <link rel="icon" href="~/favicon.ico" sizes="32x32">
-    <link rel="icon" href="~/img/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="~/img/icon-192.png" type="image/png" sizes="192x192">
-    <link rel="apple-touch-icon" href="~/img/apple-touch-icon.png">
+    @* Google's results show one of these. Google takes no SVG and recommends more than 48 pixels, so the large PNG comes first. It also keeps its copy of an address for weeks: with the version in it, a new logo is a new address. *@
+    <link rel="icon" href="~/img/icon-192.png" type="image/png" sizes="192x192" asp-append-version="true">
+    <link rel="icon" href="~/favicon.ico" sizes="32x32" asp-append-version="true">
+    <link rel="icon" href="~/img/favicon.svg" type="image/svg+xml" sizes="any" asp-append-version="true">
+    <link rel="apple-touch-icon" href="~/img/apple-touch-icon.png" asp-append-version="true">
     <link rel="manifest" href="~/site.webmanifest">
     <meta name="apple-mobile-web-app-title" content="GROWND">
     <link rel="preload" href="~/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>

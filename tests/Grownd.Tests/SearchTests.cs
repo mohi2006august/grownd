@@ -127,7 +127,8 @@ public class SearchTests(TestSite site) : IClassFixture<TestSite>
     {
         using var visitor = site.NewVisitor();
         var links = Regex.Matches((await visitor.OpenAsync("/")).Html, "<link rel=\"(?:icon|apple-touch-icon|manifest)\" href=\"([^\"]+)\"").Select(link => link.Groups[1].Value).ToList();
-        Assert.Equal(["/favicon.ico", "/img/favicon.svg", "/img/icon-192.png", "/img/apple-touch-icon.png", "/site.webmanifest"], links);
+        Assert.Equal(["/img/icon-192.png", "/favicon.ico", "/img/favicon.svg", "/img/apple-touch-icon.png", "/site.webmanifest"], links.Select(link => link.Split('?')[0])); // the PNG first, for Google
+        Assert.All(links.SkipLast(1), link => Assert.Matches(@"\?v=[\w-]{20,}$", link)); // changes with the picture, so nobody keeps the old one
         foreach (var link in links)
             Assert.Equal(HttpStatusCode.OK, (await visitor.AskForHeadersAsync(link)).Status);
 
