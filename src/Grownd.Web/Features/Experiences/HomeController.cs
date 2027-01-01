@@ -55,7 +55,7 @@ public class HomeController(IOptions<SiteOptions> site, IReadOnlyList<Activity> 
             .. ExperienceCatalogue.All.Select(e => Line($"/experiences/{e.Slug}", e.Name, e.Summary)), "",
             "## More about GROWND", "",
             Line("/about", "About GROWND", "The story, mission, vision and values, and the team."),
-            Line("/experiences#questions", "Questions and answers", "Ages, activities, schools and how to enquire."),
+            Line("/experiences#questions", "Questions and answers", "Ages, activities, clubs and workshops, schools and how to enquire."),
             Line(safety.Address, "Safety", safety.AreReady ? "How GROWND keeps children safe." : "What parents and schools should ask before they say yes."),
             Line("/enquire", "Contact for parents", "The enquiry form. Nothing is booked or paid for on the website."),
             Line("/enquire/schools", "Contact for schools", "The enquiry form for schools and organisations."),

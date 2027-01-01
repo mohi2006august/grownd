@@ -40,10 +40,11 @@ They live in `src/Grownd.Web/appsettings.json`. Passwords never go in there: on 
 |---|---|
 | `ConnectionStrings:Grownd` | The MySQL database. Blank means a preview without enquiries |
 | `Site:Url` | The address of the website, such as `https://www.example.co.uk`. Links in emails start with it, so the site does not start without it once there is a database |
-| `Site:ContactEmail`, `Site:ContactPhone` | Shown in the footer, next to the enquiry forms and on the error page. Blank ones are hidden |
+| `Site:ContactName`, `Site:ContactPhone`, `Site:ContactEmail` | Whom visitors ask for, and how to reach them: under "Contact" at the foot of every page. The phone number and the email address are also next to the enquiry forms, on the privacy page and on the error page. Blank ones are hidden. This code is public, so a person's details belong in the local file or in the server's settings, not in here |
 | `Site:Instagram` | GROWND's own page on Instagram. Linked at the foot of every page, and named in the facts for search engines. Blank hides it |
 | `Site:ReplyTime` | How quickly GROWND usually replies, such as `within two working days`. Shown next to the forms and on the thank-you pages. Blank says nothing about it |
-| `Site:CompanyDetails` | The company's registered name and number, where it is registered, and its registered office, which the law wants on a company's website. Shown in the footer and on the privacy page |
+| `Site:CompanyName` | The company's registered name, letter by letter as at Companies House. Stands after the © at the foot of every page, and on the privacy page. Blank says GROWND |
+| `Site:CompanyDetails` | What else the law wants on a company's website: where it is registered, its number and its registered office. Follows the name in both places |
 | `Site:HideFromSearch` | `true` asks Google and the others not to list the website yet. For before launch day |
 | `Enquiries:KeepCompletedForMonths`, `KeepOpenForMonths` | How long an enquiry is kept after it was completed, and after the last change to one that nobody completes. Then it is deleted. The privacy page shows the same numbers |
 | `Enquiries:BusyHour`, `MostPerConnection`, `MostPerDay` | The limits against robots (see "Robots and wrong answers"). With that many enquiries in an hour, everyone gets a small question. The other two are the most that one internet connection and the whole website can send in a day |
@@ -114,7 +115,8 @@ Everything below is inside `src/Grownd.Web/`, unless it starts with `tools/`.
 | Single activities, for "Find an Experience" | `Features/Experiences/Activity.cs` |
 | The Services page, with the questions and answers | `Views/Experiences/Index.cshtml` |
 | Home, About and Privacy text | `Views/Home/` |
-| The page of an experience | `Views/Experiences/`: `Events.cshtml` for Special Science Events, `Schools.cshtml` for School Programmes and `Details.cshtml` for the rest. `Page` in the catalogue says which one it is |
+| The page of an experience | `Views/Experiences/`: `Workshops.cshtml` with the eight adventures, `Clubs.cshtml` for After-School STEM Clubs, `Events.cshtml` for Special Science Events, and `Schools.cshtml` with "Partner with GROWND". `Page` in the catalogue says which one it is |
+| "Club or workshop?", on the pages of both | `Views/Shared/_ClubOrWorkshop.cshtml` |
 | The team: names, roles, photos and a few words | `Features/Team/TeamMember.cs`, with the photos in `wwwroot/img/team`. They are a part of the About page, `Views/Home/_Team.cshtml` |
 | The answers about safety, the person responsible for safeguarding and the policies | `Features/Safety/SafetyAnswers.cs`. The page is `Views/Home/Safety.cshtml` |
 | Enquiry form fields and error messages | `Features/Enquiries/EnquiryForm.cs`, and their order in `Views/Shared/_EnquiryForm.cshtml` |
@@ -124,18 +126,19 @@ Everything below is inside `src/Grownd.Web/`, unless it starts with `tools/`.
 | The rules for passwords, phone codes and signing in | `Features/Accounts/`, starting with `AccountsSetup.cs` |
 | Which scripts the browser may run | `Program.cs`, and `PageScripts.cs` for the line that is written into every page. An attribute such as `onclick` does nothing |
 | Dashboard pages | `Areas/Admin/`, with their look in `wwwroot/css/admin.css` |
-| Logo | `Views/Shared/_Logo.cshtml`, `wwwroot/img/favicon.svg`, `wwwroot/favicon.ico` and `wwwroot/img/apple-touch-icon.png` |
+| Logo | `Views/Shared/_Logo.cshtml`, `wwwroot/img/logo-light.svg` (with its line of text, for the dark footer), `wwwroot/img/favicon.svg`, `wwwroot/favicon.ico` and `wwwroot/img/apple-touch-icon.png` |
 | The picture shown when someone shares a link | `wwwroot/img/share.jpg`, 1200 × 630 |
 | Colours, type and layout | `wwwroot/css/site.css` (tokens at the top) |
 | The film at the top of the home page | `wwwroot/video/`: `city` for wide screens and `city-tall` for upright ones, each with its first moment as a picture. `Views/Home/Index.cshtml` shows it and `wwwroot/js/home.js` plays it. It was filmed from the city that scrolled there until commit 15d14bd, with pictures from `city.js` and `hills.js` in `tools/render-stills/` |
-| The island of each experience by day, by night, for phones, from afar and from close by, and the small scenes on their pages | `tools/render-stills/worlds.js`, then run `node tools/render-stills/server.js` and open http://localhost:5199/city.html?only=worlds&save |
+| The island of each experience by day, by night, for phones, from afar and from close by, and the other objects on their pages | `tools/render-stills/worlds.js`, then run `node tools/render-stills/server.js` and open http://localhost:5199/city.html?only=worlds&save |
+| One object for each workshop adventure and for each step of the clubs, and the jigsaw of a partnership | `tools/render-stills/themes.js`, then open http://localhost:5199/city.html?only=themes&save with the server above running |
 | The astronauts that stand in for the team | `tools/render-stills/crew.js`, then open http://localhost:5199/city.html?only=team&save with the server above running |
 | 3D objects on the other pages | `tools/render-stills/objects.js`, then open http://localhost:5199 with the server above running |
 | Small floating objects | `tools/render-stills/props.js`, then open http://localhost:5199/?only=props with the server above running. Pages place them with `Views/Shared/_Prop.cshtml` |
 
-An entry in `ExperienceCatalogue` is a page, a card on the home page, an island on the Services page, and a choice in the forms. A new one needs its pictures in `wwwroot/img/worlds`, and the sky on the Services page is laid out for three islands (`.islands` in `site.css`). The website copies the names to the `Services` table each time it starts, and keeps the names of old ones for the enquiries that came in about them.
+An entry in `ExperienceCatalogue` is a page, a card on the home page, an island on the Services page, and a choice in the forms. A new one needs a page in `Views/Experiences` and its pictures in `wwwroot/img/worlds`, and the sky on the Services page is laid out for four islands (`.islands` in `site.css`). The website copies the names to the `Services` table each time it starts, and keeps the names of old ones for the enquiries that came in about them.
 
-Only put in what GROWND offers now. Anything that is still being planned stays off the website until GROWND has confirmed it. Themes, age groups and dates are not fixed yet, so the page of every experience asks people to get in touch about them.
+Only put in what GROWND offers now. Anything that is still being planned stays off the website until GROWND has confirmed it. Age groups, lengths, dates and prices are not on the website yet, and neither are the names of partner schools. Every page asks people to get in touch about them, and nothing is booked or paid for online.
 
 "Find an Experience", with its filters for age, type, category and location, appears on the Services page as soon as the list in `Activity.cs` has its first activity. Each activity gets a page of its own. Add one only when GROWND has confirmed its age group, duration and location.
 
@@ -162,8 +165,8 @@ The same container runs on any other host. It trusts the proxy in front of it to
 
 ## Not finished yet
 
-- These wait for GROWND: the ages, dates and areas of the experiences, the first activities, five of the nine answers under Questions and answers (the ones that are `null` stay off the page), and the names, roles, photos and a few words for the team. Until then the About page shows three astronauts.
-- The privacy page is written, and GROWND has to read and approve it. It says "Draft" until `Site:CompanyDetails` and `Site:ContactEmail` are filled in.
+- These wait for GROWND: the ages, dates and areas of the experiences, the first activities, five of the eleven answers under Questions and answers (the ones that are `null` stay off the page), and the names, roles, photos and a few words for the team. Until then the About page shows three astronauts.
+- The privacy page is written, and GROWND has to read and approve it. It says "Draft" until `Site:CompanyName`, `Site:CompanyDetails` and `Site:ContactEmail` are filled in.
 - The Safety page waits for GROWND's answers about checks, safeguarding, first aid and insurance.
 
 ## Licences

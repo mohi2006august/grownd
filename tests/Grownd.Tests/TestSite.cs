@@ -50,9 +50,9 @@ public class TestSite : IAsyncLifetime
     /// <summary>What GROWND fills in before launch day.</summary>
     protected virtual string[] Details =>
     [
-        "--Site:ContactPhone=020 7946 0000", "--Site:ContactEmail=hello@grownd.test", "--Site:ReplyTime=within two working days",
+        "--Site:ContactName=Sam Example", "--Site:ContactPhone=020 7946 0000", "--Site:ContactEmail=hello@grownd.test", "--Site:ReplyTime=within two working days",
         "--Site:Instagram=https://www.instagram.com/example/",
-        "--Site:CompanyDetails=Example Ltd, registered in England and Wales, number 01234567. Registered office: 1 Example Street, London SE1 1AA.",
+        "--Site:CompanyName=Example Ltd", "--Site:CompanyDetails=Registered in England and Wales, number 01234567. Registered office: 1 Example Street, London SE1 1AA.",
     ];
 
     public virtual async ValueTask InitializeAsync()

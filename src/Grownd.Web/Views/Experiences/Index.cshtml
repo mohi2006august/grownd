@@ -1,18 +1,20 @@
 @model (IReadOnlyList<Activity> Activities, ActivityFilter Filter)
 @{
-    ViewData["Title"] = "Services: STEM workshops, events and schools";
+    ViewData["Title"] = "Services: STEM clubs, workshops, events and schools";
     ViewData["Description"] = "Opportunities for children to explore science, technology and creativity through hands-on activities, exciting experiments and interactive challenges.";
     // The questions that GROWND wants to answer here. One without an answer stays off the page until there is one.
     var questions = new (string Question, string? Answer)[]
     {
         ("What age groups are GROWND experiences designed for?", "Our experiences are designed primarily for children and young people, ages 4 to 16. Tell us the ages in your group, and we’ll talk through what suits them."),
-        ("What types of STEM activities do you offer?", "Interactive STEM workshops, special science events and school programmes, with practical activities, experiments and creative problem-solving challenges."),
+        ("What types of STEM activities do you offer?", "Themed STEM workshops, after-school STEM clubs, special science events and school programmes, with practical activities, experiments and creative problem-solving challenges."),
+        ("What is the difference between a club and a workshop?", "An after-school club is a weekly session at a partner primary school, for a whole term. Parents enrol term by term. A workshop is a single adventure with one exciting theme, such as space, dinosaurs or ice. It can be organised for schools, community groups and special events."),
+        ("How can my child join an after-school club?", "The clubs take place at partner primary schools, and parents enrol their children for the upcoming school term. Fill in our enquiry form, tell us which school your child goes to, and our team will get in touch."),
         ("What locations do you cover?", null),
         ("Do you provide the materials and equipment?", null),
         ("How many children can participate?", null),
         ("What safety measures are in place?", null),
         ("How do I enquire about an experience?", "Fill in our enquiry form. Tell us a little about what you’re looking for, and our team will get in touch to discuss suitable GROWND experiences."),
-        ("Do you offer programmes for schools?", "Our school programmes are opportunities for schools and educational organisations to bring engaging STEM experiences into their learning environments. Tell us about your school and the type of programme you’re exploring, and we’ll talk through formats and dates."),
+        ("Do you offer programmes for schools?", "Our school programmes are opportunities for schools and educational organisations to bring engaging STEM experiences into their learning environments. Tell us about your school and the type of programme you’re exploring, and we’ll talk through formats and dates. Primary schools can also become partners for an after-school club: the school provides the venue, parents enrol their children, and GROWND delivers and manages the programme."),
         ("What happens if I need to change or cancel a booking?", null),
     };
     var answered = questions.Where(q => q.Answer is not null).ToList();
@@ -29,7 +31,7 @@
     <ul class="islands">
         @foreach (var (i, e) in ExperienceCatalogue.All.Index())
         {
-            <li><a href="/experiences/@e.Slug"><img src="~/img/worlds/@(e.World)-far.webp" srcset="/img/worlds/@(e.World)-far-small.webp 569w, @(i == 0 ? $"/img/worlds/{e.World}-far-medium.webp 746w, " : null)/img/worlds/@(e.World)-far.webp 1138w" sizes="(max-width: 61.25em) @(i == 0 ? 97 : 48)vw, @(i == 0 ? 42 : 31)vw" width="1138" height="881" alt="@e.WorldAlt.Split(':')[0]" aria-hidden="true" draggable="false" fetchpriority="@(i == 0 ? "high" : null)" style="view-transition-name: art-@e.Slug"><span class="button">@e.Name</span></a></li>
+            <li><a href="/experiences/@e.Slug"><img src="~/img/worlds/@(e.World)-far.webp" srcset="/img/worlds/@(e.World)-far-small.webp 569w, /img/worlds/@(e.World)-far.webp 1138w" sizes="(max-width: 61.25em) 50vw, @(i < 2 ? 32 : 24)vw" width="1138" height="881" alt="@e.WorldAlt.Split(':')[0]" aria-hidden="true" draggable="false" fetchpriority="@(i < 2 ? "high" : null)" style="view-transition-name: art-@e.Slug"><span class="button">@e.Name</span></a></li>
         }
     </ul>
     <img class="bank" src="~/img/worlds/clouds.webp" width="2392" height="429" alt="A bank of soft white clouds" aria-hidden="true">

@@ -1,0 +1,73 @@
+@model Experience
+@{
+    ViewData["Title"] = Model.Title;
+    ViewData["Description"] = "Eight themed STEM workshops for children, from Mission: Space to Jurassic Explorers. Each one turns a scientific idea into a hands-on adventure.";
+    var adventures = new[]
+    {
+        ("body", "mint", "A shiny heart that wears a stethoscope", "Operation: Human Body", "Become little doctors and scientists as you investigate how the human body works."),
+        ("chemists", "periwinkle", "A large flask that foams over beside two small ones", "Mad Chemists", "Mix, fizz, bubble and explore the fascinating world of chemistry through exciting experiments."),
+        ("space", "navy", "A rocket that lifts off past a ringed planet and stars", "Mission: Space", "Become astronauts, explore planets and take on your own rocket-building challenge."),
+        ("jurassic", "lime", "A friendly dinosaur with a long neck, and a spiral fossil", "Jurassic Explorers", "Travel back in time to discover dinosaurs, fossils and prehistoric mysteries."),
+        ("mystery", "sky", "A magnifying glass with a detective’s hat, over a fingerprint", "The Great Science Mystery", "Become scientific detectives, investigate clues and solve a mystery using science."),
+        ("earth", "sorbet", "A volcano cut open to show the lava inside", "Earth Explorers", "Discover volcanoes, rocks, earthquakes and the incredible forces that shape our planet."),
+        ("inventors", "aqua", "An invention with gears, a handle, a light bulb and a bubbling pipe", "Inventors’ Workshop", "Design, build and test your own creations using engineering and creative thinking."),
+        ("ice", "navy", "A giant snow crystal on melting ice cubes", "The Science of Ice", "Explore freezing, melting, crystals and surprising transformations."),
+    };
+    string[] rules =
+    [
+        "Each workshop focuses on a particular theme.", "Children participate in practical, guided activities.", "Sessions combine experiments, demonstrations and creative challenges.",
+        "Activities are adapted to the children’s age group.", "Workshops can be organised for schools, community groups and special events.",
+    ];
+}
+@section Head { @Facts.Service(Model) }
+<section class="page-hero world tone-aqua">
+    <div class="wrap">
+        <div>
+            <partial name="_Trail" model='new[] { ("/experiences", "Services"), ($"/experiences/{Model.Slug}", Model.Name) }' />
+            <h1>@Model.Name</h1>
+            <p class="slogan">Not your usual science lesson!</p>
+            <p class="lead">Our workshops turn fascinating scientific ideas into unforgettable <span class="unbroken">hands-on</span> experiences.</p>
+            <p class="actions"><a class="button large" href="#enquire">Get in Touch</a></p>
+        </div>
+        <div class="island">
+            <partial name="_Cloud" model='"behind"' />
+            <picture>
+                <source media="(max-width: 43.75em)" srcset="/img/worlds/lab-phone.webp">
+                <img src="~/img/worlds/lab.webp" width="1674" height="1189" alt="@Model.WorldAlt" fetchpriority="high" style="view-transition-name: art-@Model.Slug">
+            </picture>
+            <partial name="_Cloud" model='"before"' />
+        </div>
+    </div>
+</section>
+
+<section class="wrap band">
+    <h2 class="big">Our workshop adventures</h2>
+    <p class="lead measure">Each workshop is built around an exciting theme where children get to experiment, create, investigate and discover science for themselves.</p>
+    <ul class="adventures">
+        @foreach (var (picture, tone, alt, title, text) in adventures)
+        {
+            <li class="tone-@tone"><img src="/img/themes/@(picture).webp" width="632" height="632" alt="@alt" loading="lazy"><div><h3>@title</h3><p>@text</p></div></li>
+        }
+    </ul>
+</section>
+
+<section class="night evening">
+    <div class="wrap band">
+        <img src="~/img/worlds/lab-dark.webp" width="1674" height="1189" alt="The same island after dark: the telescope, the flask and the windows glow" loading="lazy">
+        <div>
+            <h2 class="big-words">How our workshops work</h2>
+            <ul class="lights sentences">
+                @foreach (var rule in rules)
+                {
+                    <li>@rule</li>
+                }
+            </ul>
+            <p class="ask">Want to bring a GROWND workshop to your school or event?</p>
+            <p><a class="button light" href="#enquire">Let’s make it happen!</a></p>
+        </div>
+    </div>
+</section>
+
+<partial name="_ClubOrWorkshop" model="Model.Slug" />
+
+<partial name="_Enquire" model="new ParentEnquiryForm { Experience = Model.Slug }" />

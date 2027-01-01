@@ -16,6 +16,13 @@
         new Detail("Space and staffing", "Where it takes place, how long we need to set up, and who is in the room."),
         new Detail("Price, dates and numbers", "All of it clear before you decide."),
     };
+    // Each stands on a piece of the jigsaw, in this order.
+    var partners = new[]
+    {
+        ("mint", "Your school", "Provides the venue and partnership."),
+        ("teal", "GROWND", "Delivers and manages the programme."),
+        ("periwinkle", "Parents", "Enrol their children for the upcoming school term."),
+    };
 }
 @section Head { @Facts.Service(Model) }
 <section class="page-hero world tone-mint">
@@ -49,6 +56,23 @@
         {
             <div class="tone-@tone"><partial name="_Prop" model='(picture, "in-corner")' /><div><h3>@title</h3><p>@text</p></div></div>
         }
+    </div>
+</section>
+
+<section class="wrap band">
+    <div class="partners tone-sky">
+        <div class="statement">
+            <h2>Partner with GROWND</h2>
+            <p class="lead">For headteachers and school administrators: after-school clubs can be organised as ongoing school partnership programmes. This is who does what.</p>
+        </div>
+        <img src="~/img/themes/partners.webp" width="1535" height="744" alt="Three pieces of a jigsaw that fit together: a school on the first, a small astronaut with a plant in a flask on the second, a clipboard and a school bag on the third" loading="lazy">
+        <div class="roles">
+            @foreach (var (piece, who, what) in partners)
+            {
+                <div style="--piece: var(--@piece)"><h3>@who</h3><p>@what</p></div>
+            }
+        </div>
+        <p class="actions"><a class="button large" href="/enquire/schools?about=after-school-clubs">Partner with us</a> <a class="button large quiet" href="/experiences/after-school-clubs">How the clubs work</a></p>
     </div>
 </section>
 

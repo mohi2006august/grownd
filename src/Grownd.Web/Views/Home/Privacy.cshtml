@@ -5,22 +5,23 @@
     ViewData["Title"] = "Privacy notice";
     ViewData["Description"] = "What GROWND stores when you send an enquiry, what it is used for, who can see it, how long we keep it, and how to have it corrected or deleted.";
     var (months, openMonths) = (Enquiries.Value.KeepCompletedForMonths, Enquiries.Value.KeepOpenForMonths);
-    var (company, email, phone) = (Site.Value.CompanyDetails, Site.Value.ContactEmail, Site.Value.ContactPhone);
+    var (company, details, email, phone) = (Site.Value.CompanyName, Site.Value.CompanyDetails, Site.Value.ContactEmail, Site.Value.ContactPhone);
+    var missing = new[] { company == "" || details == "" ? "company details" : "", email == "" ? "email address" : "" }.Where(part => part != "").ToList();
 }
 <div class="wrap band prose">
-    @if (company == "" || email == "")
+    @if (missing.Count > 0)
     {
-        <p class="preview-note"><strong>Draft.</strong> GROWND’s company details and email address still have to be added to this page.</p>
+        <p class="preview-note"><strong>Draft.</strong> This page still needs GROWND’s @string.Join(" and ", missing).</p>
     }
     <partial name="_Trail" model='new[] { ("/privacy", "Privacy") }' />
     <h1>Privacy notice</h1>
     <p class="lead">What we collect when you send an enquiry, and what we do with it.</p>
 
     <h2>Who we are</h2>
-    <p>GROWND is responsible for the information you send us through this website. @company</p>
+    <p>@(company == "" ? "GROWND" : company) is responsible for the information you send us through this website. @details</p>
     @if (email != "")
     {
-        <p>For anything about your information, write to <a href="mailto:@email">@email</a>@if (phone != "") { <text> or call <a href="tel:@phone.Replace(" ", "")">@phone</a></text> }.</p>
+        <p>For anything about your information, write to <a href="mailto:@email">@email</a>@if (phone != "") { <text> or call <a class="unbroken" href="tel:@phone.Replace(" ", "")">@phone</a></text> }.</p>
     }
 
     <h2>What we ask for</h2>

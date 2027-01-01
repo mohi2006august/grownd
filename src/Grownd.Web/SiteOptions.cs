@@ -5,6 +5,9 @@ public class SiteOptions
 {
     /// <summary>The public address, such as https://www.example.co.uk. Links in emails start with it.</summary>
     public string Url { get; set; } = "";
+
+    /// <summary>Whom visitors ask for: the first line of the contact details at the foot of every page.</summary>
+    public string ContactName { get; set; } = "";
     public string ContactEmail { get; set; } = "";
     public string ContactPhone { get; set; } = "";
 
@@ -14,7 +17,10 @@ public class SiteOptions
     /// <summary>How quickly GROWND usually replies, worded to follow "usually", such as "within two working days".</summary>
     public string ReplyTime { get; set; } = "";
 
-    /// <summary>What the law wants on a company's website: its registered name and number, where it is registered, and its registered office. In the footer and on the privacy page.</summary>
+    /// <summary>The company's registered name, letter by letter as at Companies House. It stands after the © in the footer and on the privacy page. Blank says GROWND.</summary>
+    public string CompanyName { get; set; } = "";
+
+    /// <summary>What else the law wants on a company's website: where it is registered, its number and its registered office. In the same two places.</summary>
     public string CompanyDetails { get; set; } = "";
 
     /// <summary>True until launch day: asks Google and the others not to list the website yet.</summary>

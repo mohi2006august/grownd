@@ -1,0 +1,31 @@
+@* What makes a club different from a workshop. It is on the pages of both, and the model is the slug of the page that it is on. *@
+@model string
+@{
+    // On its own page, a button leads to the form. On the page of the other, it leads to its own page.
+    var kinds = new (string Slug, string Form, string Ask, Detail[] Facts)[]
+    {
+        ("after-school-clubs", "/enquire?about=after-school-clubs", "Enquire as a parent", [new("How often", "Every week, for a whole term"), new("Where", "At a partner primary school"), new("What it’s about", "Different STEM topics"), new("How to join", "Parents enrol term by term")]),
+        ("stem-workshops", "#enquire", "Get in Touch", [new("How often", "Once, as a single adventure"), new("Where", "At your school, community group or event"), new("What it’s about", "One exciting theme"), new("How to join", "Pick a theme and get in touch")]),
+    };
+}
+<section class="wrap band">
+    <h2 class="big">Club or workshop?</h2>
+    <p class="lead measure">Either way, science is something children experience, explore and enjoy, not just something they read about.</p>
+    <div class="compare">
+        @foreach (var (slug, form, ask, facts) in kinds)
+        {
+            var e = ExperienceCatalogue.Find(slug)!;
+            <div class="tone-@e.Tone">
+                <img src="~/img/@(e.Image).webp" width="@e.ImageWidth" height="@e.ImageHeight" alt="@e.ImageAlt" loading="lazy">
+                <h3>@e.Name</h3>
+                <dl>
+                    @foreach (var fact in facts)
+                    {
+                        <div><dt>@fact.Title</dt><dd>@fact.Text</dd></div>
+                    }
+                </dl>
+                <p><a class="button" href="@(slug == Model ? form : $"/experiences/{slug}")">@(slug == Model ? ask : e.Link)</a></p>
+            </div>
+        }
+    </div>
+</section>

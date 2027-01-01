@@ -171,7 +171,7 @@ public class Program
         // Addresses that people guess lead to the page they mean.
         foreach (var (guess, page) in new[]
         {
-            ("/home", "/"), ("/index.html", "/"), ("/services", "/experiences"), ("/workshops", "/experiences/stem-workshops"), ("/events", "/experiences/science-events"), ("/schools", "/experiences/schools"),
+            ("/home", "/"), ("/index.html", "/"), ("/services", "/experiences"), ("/workshops", "/experiences/stem-workshops"), ("/clubs", "/experiences/after-school-clubs"), ("/after-school-clubs", "/experiences/after-school-clubs"), ("/events", "/experiences/science-events"), ("/schools", "/experiences/schools"),
             ("/faq", "/experiences#questions"), ("/about-us", "/about"), ("/contact", "/enquire"), ("/contact-us", "/enquire"), ("/privacy-policy", "/privacy"),
         })
             app.MapGet(guess, () => Results.Redirect(page, permanent: true));

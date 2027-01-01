@@ -88,6 +88,17 @@ public class SearchTests(TestSite site) : IClassFixture<TestSite>
     }
 
     [Fact]
+    public async Task No_picture_is_missing()
+    {
+        using var visitor = site.NewVisitor();
+        var pictures = (await ListedAsync(visitor)).SelectMany(page => Regex.Matches(page.Html, "<(?:img|source|video) [^>]+>"))
+            .SelectMany(tag => Regex.Matches(tag.Value, "(?<=(?:src|srcset|poster)=\"|, )/[^\" ,]+")).Select(address => address.Value).Distinct().ToList();
+        Assert.True(pictures.Count >= 60, $"Only {pictures.Count} pictures were found.");
+        foreach (var picture in pictures)
+            Assert.Equal((picture, HttpStatusCode.OK), (picture, (await visitor.AskForHeadersAsync(picture)).Status));
+    }
+
+    [Fact]
     public async Task Says_who_GROWND_is_and_what_it_offers()
     {
         using var visitor = site.NewVisitor();
@@ -95,9 +106,9 @@ public class SearchTests(TestSite site) : IClassFixture<TestSite>
         var company = Facts(home)["Organization"].Single();
         Assert.Equal(("GROWND", $"{Address}/", "hello@grownd.test", "020 7946 0000"), (Say(company, "name"), Say(company, "url"), Say(company, "email"), Say(company, "telephone")));
         Assert.Contains(Say(company, "description"), home.Text);
-        Assert.Contains(Say(company, "slogan"), home.Text);
-        await FollowAsync(visitor, Say(company, "logo").Replace(Address, ""));
+        Assert.Contains($"alt=\"GROWND. {Say(company, "slogan")}\"", home.Html); // the line belongs to the logo in the footer
         Assert.Contains($"<a href=\"{Say(company, "sameAs")}\">GROWND on Instagram</a>", home.Html);
+        await FollowAsync(visitor, Say(company, "logo").Replace(Address, ""));
         Assert.Equal(("GROWND", $"{Address}/"), Facts(home)["WebSite"].Select(website => (Say(website, "name"), Say(website, "url"))).Single());
 
         foreach (var experience in ExperienceCatalogue.All)

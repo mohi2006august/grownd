@@ -1,0 +1,70 @@
+@model Experience
+@{
+    ViewData["Title"] = Model.Title;
+    ViewData["Description"] = "Weekly after-school STEM clubs at partner primary schools, for a whole term: experiments, building, coding, nature and puzzles. Parents enrol term by term.";
+    var steps = new[]
+    {
+        ("school", "A primary school with a bell tower", "School Partnerships", "We collaborate with primary schools to bring GROWND STEM clubs to their premises."),
+        ("enrol", "A clipboard with ticks on it, and a pencil", "Termly Enrolment", "Parents enrol their children for the upcoming school term, with places available to participating pupils."),
+        ("weekly", "Two school bags below a board that fills up week by week", "Weekly Adventures", "Children attend regular sessions after school, exploring different STEM topics through practical experiments, creative projects and challenges."),
+        ("discover", "Two small astronauts beside the tower of blocks they have built", "Learn, Create & Discover", "Every session encourages curiosity, teamwork, creativity and problem-solving."),
+    };
+    string[] experiences =
+    [
+        "Science experiments and investigations", "Engineering and construction challenges", "Creative technology and coding activities",
+        "Nature, biology and environmental discoveries", "Puzzles, teamwork and innovation challenges",
+    ];
+}
+@section Head { @Facts.Service(Model) }
+<section class="page-hero world tone-sage">
+    <div class="wrap">
+        <div>
+            <partial name="_Trail" model='new[] { ("/experiences", "Services"), ($"/experiences/{Model.Slug}", Model.Name) }' />
+            <h1>@Model.Name</h1>
+            <p class="slogan">Big ideas. Little scientists. Endless possibilities.</p>
+            <p class="lead">GROWND partners with primary schools to bring exciting, <span class="unbroken">hands-on</span> STEM experiences directly to their school communities.</p>
+            <p class="actions"><a class="button large" href="#enquire">Partner with us</a> <a class="button large quiet" href="/enquire?about=@Model.Slug">Enquire as a parent</a></p>
+        </div>
+        <div class="island">
+            <partial name="_Cloud" model='"behind"' />
+            <picture>
+                <source media="(max-width: 43.75em)" srcset="/img/worlds/club-phone.webp">
+                <img src="~/img/worlds/club.webp" width="1636" height="1226" alt="@Model.WorldAlt" fetchpriority="high" style="view-transition-name: art-@Model.Slug">
+            </picture>
+            <partial name="_Cloud" model='"before"' />
+        </div>
+    </div>
+</section>
+
+<section class="wrap band">
+    <h2 class="big">How it works</h2>
+    <p class="lead measure">We work with schools to organise <span class="unbroken">after-school</span> clubs where children can explore science, technology, engineering and mathematics in a fun, supportive and interactive environment.</p>
+    <ol class="plates">
+        @foreach (var (picture, alt, title, text) in steps)
+        {
+            <li><img src="/img/themes/@(picture).webp" width="632" height="632" alt="@alt" loading="lazy"><div><h3>@title</h3><p>@text</p></div></li>
+        }
+    </ol>
+</section>
+
+<section class="night evening">
+    <div class="wrap band">
+        <img src="~/img/worlds/club-dark.webp" width="1636" height="1226" alt="The same school in the evening, with light in its rooms, in the giant bulb and along the roof" loading="lazy">
+        <div>
+            <h2 class="big-words">What children get to experience</h2>
+            <p>Through weekly sessions delivered across the school term, children get to experiment, build, investigate and discover something new.</p>
+            <ul class="lights sentences">
+                @foreach (var experience in experiences)
+                {
+                    <li>@experience</li>
+                }
+            </ul>
+            <p class="ask">Interested in bringing GROWND to your school?</p>
+            <p><a class="button light" href="#enquire">Partner with us</a></p>
+        </div>
+    </div>
+</section>
+
+<partial name="_ClubOrWorkshop" model="Model.Slug" />
+
+<partial name="_Enquire" model="new SchoolEnquiryForm { Experience = Model.Slug }" />

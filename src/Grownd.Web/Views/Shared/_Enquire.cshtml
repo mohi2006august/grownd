@@ -36,7 +36,7 @@
             {
                 <p class="next-title">Rather not use a form?</p>
                 <p>
-                    @if (phone != "") { <text>Call us on <a href="tel:@phone.Replace(" ", "")">@phone</a></text> }
+                    @if (phone != "") { <text>Call us on <a class="unbroken" href="tel:@phone.Replace(" ", "")">@phone</a></text> }
                     @(email == "" ? "." : phone == "" ? "Write to us at" : "or write to")
                     @if (email != "") { <a href="mailto:@email">@email</a> }
                 </p>

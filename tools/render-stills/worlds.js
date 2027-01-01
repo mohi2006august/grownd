@@ -1,4 +1,4 @@
-// Three small islands, one for each experience, and the things that go with them.
+// Four small islands, one for each experience, and the things that go with them.
 // Everything stands on y = 0 and faces +z. One unit is about 75 pixels on a laptop.
 import { THREE, c, clay, gloss, lit, glass, ball, box, cylinder, at, loft, extrude, arch, pane, testTube, tree, random, mesh, group, rod, tube, turned, leaf } from './kit.js';
 import { school, bus, cloud } from './city.js';
@@ -6,9 +6,10 @@ import { standing, star } from './crew.js';
 import { gear, props } from './props.js';
 import * as lab from './objects.js';
 
-const TURN = -0.42, turnedBy = (object, turn = TURN) => { object.rotation.y = turn; return group(object); };
+const TURN = -0.42;
+export const turnedBy = (object, turn = TURN) => { object.rotation.y = turn; return group(object); };
 const chalk = () => clay(c.chalk), white = () => clay('#fbfdfc', 0.5), navy = () => clay(c.navy, 0.4);
-const sized = (object, size) => { object.scale.setScalar(size); return object; };
+export const sized = (object, size) => { object.scale.setScalar(size); return object; };
 /** Lamplight that falls on what stands around it. Only after dark. */
 const shine = (x, y, z, color, power, reach = 3) => { const l = new THREE.PointLight(color, power, reach, 1.6); l.position.set(x, y, z); l.userData.only = 'night'; return l; };
 const twoSided = (material) => { material.side = THREE.DoubleSide; return material; };
@@ -100,7 +101,7 @@ function marquee() {
 }
 
 /** A round-bottomed show: a flask that foams over. */
-function foaming() {
+export function foaming() {
   const shell = turned([[0, 0], [0.85, 0], [1.05, 0.1], [0.99, 0.34], [0.42, 1.72], [0.34, 1.92], [0.34, 2.28], [0.42, 2.34]], glass('#dff5f6', 0.12)); shell.renderOrder = 3;
   const brew = turned([[0, 0.05], [0.8, 0.05], [0.97, 0.14], [0.92, 0.34], [0.6, 1.1], [0, 1.1]], lit(c.aqua, c.aqua, 1.1, 0.06));
   const foam = [[0, 2.26, 0, 0.36], [0.3, 2.48, 0.1, 0.3], [-0.3, 2.5, 0, 0.32], [0.02, 2.78, 0.05, 0.36], [0.42, 2.15, 0.2, 0.22], [-0.46, 2.1, 0.18, 0.25], [-0.55, 1.72, 0.25, 0.18], [0.3, 2.92, 0, 0.2], [-0.27, 2.94, 0.1, 0.18], [0.1, 2.45, 0.36, 0.24], [0.56, 1.8, 0.2, 0.14], [-0.68, 1.42, 0.3, 0.12]]
@@ -167,7 +168,7 @@ export function fair(turn = -0.3) {
 
 /* ---------- the school ---------- */
 /** A pencil standing on its flat end. */
-function pencil(high, color, r = 0.07) {
+export function pencil(high, color, r = 0.07) {
   const six = (top, bottom, h) => new THREE.CylinderGeometry(top, bottom, h, 6), flat = (geometry) => { const g = geometry.toNonIndexed(); g.computeVertexNormals(); return g; };
   return group(mesh(flat(six(r, r, high)), clay(color, 0.5), [0, high / 2, 0]), mesh(cylinder(r * 0.42, r * 0.96, r * 1.5, 40), clay('#f1f6ee', 0.8), [0, high + r * 0.75, 0]), mesh(cylinder(0.004, r * 0.42, r * 0.95, 32), clay(c.navy, 0.5), [0, high + r * 1.97, 0]));
 }
@@ -178,7 +179,7 @@ function bed(count) {
   return g;
 }
 /** The school of the city, closer up, with sunlight for power on one wing. */
-function building() {
+export function building() {
   const g = school(); g.children[0].rotation.y = 0;
   const slope = Math.atan2(0.52, 0.62), roof = new THREE.Group(); roof.position.set(1.05, 1.26, 0.325); roof.rotation.x = slope;
   for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) roof.add(mesh(box(0.27, 0.025, 0.24, 0.01), gloss('#1f5f8c'), [(i - 1) * 0.3, 0.06, (j - 0.5) * 0.27]), mesh(box(0.005, 0.03, 0.23, 0.002), clay('#a9d4e6'), [(i - 1) * 0.3, 0.062, (j - 0.5) * 0.27]));
@@ -206,6 +207,7 @@ export function schoolyard(turn = -0.3) {
   for (const [from, to, count] of [[2.55, 3.55, 13], [-0.22, 0.62, 11]]) for (let i = 0; i < count; i++) { const p = rim(from + ((to - from) * i) / (count - 1), 0.955, 0); g.add(at(pencil(0.34 + (i % 2) * 0.05, crayons[i % 5], 0.06), p.x, 0, p.z, i)); }
   g.add(at(standing('dreamer', 0.2), -0.12, 0.05, 1.08, 0.3), at(standing('maker', 0.2), -1.5, 0, 0.98, -0.2), at(standing('explorer', 0.2), 3.55, 0, 0.42, 0.5));
   g.add(woods([[-3.7, -0.62, 1.05, 'cone', '#4f9f82'], [-3.1, -1.3, 1.25, 'ball', '#6fc0a0'], [-2.3, -1.72, 1.05, 'cloud', '#8fd0b0'], [-1.9, -0.82, 0.62, 'ball', '#a4d98f'], [2.75, -1.62, 1.2, 'ball', '#6fc0a0'], [3.4, -1.32, 0.85, 'cone', '#C9E76F'], [1.42, 2.32, 0.44, 'ball', '#7cc7a8'], [-0.72, 2.45, 0.42, 'ball', '#a4d98f'], [-3.6, 1.12, 0.6, 'cloud', '#7cc7a8']]));
+  g.add(shine(-2.5, 1.3, 1.5, '#8fe9ea', 2.2, 3), shine(0.38, 0.8, 0.5, '#f3ffdc', 1.8, 2.6), shine(0.5, 0.7, 2.2, '#f0fbd6', 1, 2.2), shine(2.1, 1.0, 2.3, '#f0fbd6', 1.5, 2.6), shine(3.3, 1.3, 0.2, '#a9bcff', 1.4, 2.2));
   return turnedBy(g, turn);
 }
 
@@ -241,8 +243,8 @@ function tubeRack() {
   return group(...[[-0.2, c.teal, 0.55], [0, c.lime, 0.74], [0.2, c.periwinkle, 0.46]].map(([x, color, fill], i) => at(testTube(0.07, 0.42, color, fill, { seed: i + 3, bubbles: 3 }), x, 0.03, 0)), mesh(box(0.62, 0.035, 0.22, 0.012), white(), [0, 0.02, 0]), mesh(box(0.62, 0.03, 0.18, 0.012), white(), [0, 0.25, 0]), ...[-0.3, 0.3].map((x) => mesh(box(0.035, 0.28, 0.2, 0.012), white(), [x, 0.14, 0])));
 }
 /** A round flask on its ring, and what comes out of it. */
-function boilingFlask() {
-  return group(mesh(ball(0.15, 40), lit(c.aqua, c.aqua, 1, 0.08), [0, 0.2, 0]), mesh(ball(0.18, 48), glass('#dff5f6', 0.18), [0, 0.21, 0]), mesh(cylinder(0.05, 0.05, 0.16, 32), glass('#dff5f6', 0.2), [0, 0.43, 0]), mesh(new THREE.TorusGeometry(0.1, 0.02, 12, 40), clay(c.teal), [0, 0.05, 0], [Math.PI / 2, 0, 0]), ...[[0, 0.58, 0, 0.075], [0.07, 0.68, 0.02, 0.055], [-0.05, 0.75, 0, 0.045], [0.02, 0.85, 0, 0.032]].map(([x, y, z, r], i) => mesh(ball(r, 24), lit(['#ffffff', c.mint][i % 2], '#cfeef0', 0.5, 0.05), [x, y, z])));
+export function boilingFlask(brew = c.aqua) {
+  return group(mesh(ball(0.15, 40), lit(brew, brew, 1, 0.08), [0, 0.2, 0]), mesh(ball(0.18, 48), glass('#dff5f6', 0.18), [0, 0.21, 0]), mesh(cylinder(0.05, 0.05, 0.16, 32), glass('#dff5f6', 0.2), [0, 0.43, 0]), mesh(new THREE.TorusGeometry(0.1, 0.02, 12, 40), clay(c.teal), [0, 0.05, 0], [Math.PI / 2, 0, 0]), ...[[0, 0.58, 0, 0.075], [0.07, 0.68, 0.02, 0.055], [-0.05, 0.75, 0, 0.045], [0.02, 0.85, 0, 0.032]].map(([x, y, z, r], i) => mesh(ball(r, 24), lit(['#ffffff', c.mint][i % 2], '#cfeef0', 0.5, 0.05), [x, y, z])));
 }
 /** The long table where things are tried out. */
 function bench() {
@@ -291,11 +293,8 @@ export function together() {
   const top = star(0.2); top.position.set(0, 1.82, 0.1); top.rotation.y = 0.2; g.add(top, at(standing('explorer', 0.3), -0.92, 0.1, 0.12, 0.42), at(standing('dreamer', 0.3), 0.94, 0.1, 0.02, -0.34));
   return turnedBy(g, 0);
 }
-/** The parts of the lab by themselves, each on a round plate. */
-const plate = (r, color) => group(mesh(cylinder(r, r + 0.06, 0.1, 96), clay(c.chalk), [0, 0.05, 0]), mesh(new THREE.TorusGeometry(r, 0.045, 16, 96), clay(color), [0, 0.1, 0], [Math.PI / 2, 0, 0]));
-export const dome = () => turnedBy(group(plate(1.72, c.lime), at(observatory(), 0, 0.1, 0)), -0.26);
-export const trial = () => turnedBy(group(plate(1.62, c.periwinkle), at(sized(tubeRack(), 2.75), -0.62, 0.1, -0.1, 0.16), at(sized(boilingFlask(), 2.75), 0.86, 0.1, 0.42), at(molecules(0.72, [c.teal, c.lime, c.periwinkle]), -0.92, 0.1, 0.98)), -0.3);
-export const wheels = () => turnedBy(group(plate(1.62, c.lime), at(clockwork(), -0.5, 0.1, 0.1)), -0.3);
+/** A round plate to stand on */
+export const plate = (r, color) => group(mesh(cylinder(r, r + 0.06, 0.1, 96), clay(c.chalk), [0, 0.05, 0]), mesh(new THREE.TorusGeometry(r, 0.045, 16, 96), clay(color), [0, 0.1, 0], [Math.PI / 2, 0, 0]));
 
 /** Before anything starts: a checklist taller than the crew, a first-aid case and goggles. For the Safety page. */
 export function check() {
@@ -306,6 +305,76 @@ export function check() {
   const goggles = group(lens(-0.21), lens(0.21), tube([[-0.36, 0, 0], [-0.44, 0.02, -0.2], [-0.2, 0.05, -0.46], [0.2, 0.05, -0.46], [0.44, 0.02, -0.2], [0.36, 0, 0]], 0.035, clay(c.teal), 120));
   goggles.rotation.x = -0.5;
   return turnedBy(group(plate(1.95, c.lime), list, at(standing('maker', 0.34), 1.14, 0.1, 0.5, -0.3), at(sized(firstAid, 0.86), -1.32, 0.1, 0.72, 0.3), at(group(goggles), -0.2, 0.3, 1.36, 0.1)), -0.16);
+}
+
+/* ---------- the club ---------- */
+/** A piece of a jigsaw, lying flat. Its sides in turn, from the front to the left: 1 has a tab, -1 a notch, 0 is straight. */
+export function piece(size, sides, color, high = 0.16) {
+  const tab = [[0.36, 0], [0.385, 0.012], [0.398, 0.034]]; for (let i = 0; i <= 26; i++) { const a = (225 - i * 10.385) * (Math.PI / 180); tab.push([0.5 + Math.cos(a) * 0.15, 0.165 + Math.sin(a) * 0.15]); } tab.push([0.602, 0.034], [0.615, 0.012], [0.64, 0]);
+  const s = new THREE.Shape(), corners = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]], bevel = 0.03; s.moveTo(-0.5 * size, -0.5 * size);
+  sides.forEach((kind, k) => { const [ax, ay] = corners[k], [bx, by] = corners[(k + 1) % 4], [dx, dy] = [bx - ax, by - ay]; if (kind) for (const [u, w] of tab) s.lineTo((ax + dx * u + dy * w * kind) * size, (ay + dy * u - dx * w * kind) * size); s.lineTo(bx * size, by * size); });
+  const g = extrude(s, high - bevel * 2, bevel, 8); g.rotateX(-Math.PI / 2); g.translate(0, bevel, 0); return mesh(g, clay(color, 0.55));
+}
+/** A school bag. */
+export const bag = (color, trim) => group(mesh(box(0.36, 0.44, 0.2, 0.09), clay(color, 0.6), [0, 0.23, 0]), mesh(box(0.28, 0.19, 0.1, 0.045), clay(trim, 0.6), [0, 0.15, 0.1]), mesh(box(0.3, 0.03, 0.21, 0.012), white(), [0, 0.34, 0.005]), mesh(new THREE.TorusGeometry(0.06, 0.018, 12, 36, Math.PI), navy(), [0, 0.44, 0]), mesh(ball(0.022, 16), white(), [0, 0.21, 0.155]));
+/** A robot small enough to stand under a table. */
+function robot() {
+  return group(mesh(box(0.27, 0.24, 0.22, 0.06), gloss('#fbfdfb'), [0, 0.23, 0]), mesh(box(0.24, 0.17, 0.2, 0.06), gloss(c.periwinkle), [0, 0.46, 0]), mesh(box(0.18, 0.09, 0.03, 0.03), clay(c.navy), [0, 0.46, 0.095]), ...[-0.045, 0.045].map((x) => mesh(ball(0.02, 16), lit(c.lime, c.lime, 2.4, 0.5), [x, 0.46, 0.112])),
+    rod([0, 0.54, 0], [0, 0.63, 0], 0.01, navy()), mesh(ball(0.028, 16), lit(c.lime, c.lime, 2, 0.4), [0, 0.65, 0]), ...[-0.15, 0.15].map((x) => mesh(cylinder(0.09, 0.09, 0.05, 32), navy(), [x, 0.09, 0], [0, 0, Math.PI / 2])), mesh(box(0.1, 0.06, 0.02, 0.01), lit(c.aqua, c.aqua, 1.6, 0.2), [0, 0.24, 0.112]));
+}
+/** A school with its front taken off, like a doll's house: experiments, building, plants and coding each have a room, and the telescope stands on the roof. */
+function openHouse() {
+  const g = new THREE.Group(), wide = 3.9, deep = 1.08, high = 1.22, middle = wide / 4, wall = clay(c.chalk, 0.6), floor = (k) => k * high + 0.09, back = -deep / 2 + 0.06;
+  for (let k = 0; k < 3; k++) g.add(mesh(box(wide + 0.14, 0.1, deep + 0.12, 0.03), clay(k ? '#e9f4ee' : c.stone, 0.6), [0, k * high + 0.045, 0]));
+  for (const x of [-wide / 2, 0, wide / 2]) for (let k = 0; k < 2; k++) g.add(mesh(box(0.08, high - 0.08, deep, 0.02), wall, [x, k * high + high / 2 + 0.05, 0]));
+  const paper = (color) => { const m = lit(color, color, 0.3, 0.22).clone(); m.roughness = 0.8; m.clearcoat = 0; m.userData = { night: { color, power: 0.3, day: 0.22 } }; return m; }; // little daylight gets in here
+  const paint = { '-1 0': '#bfe8da', '1 0': '#cfdaf6', '-1 1': '#dcefb0', '1 1': '#bfe4f0' };
+  for (const [key, color] of Object.entries(paint)) { const [side, k] = key.split(' ').map(Number); g.add(mesh(box(wide / 2 - 0.08, high - 0.1, 0.05, 0.01), paper(color), [side * middle, k * high + high / 2 + 0.05, -deep / 2 + 0.03]), at(pane(0.3, 0.5), side * (middle + 0.62), floor(k) + 0.34, back), mesh(ball(0.075, 28), lit('#ffffff', '#f3ffc9', 2.4), [side * middle, (k + 1) * high - 0.1, 0.12]), shine(side * middle, floor(k) + 0.72, 0.3, '#f3ffdc', 1.5, 2.1)); }
+  for (const k of [0, 1]) { const w = pane(0.34, 0.56, { bars: 1 }); w.position.set(wide / 2 + 0.045, floor(k) + 0.26, 0); w.rotation.y = Math.PI / 2; g.add(w); }
+  const table = (x, k, long, tall, fronts) => { g.add(mesh(box(long, 0.07, 0.48, 0.03), clay(c.navy, 0.45), [x, floor(k) + tall, 0.16])); for (const [i, s] of [-1, 1].entries()) g.add(mesh(box(0.3, tall - 0.03, 0.4, 0.04), wall, [x + s * (long / 2 - 0.2), floor(k) + tall / 2 - 0.015, 0.16]), mesh(box(0.22, tall * 0.62, 0.03, 0.02), clay(fronts[i], 0.6), [x + s * (long / 2 - 0.2), floor(k) + tall / 2 - 0.02, 0.365])); return floor(k) + tall + 0.035; };
+  // Experiments.
+  const a = table(-middle, 0, 1.46, 0.34, [c.aqua, c.periwinkle]); g.add(at(sized(foaming(), 0.21), -middle - 0.36, a, 0.16), at(sized(tubeRack(), 1.06), -middle + 0.34, a, 0.17, -0.1));
+  // Building: gears on the wall, and a bridge of blocks.
+  for (const [teeth, r, color, x, y, turn] of [[12, 0.92, c.teal, -0.46, 0.42, 0.06], [9, 0.62, c.lime, 0.035, 0.66, 0.3], [7, 0.42, c.periwinkle, -0.035, 0.18, 0.2]]) { const w = sized(gear(teeth, r, color), 0.33); w.position.set(middle + x, floor(0) + y, -0.02); w.rotation.z = turn; g.add(w, mesh(cylinder(r * 0.1, r * 0.1, 0.9, 24), navy(), [middle + x, floor(0) + y, -0.42], [Math.PI / 2, 0, 0])); }
+  g.add(at(tower([c.teal, c.lime, c.aqua], 0.21), middle + 0.24, floor(0), 0.26, 0.1), at(tower([c.periwinkle, c.teal, c.lime], 0.21), middle + 0.78, floor(0), 0.26, -0.12), mesh(box(0.82, 0.075, 0.22, 0.03), white(), [middle + 0.51, floor(0) + 0.67, 0.26]), mesh(box(0.2, 0.1, 0.13, 0.04), gloss(c.lime), [middle + 0.5, floor(0) + 0.77, 0.26]), ...[-0.06, 0.06].map((x) => mesh(cylinder(0.035, 0.035, 0.15, 24), navy(), [middle + 0.5 + x, floor(0) + 0.735, 0.26], [Math.PI / 2, 0, 0])));
+  // Plants.
+  const plant = sized(props.sprout(), 0.29); plant.position.set(-middle - 0.42, floor(1) + 0.35, 0.2); g.add(plant, at(sized(bed(3), 0.92), -middle + 0.46, floor(1), 0.32, -0.1));
+  g.add(mesh(cylinder(0.27, 0.29, 0.07, 48), white(), [-middle + 0.34, floor(1) + 0.32, -0.18]), mesh(cylinder(0.2, 0.24, 0.3, 48), wall, [-middle + 0.34, floor(1) + 0.15, -0.18]), at(tree(0.44, '#6fc0a0'), -middle + 0.28, floor(1) + 0.34, -0.16), at(tree(0.32, c.lime), -middle + 0.43, floor(1) + 0.34, -0.12), mesh(new THREE.SphereGeometry(0.25, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), glass('#dff5f6', 0.16), [-middle + 0.34, floor(1) + 0.35, -0.18]));
+  // Coding.
+  const d = table(middle - 0.2, 1, 1.1, 0.3, [c.lime, c.aqua]), screen = group(mesh(box(0.86, 0.56, 0.06, 0.04), clay(c.chalk, 0.4), [0, 0.33, 0]), mesh(box(0.78, 0.48, 0.03, 0.02), lit('#143f55', '#1d6a7c', 0.5), [0, 0.33, 0.025]), mesh(box(0.1, 0.14, 0.05, 0.02), wall, [0, 0.07, 0]), mesh(box(0.3, 0.03, 0.18, 0.012), wall, [0, 0.015, 0.02]),
+    ...[[0, 0, 0.26, c.lime], [0.09, 1, 0.34, c.aqua], [0.09, 2, 0.2, '#ffffff'], [0.18, 3, 0.3, c.periwinkle], [0.09, 4, 0.16, c.aqua], [0, 5, 0.22, c.lime]].map(([x, row, long, color]) => mesh(box(long, 0.036, 0.012, 0.005), lit(color, color, 1.6, 0.25), [-0.3 + x + long / 2, 0.5 - row * 0.068, 0.045]))); g.add(at(screen, middle - 0.2, d, 0.08, 0.06), mesh(box(0.42, 0.025, 0.12, 0.01), white(), [middle - 0.2, d + 0.01, 0.31]), at(sized(robot(), 1.16), middle + 0.65, floor(1), 0.26, -0.35));
+  // The roof: a rail, plants in boxes, and a string of lamps.
+  const roof = 2 * high + 0.09, rail = (from, to, count) => { g.add(rod([from[0], roof + 0.24, from[1]], [to[0], roof + 0.24, to[1]], 0.02, white())); for (let i = 0; i <= count; i++) { const x = from[0] + ((to[0] - from[0]) * i) / count, z = from[1] + ((to[1] - from[1]) * i) / count; g.add(rod([x, roof, z], [x, roof + 0.24, z], 0.014, white())); } };
+  rail([-wide / 2, deep / 2], [wide / 2, deep / 2], 13); rail([wide / 2, deep / 2], [wide / 2, -deep / 2], 5); rail([-wide / 2, -deep / 2], [wide / 2, -deep / 2], 13);
+  for (const [x, color, kind] of [[-1.5, '#7cc7a8', 'cloud'], [-0.95, '#a4d98f', 'ball'], [1.62, '#6fc0a0', 'ball']]) g.add(mesh(box(0.42, 0.17, 0.3, 0.04), clay(c.periwinkle, 0.6), [x, roof + 0.08, -0.3]), at(tree(0.8, color, kind), x, roof + 0.12, -0.3));
+  g.add(at(sized(telescope(), 0.86), 0.92, roof, -0.05, 0.55), at(standing('dreamer', 0.19), 0.12, roof, 0.16, 0.5));
+  const line = Array.from({ length: 21 }, (_, i) => [-wide / 2 + (i / 20) * wide, roof + 1.3 - 0.24 * 4 * (i / 20) * (1 - i / 20), 0.34]); g.add(tube(line, 0.01, white(), 90), rod([wide / 2, roof, 0.34], [wide / 2, roof + 1.32, 0.34], 0.026, white()), ...line.filter((_, i) => i % 2 && i < 20).map(([x, y, z]) => mesh(ball(0.045, 20), lit('#ffffff', '#f3ffc9', 2.4), [x, y - 0.04, z])), shine(0.2, roof + 0.7, 0.5, '#f0fbd6', 1.1, 2.4));
+  // The stairs, below the same bell as the school's.
+  const stairs = new THREE.Group(), w = 0.96, tall = 2.84, teal = clay('#2f8f8a', 0.55);
+  stairs.add(mesh(box(w + 0.1, 0.12, w + 0.16, 0.03), clay(c.stone, 0.6), [0, 0.06, 0]), mesh(box(w, tall, w, 0.05), wall, [0, tall / 2 + 0.05, 0]), mesh(box(w + 0.12, 0.1, w + 0.12, 0.03), clay(c.stone, 0.6), [0, tall + 0.07, 0]), at(pane(0.44, 0.72, { color: c.teal, glow: c.glow, power: 0.5 }), 0, 0.12, w / 2), at(pane(0.26, 0.46, { bars: 1 }), 0, 1.72, w / 2), mesh(ball(0.028, 16), clay(c.lime), [0.13, 0.42, w / 2 + 0.04]));
+  for (const y of [0.62, 1.72]) for (const s of [-1, 1]) { const p = pane(0.26, 0.46, { bars: 1 }); p.position.set(s * w / 2, y, 0); p.rotation.y = s * Math.PI / 2; stairs.add(p); }
+  const sign = star(0.17); sign.position.set(0, 1.3, w / 2 + 0.06); stairs.add(sign); for (const x of [-1, 1]) for (const z of [-1, 1]) stairs.add(mesh(box(0.09, 0.5, 0.09, 0.02), wall, [x * 0.33, tall + 0.36, z * 0.33]));
+  stairs.add(turned([[0.19, 0], [0.13, 0.14], [0.08, 0.27], [0, 0.29]], lit(c.lime, c.lime, 0.8, 0.25)).translateY(tall + 0.26), mesh(new THREE.ConeGeometry(0.72, 0.62, 4), teal, [0, tall + 0.92, 0], [0, Math.PI / 4, 0]), mesh(box(1.0, 0.07, 1.0, 0.03), teal, [0, tall + 0.62, 0]), mesh(ball(0.06, 20), gloss(c.lime), [0, tall + 1.24, 0]));
+  g.add(at(stairs, -wide / 2 - w / 2 + 0.02, 0, 0.12)); return g;
+}
+/** A board with a disc for every week of the term. The ones that have been are lime. */
+export const term = () => group(...[-0.42, 0.42].map((x) => rod([x, 0, 0], [x, 0.98, 0], 0.03, white())), mesh(box(1.2, 0.64, 0.07, 0.05), clay(c.periwinkle, 0.5), [0, 0.72, 0]), mesh(box(1.08, 0.52, 0.04, 0.03), white(), [0, 0.72, 0.03]), ...Array.from({ length: 10 }, (_, i) => mesh(cylinder(0.075, 0.075, 0.04, 36), i < 6 ? lit(c.lime, c.lime, 0.8, 0.1) : clay('#d3e3ea', 0.6), [-0.4 + (i % 5) * 0.2, 0.83 - Math.floor(i / 5) * 0.22, 0.06], [Math.PI / 2, 0, 0])));
+
+export function clubhouse(turn = -0.3) {
+  const g = island(4.35, 2.75, 2.7);
+  g.add(patch([[-1.75, -1.72], [3.1, -1.72], [3.1, 0.12], [-0.75, 0.12], [-0.8, 1.2], [-0.5, 2.42], [-1.4, 2.46], [-1.6, 1.2], [-1.75, 0.2]], '#dcefe6'), at(openHouse(), 1.0, 0.03, -0.98));
+  // A lamp and a battery, as large as the stairs are wide.
+  const wired = sized(lab.circuit(), 0.62); wired.position.set(0, 1.12, 0); g.add(at(group(mesh(cylinder(1.12, 1.2, 0.16, 72), clay(c.chalk), [0, 0.08, 0]), mesh(cylinder(1.03, 1.03, 0.03, 72), clay(c.periwinkle, 0.7), [0, 0.165, 0]), wired, mesh(ball(0.2, 40), lit(c.lime, c.lime, 2.2, 0.3), [-0.465, 1.47, 0])), -2.92, 0, 0.36, 0.32), shine(-3.1, 1.5, 1.0, '#eefac6', 1.6, 2.6));
+  // Everyone puts the jigsaw together. One piece is still on its way.
+  const p = 0.66; g.add(at(roundPatch(1.18, '#d9f0cf'), 1.24, 0, 1.4), at(group(at(piece(p, [0, 1, 1, 0], c.teal), -p / 2, 0, p / 2), at(piece(p, [0, 0, -1, -1], c.lime), p / 2, 0, p / 2), at(piece(p, [-1, -1, 0, 0], c.periwinkle), -p / 2, 0, -p / 2)), 1.18, 0.04, 1.4, 0.24));
+  const last = piece(p, [1, 0, 0, 1], c.aqua); last.position.set(1.9, 0.36, 0.94); last.rotation.set(0.5, 0.35, -0.3); g.add(last);
+  g.add(at(standing('explorer', 0.2), 2.36, 0, 1.2, -0.35), at(standing('maker', 0.2), 0.08, 0, 1.52, 0.45));
+  // Bags on the bench by the path, and the term on its board.
+  g.add(at(group(mesh(box(1.2, 0.07, 0.3, 0.03), clay(c.periwinkle, 0.6), [0, 0.24, 0]), ...[-0.48, 0.48].map((x) => mesh(box(0.07, 0.22, 0.26, 0.02), white(), [x, 0.11, 0])), at(bag(c.teal, c.aqua), -0.38, 0.27, 0, 0.12), at(bag(c.lime, '#fbfdfc'), 0.02, 0.27, 0.01, -0.1), at(bag('#7f97d8', c.periwinkle), 0.4, 0.27, 0, 0.06)), -2.32, 0, 1.78, 0.3), at(term(), 3.42, 0, 1.02, -0.02));
+  g.add(woods([[-3.62, -0.9, 1.1, 'cone', '#4f9f82'], [-2.92, -1.42, 1.25, 'ball', '#6fc0a0'], [-2.1, -1.82, 1.05, 'cloud', '#8fd0b0'], [3.55, -1.12, 0.95, 'cone', '#C9E76F'], [3.98, -0.32, 0.62, 'ball', '#a4d98f'], [-0.2, 2.46, 0.42, 'ball', '#7cc7a8'], [2.42, 2.06, 0.46, 'cloud', '#6fc0a0'], [-3.7, 1.0, 0.4, 'ball', '#a4d98f']]));
+  for (const [x, z] of [[-0.42, 1.0], [-1.78, 1.3], [0.5, 2.36]]) g.add(rod([x, 0, z], [x, 0.24, z], 0.018, navy()), mesh(ball(0.065, 24), lit('#ffffff', '#f3ffc9', 2.2), [x, 0.28, z]), shine(x, 0.34, z, '#f0fbd6', 0.7, 1.7));
+  g.add(shine(1.5, 1.0, 1.9, '#f0fbd6', 1.2, 2.6), shine(3.2, 1.0, 1.0, '#f0fbd6', 0.7, 1.8));
+  return turnedBy(g, turn);
 }
 
 /* ---------- smaller things for the cards ---------- */

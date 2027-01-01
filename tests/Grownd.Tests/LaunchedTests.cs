@@ -25,10 +25,19 @@ public class LaunchedTests(TestSite site) : IClassFixture<TestSite>
     public async Task Says_who_runs_it_and_how_to_reach_them()
     {
         using var visitor = site.NewVisitor();
-        Assert.Contains("Example Ltd, registered in England and Wales, number 01234567", (await visitor.OpenAsync("/")).Text);
+        foreach (var address in new[] { "/", "/experiences", "/about", "/enquire", "/privacy" })
+        {
+            var html = (await visitor.OpenAsync(address)).Html;
+            var foot = html[html.IndexOf("<footer", StringComparison.Ordinal)..];
+            Assert.Contains("<span>Sam Example</span>", foot);
+            Assert.Contains("<a href=\"tel:02079460000\">020 7946 0000</a>", foot);
+            Assert.Contains("<a href=\"mailto:hello@grownd.test\">hello@grownd.test</a>", foot);
+            Assert.Contains(" Example Ltd. Registered in England and Wales, number 01234567. Registered office: 1 Example Street, London SE1 1AA.", foot);
+        }
 
         var privacy = (await visitor.OpenAsync("/privacy")).Text;
         Assert.DoesNotContain("Draft.", privacy);
+        Assert.Contains("Example Ltd is responsible for the information you send us through this website. Registered in England and Wales, number 01234567.", privacy);
         Assert.Contains("write to hello@grownd.test or call 020 7946 0000", privacy);
         Assert.Contains("12 months after we have finished dealing with it. If we lose touch before that, we delete it 24 months after we last worked on it.", privacy);
 
@@ -72,6 +81,8 @@ public class LaunchedTests(TestSite site) : IClassFixture<TestSite>
     [InlineData("/contact-us", "/enquire")]
     [InlineData("/services", "/experiences")]
     [InlineData("/workshops", "/experiences/stem-workshops")]
+    [InlineData("/clubs", "/experiences/after-school-clubs")]
+    [InlineData("/after-school-clubs", "/experiences/after-school-clubs")]
     [InlineData("/events", "/experiences/science-events")]
     [InlineData("/schools", "/experiences/schools")]
     [InlineData("/faq", "/experiences")]

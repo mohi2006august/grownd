@@ -1,6 +1,6 @@
 @inject Microsoft.Extensions.Options.IOptions<SiteOptions> Site
 @{
-    var title = ViewData["Title"] is string name ? $"{name} | GROWND" : "GROWND | STEM workshops and events for children in London";
+    var title = ViewData["Title"] is string name ? $"{name} | GROWND" : "GROWND | STEM clubs and workshops for children in London";
     var description = ViewData["Description"] ?? SearchFacts.Summary;
     var path = "/" + Context.Request.Path.Value?.Trim('/'); // /about/ is the same page as /about
     var address = Site.Value.Link(path.ToLowerInvariant(), Context.Request);
@@ -71,10 +71,10 @@
 
     <footer class="site-footer">
         <div class="sprout" aria-hidden="true">
-            @* Each letter grows by itself. The boxes sit side by side, so together they are the whole logo. *@
-            @foreach (var (letter, left, width) in new[] { ("g", 2, 378), ("r", 380, 198), ("o", 578, 240), ("w", 818, 347), ("n", 1165, 209), ("d", 1374, 190) })
+            @* Each letter grows by itself. The boxes sit side by side, so together they are the whole logo, without its full stop: the hill would cover that. *@
+            @foreach (var (letter, left, width) in new[] { ("g", 24, 438), ("r", 462, 139), ("o", 601, 190), ("w", 791, 289), ("n", 1080, 187), ("d", 1267, 196) })
             {
-                <svg viewBox="@left 3 @width 348"><use href="#logo-@letter" /></svg>
+                <svg viewBox="@left 67 @width 367"><use href="#logo-@letter" /></svg>
             }
         </div>
         <svg class="ground" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
@@ -85,40 +85,50 @@
         <div class="footer-body">
             <div class="wrap">
                 <div class="footer-brand">
-                    <svg class="logo" viewBox="2 3 1562 348" role="img" aria-label="GROWND"><use href="#logo" /></svg>
-                    <p class="motto">Growing curiosity. Creating experiences.</p>
+                    <img class="logo" src="~/img/logo-light.svg" width="1499" height="476" alt="GROWND. Where curiosity grows." loading="lazy">
                     <p>@SearchFacts.Summary</p>
                     <p><a class="button light" href="/enquire">Get in Touch</a></p>
-                    @if (Site.Value.ContactEmail is { Length: > 0 } email)
-                    {
-                        <p><a href="mailto:@email">@email</a></p>
-                    }
-                    @if (Site.Value.ContactPhone is { Length: > 0 } phone)
-                    {
-                        <p><a href="tel:@phone.Replace(" ", "")">@phone</a></p>
-                    }
-                    @if (Site.Value.Instagram is { Length: > 0 } instagram)
-                    {
-                        <p><a href="@instagram">GROWND on Instagram</a></p>
-                    }
                 </div>
-                <nav aria-label="Footer">
-                    <ul>
-                        <li><a href="/experiences">Services</a></li>
-                        @foreach (var item in ExperienceCatalogue.All)
-                        {
-                            <li><a href="/experiences/@item.Slug">@item.Name</a></li>
-                        }
-                    </ul>
-                    <ul>
-                        <li><a href="/about">About GROWND</a></li>
-                        <li><a href="/about#team">Our Team</a></li>
-                        <li><a href="@Safety.Address">@(Safety.AreReady ? "Safety" : "Safety questions")</a></li>
-                        <li><a href="/experiences#questions">Questions and answers</a></li>
-                        <li><a href="/privacy">Privacy</a></li>
-                    </ul>
-                </nav>
-                <p class="legal">© @DateTime.UtcNow.Year GROWND. @Site.Value.CompanyDetails</p>
+                <div class="footer-lists">
+                    <nav aria-label="Footer">
+                        <ul>
+                            <li><a href="/experiences">Services</a></li>
+                            @foreach (var item in ExperienceCatalogue.All)
+                            {
+                                <li><a href="/experiences/@item.Slug">@item.Name</a></li>
+                            }
+                        </ul>
+                        <ul>
+                            <li><a href="/about">About GROWND</a></li>
+                            <li><a href="/about#team">Our Team</a></li>
+                            <li><a href="@Safety.Address">@(Safety.AreReady ? "Safety" : "Safety questions")</a></li>
+                            <li><a href="/experiences#questions">Questions and answers</a></li>
+                            <li><a href="/privacy">Privacy</a></li>
+                        </ul>
+                    </nav>
+                    <address>
+                        <ul>
+                            <li><a href="/enquire">Contact</a></li>
+                            @if (Site.Value.ContactName is { Length: > 0 } person)
+                            {
+                                <li><span>@person</span></li>
+                            }
+                            @if (Site.Value.ContactPhone is { Length: > 0 } phone)
+                            {
+                                <li><a href="tel:@phone.Replace(" ", "")">@phone</a></li>
+                            }
+                            @if (Site.Value.ContactEmail is { Length: > 0 } email)
+                            {
+                                <li><a href="mailto:@email">@email</a></li>
+                            }
+                            @if (Site.Value.Instagram is { Length: > 0 } instagram)
+                            {
+                                <li><a href="@instagram">GROWND on Instagram</a></li>
+                            }
+                        </ul>
+                    </address>
+                </div>
+                <p class="legal">© @DateTime.UtcNow.Year @(Site.Value.CompanyName is { Length: > 0 } company ? company : "GROWND"). @Site.Value.CompanyDetails</p>
             </div>
         </div>
     </footer>

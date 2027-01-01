@@ -7,16 +7,19 @@ Site__Url=
 # Until launch day this asks Google and the others not to list the website. On the day, change it to false.
 Site__HideFromSearch=true
 
-# Shown on the website. Blank ones are hidden.
+# Shown at the foot of every page: whom visitors ask for, and how to reach them. Blank ones are hidden.
+Site__ContactName=
 Site__ContactEmail=
 Site__ContactPhone=
 
 # How quickly you usually reply, worded to follow "usually". For example: within two working days
 Site__ReplyTime=
 
-# In the footer and on the privacy page, which says "Draft" until this and the email address above are filled in. The law wants
-# a company's registered name and number, where it is registered, and its registered office, all on this one line. For example:
-# Example Ltd, registered in England and Wales, number 01234567. Registered office: 1 Example Street, London SE1 1AA.
+# In the footer and on the privacy page, which says "Draft" until both of these and the email address above are filled in. The law wants
+# the company's registered name, letter by letter as at Companies House, and on the second line where it is registered, its number and
+# its registered office. For example: Example Ltd
+# and: Registered in England and Wales, number 01234567. Registered office: 1 Example Street, London SE1 1AA.
+Site__CompanyName=
 Site__CompanyDetails=
 
 # Amazon SES sends the emails. User and password are the "IAM SMTP credentials" from its SMTP settings, not your Amazon sign-in.

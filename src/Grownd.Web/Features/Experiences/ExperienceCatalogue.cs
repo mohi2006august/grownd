@@ -11,19 +11,19 @@ public static class ExperienceCatalogue
     [
         new()
         {
-            Slug = "stem-workshops", Name = "STEM Workshops", Tone = "navy", Link = "Discover STEM Workshops", Title = "STEM workshops for children in London",
-            Summary = "Interactive experiences designed to introduce children to different areas of science, technology, engineering and creativity. Children are encouraged to experiment, investigate and learn through practical activities.",
-            Intro = "Explore the fascinating world of STEM through practical activities, creative challenges and exciting discoveries.",
-            WhatToExpect =
-            [
-                new("dome", 682, 578, "A small observatory with its telescope out", "Opportunities to investigate scientific ideas"),
-                new("trial", 643, 518, "Test tubes in a rack beside a flask that foams over", "Practical activities and experiments"),
-                new("wheels", 667, 781, "Three gears that turn each other", "Creative problem-solving challenges"),
-                new("together", 598, 460, "Two small astronauts beside the tower of blocks they have built", "Teamwork and collaboration"),
-            ],
-            WhatTheyLearn = ["Scientific thinking", "Observation and exploration", "Problem-solving", "Creativity and experimentation"],
+            Slug = "stem-workshops", Name = "STEM Workshops", Tone = "navy", Page = "Workshops", Link = "Discover STEM Workshops", Title = "STEM workshops for children in London",
+            Summary = "Our workshops turn fascinating scientific ideas into unforgettable hands-on experiences. Each workshop is built around an exciting theme where children get to experiment, create, investigate and discover science for themselves.",
+            Intro = "Our workshops turn fascinating scientific ideas into unforgettable hands-on experiences.",
             Image = "workshops", ImageAlt = "A toy-like white and teal rocket lifting off from a pile of soft clouds", ImageWidth = 1400,
             World = "lab", WorldAlt = "A little lab on a floating island: an observatory with its telescope out, a plant in a flask with an atom for a flower, gears, a robot arm and small astronauts at a workbench",
+        },
+        new()
+        {
+            Slug = "after-school-clubs", Name = "After-School STEM Clubs", Tone = "sage", Page = "Clubs", Link = "Discover STEM Clubs", Title = "After-school STEM clubs for primary schools in London",
+            Summary = "Weekly sessions at partner primary schools, delivered across the school term. Children get to experiment, build, investigate and discover something new.",
+            Intro = "GROWND partners with primary schools to bring exciting, hands-on STEM experiences directly to their school communities.",
+            Image = "clubs", ImageAlt = "A light bulb wired to a teal battery", ImageHeight = 1260,
+            World = "club", WorldAlt = "A little school with its front open, on a floating island: a room each for experiments, building, plants and coding, a telescope on the roof, school bags on a bench and three small astronauts with a giant jigsaw",
         },
         new()
         {

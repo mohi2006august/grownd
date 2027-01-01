@@ -15,6 +15,12 @@ public class PreviewSite : TestSite
     protected override string[] Details => [];
 }
 
+/// <summary>The website when GROWND has given its email address and its name, but not the company's number and address yet.</summary>
+public class HalfFilledInSite : PreviewSite
+{
+    protected override string[] Details => ["--Site:ContactEmail=hello@grownd.test", "--Site:CompanyName=Example Ltd"];
+}
+
 /// <summary>The website on a day when its database does not answer.</summary>
 public class BrokenDatabaseSite : TestSite
 {
@@ -97,7 +103,7 @@ public class PreviewTests(PreviewSite site) : IClassFixture<PreviewSite>
     public async Task Calls_the_privacy_page_a_draft_until_the_company_details_are_known()
     {
         using var visitor = site.NewVisitor();
-        Assert.Contains("Draft.", (await visitor.OpenAsync("/privacy")).Text);
+        Assert.Contains("Draft. This page still needs GROWND’s company details and email address.", (await visitor.OpenAsync("/privacy")).Text);
         Assert.Contains("We get in touch to ask questions and share ideas. ", (await visitor.OpenAsync("/enquire")).Text);
     }
 
@@ -108,6 +114,25 @@ public class PreviewTests(PreviewSite site) : IClassFixture<PreviewSite>
     {
         using var visitor = site.NewVisitor();
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.OpenAsync(path)).Status);
+    }
+}
+
+public class HalfFilledInTests(HalfFilledInSite site) : IClassFixture<HalfFilledInSite>
+{
+    [Fact]
+    public async Task Shows_what_is_known_and_says_what_is_missing()
+    {
+        using var visitor = site.NewVisitor();
+        var privacy = (await visitor.OpenAsync("/privacy")).Text;
+        Assert.Contains("Draft. This page still needs GROWND’s company details.", privacy);
+        Assert.Contains("Example Ltd is responsible for the information you send us through this website.", privacy);
+
+        var html = (await visitor.OpenAsync("/")).Html;
+        var foot = html[html.IndexOf("<footer", StringComparison.Ordinal)..];
+        Assert.Contains("mailto:hello@grownd.test", foot);
+        Assert.DoesNotContain("tel:", foot);
+        Assert.DoesNotContain("<span></span>", foot);
+        Assert.Contains(" Example Ltd. </p>", foot);
     }
 }
 

@@ -242,7 +242,7 @@ as_builder() {
 
 versions() { find "$home" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' | sort -rn | cut -d ' ' -f 2-; } # newest first
 copies() { find "$backups" -name '*.sql.gz' | sort -r; }                                                      # newest first
-blanks() { sed -nE 's/^(Site__(ContactEmail|ContactPhone|ReplyTime|CompanyDetails)|Email__(User|Password|From))= *$/\1/p' "$settings" | paste -sd ' '; } # what launch day needs
+blanks() { sed -nE 's/^(Site__(ContactName|ContactEmail|ContactPhone|ReplyTime|CompanyName|CompanyDetails)|Email__(User|Password|From))= *$/\1/p' "$settings" | paste -sd ' '; } # what launch day needs
 is_number() { [[ $1 =~ ^[0-9.]+$ ]]; }
 network_card() { ip -o route get 1.1.1.1 | sed -n 's/.* dev \([^ ]*\) .*/\1/p'; }
 problems() { journalctl --quiet --unit grownd --priority warning --since "30 days ago" --no-pager; } # warnings and errors, one on each line

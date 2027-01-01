@@ -19,7 +19,7 @@ public class SearchFacts(IOptions<SiteOptions> site, IHttpContextAccessor visit)
     public IHtmlContent Website() => Write(
         Thing("WebSite", ("name", "GROWND"), ("url", Link("/")), ("inLanguage", "en-GB"), ("publisher", Company)),
         Thing("Organization", ("@id", Link("/#company")), ("name", "GROWND"), ("url", Link("/")), ("logo", Link("/img/apple-touch-icon.png")), ("description", Summary),
-            ("slogan", "Growing curiosity. Creating experiences."), ("areaServed", London), ("email", site.Value.ContactEmail), ("telephone", site.Value.ContactPhone),
+            ("slogan", "Where curiosity grows."), ("areaServed", London), ("email", site.Value.ContactEmail), ("telephone", site.Value.ContactPhone),
             ("sameAs", site.Value.Instagram)));
 
     /// <summary>For the page of an experience.</summary>

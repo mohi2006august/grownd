@@ -46,6 +46,17 @@ public class EnquiryFormTests(TestSite site) : IClassFixture<TestSite>
         Assert.Contains("School or organisation: Riverside School", site.Mailbox.Received.Single(e => e.To == admin.Email && e.Subject.Contains(page.Reference!)).Text);
     }
 
+    [Fact]
+    public async Task Takes_questions_about_a_club_from_parents_and_from_schools()
+    {
+        using var admin = await site.SignInAsync(await site.AddAdminAsync());
+        foreach (var reference in new[] { await site.SendEnquiryAsync(("Experience", "after-school-clubs")), await site.SendSchoolEnquiryAsync(("Experience", "after-school-clubs")) })
+        {
+            Assert.Equal("after-school-clubs", (await site.FindAsync(reference))!.Experience);
+            Assert.Contains("After-School STEM Clubs", (await admin.OpenAsync($"/admin/enquiries/{reference}")).Text);
+        }
+    }
+
     [Theory]
     [InlineData("/enquire", "Enter your name", "Enter your email address", "Enter a contact number", "Choose a type of experience", "Enter an age range, like 6 to 8", "Enter a location or a postcode")]
     [InlineData("/enquire/schools", "Enter your name", "Enter the name of your school or organisation", "Enter your email address", "Enter a contact number", "Choose a type of partnership")]
